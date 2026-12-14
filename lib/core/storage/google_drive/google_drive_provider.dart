@@ -1,0 +1,554 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:http/http.dart' as http;
+
+import '../cloud_storage_provider.dart';
+import '../remote_file_metadata.dart';
+import '../storage_exceptions.dart';
+import 'google_oauth_pkce.dart';
+
+/// Google Drive REST API v3 implementation of [CloudStorageProvider].
+///
+/// Uses exclusively client-side OAuth 2.0 + PKCE (`drive.file` scope) and
+/// organizes all encrypted data inside a dedicated `ZKVdrive_Vault/` folder:
+/// - `ZKVdrive_Vault/vault.json`
+/// - `ZKVdrive_Vault/index.enc`
+/// - `ZKVdrive_Vault/blobs/<uuid>.enc`
+class GoogleDriveProvider implements CloudStorageProvider {
+  GoogleDriveProvider({
+    required this._oauthClient,
+    http.Client? httpClient,
+  }) : _httpClient = httpClient ?? http.Client();
+
+  static const String _driveApiBase = 'https://www.googleapis.com/drive/v3';
+  static const String _driveUploadBase =
+      'https://www.googleapis.com/upload/drive/v3';
+  static const String _folderMimeType = 'application/vnd.google-apps.folder';
+  static const String _fileFields =
+      'id,name,mimeType,size,modifiedTime,md5Checksum,version,parents';
+
+  /// Google Drive resumable upload requires chunk sizes to be multiples of 256 KiB.
+  static const int _resumableChunkSize = 256 * 1024;
+
+  final GoogleOAuthPkceClient _oauthClient;
+  final http.Client _httpClient;
+
+  String? _vaultFolderId;
+  String? _blobsFolderId;
+
+  @override
+  String get providerId => 'google_drive';
+
+  @override
+  bool get isConnected => _oauthClient.isAuthenticated;
+
+  @override
+  Future<void> connect() async {
+    await _oauthClient.signIn();
+  }
+
+  @override
+  Future<void> disconnect() async {
+    _vaultFolderId = null;
+    _blobsFolderId = null;
+    await _oauthClient.signOut();
+  }
+
+  @override
+  Future<RemoteFileMetadata> ensureVaultFolder() async {
+    final vaultFolder = await _findOrCreateFolder(
+      name: VaultRemotePaths.vaultFolderName,
+      parentId: null,
+      relativePath: '',
+    );
+    _vaultFolderId = vaultFolder.id;
+
+    final blobsFolder = await _findOrCreateFolder(
+      name: VaultRemotePaths.blobsFolderName,
+      parentId: vaultFolder.id,
+      relativePath: VaultRemotePaths.blobsFolderName,
+    );
+    _blobsFolderId = blobsFolder.id;
+
+    return vaultFolder;
+  }
+
+  @override
+  Future<List<RemoteFileMetadata>> listFiles({String? directoryPath}) async {
+    final parentId = await _resolveDirectoryId(directoryPath);
+    final query = "'$parentId' in parents and trashed = false";
+    final files = await _queryFiles(query, parentRelativePath: directoryPath ?? '');
+    return files;
+  }
+
+  @override
+  Future<RemoteFileMetadata?> getFileMetadata(String remotePath) async {
+    final (parentId, name) = await _resolveParentAndName(remotePath);
+    final escapedName = _escapeDriveQueryValue(name);
+    final query =
+        "name = '$escapedName' and '$parentId' in parents and trashed = false";
+    final matches = await _queryFiles(
+      query,
+      parentRelativePath: _dirname(remotePath),
+    );
+    if (matches.isEmpty) {
+      return null;
+    }
+    return matches.first;
+  }
+
+  @override
+  Future<RemoteFileMetadata> uploadStream({
+    required String remotePath,
+    required Stream<List<int>> dataStream,
+    int? contentLength,
+    String contentType = 'application/octet-stream',
+    String? expectedEtag,
+  }) async {
+    final (parentId, name) = await _resolveParentAndName(remotePath);
+    final existing = await getFileMetadata(remotePath);
+
+    if (expectedEtag != null) {
+      if (existing == null || existing.etag != expectedEtag) {
+        throw StorageConflictException(
+          'Remote file "$remotePath" ETag mismatch '
+          '(expected: $expectedEtag, actual: ${existing?.etag}).',
+        );
+      }
+    }
+
+    final sessionUri = await _initiateResumableUpload(
+      existingFileId: existing?.id,
+      parentId: parentId,
+      name: name,
+      contentType: contentType,
+    );
+
+    return _uploadChunksToSession(
+      sessionUri: sessionUri,
+      remotePath: remotePath,
+      dataStream: dataStream,
+      contentType: contentType,
+    );
+  }
+
+  @override
+  Stream<Uint8List> downloadStream(String remotePath) async* {
+    final metadata = await getFileMetadata(remotePath);
+    if (metadata == null) {
+      throw StorageNotFoundException('Remote file not found: $remotePath');
+    }
+
+    final token = await _oauthClient.getValidAccessToken();
+    final uri = Uri.parse('$_driveApiBase/files/${metadata.id}?alt=media');
+    final request = http.Request('GET', uri)
+      ..headers['Authorization'] = 'Bearer $token';
+
+    final response = await _httpClient.send(request);
+    if (response.statusCode != 200) {
+      final body = await response.stream.bytesToString();
+      _throwForStatus(response.statusCode, 'downloadStream($remotePath)', body);
+    }
+
+    await for (final chunk in response.stream) {
+      yield chunk is Uint8List ? chunk : Uint8List.fromList(chunk);
+    }
+  }
+
+  @override
+  Future<void> deleteFile(String remotePath) async {
+    final metadata = await getFileMetadata(remotePath);
+    if (metadata == null) {
+      throw StorageNotFoundException('Remote file not found: $remotePath');
+    }
+
+    final token = await _oauthClient.getValidAccessToken();
+    final uri = Uri.parse('$_driveApiBase/files/${metadata.id}');
+    final response = await _httpClient.delete(
+      uri,
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (response.statusCode != 204 && response.statusCode != 200) {
+      _throwForStatus(
+        response.statusCode,
+        'deleteFile($remotePath)',
+        response.body,
+      );
+    }
+  }
+
+  Future<RemoteFileMetadata> _findOrCreateFolder({
+    required String name,
+    required String? parentId,
+    required String relativePath,
+  }) async {
+    final escaped = _escapeDriveQueryValue(name);
+    final parentClause = parentId == null ? "'root' in parents" : "'$parentId' in parents";
+    final query =
+        "name = '$escaped' and mimeType = '$_folderMimeType' and $parentClause and trashed = false";
+
+    final existing = await _queryFiles(query, parentRelativePath: '');
+    if (existing.isNotEmpty) {
+      return existing.first;
+    }
+
+    final token = await _oauthClient.getValidAccessToken();
+    final uri = Uri.parse('$_driveApiBase/files?fields=$_fileFields');
+    final body = <String, dynamic>{
+      'name': name,
+      'mimeType': _folderMimeType,
+      if (parentId != null) 'parents': [parentId],
+    };
+
+    final response = await _httpClient.post(
+      uri,
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Content-Type': 'application/json; charset=utf-8',
+      },
+      body: jsonEncode(body),
+    );
+
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      _throwForStatus(response.statusCode, 'createFolder($name)', response.body);
+    }
+
+    final json = jsonDecode(response.body) as Map<String, dynamic>;
+    return _parseFileMetadata(json, explicitPath: relativePath);
+  }
+
+  Future<Uri> _initiateResumableUpload({
+    required String? existingFileId,
+    required String parentId,
+    required String name,
+    required String contentType,
+  }) async {
+    final token = await _oauthClient.getValidAccessToken();
+    final isUpdate = existingFileId != null;
+    final uri = isUpdate
+        ? Uri.parse(
+            '$_driveUploadBase/files/$existingFileId?uploadType=resumable&fields=$_fileFields',
+          )
+        : Uri.parse(
+            '$_driveUploadBase/files?uploadType=resumable&fields=$_fileFields',
+          );
+
+    final metadataBody = isUpdate
+        ? {'name': name}
+        : {
+            'name': name,
+            'parents': [parentId],
+          };
+
+    final headers = {
+      'Authorization': 'Bearer $token',
+      'Content-Type': 'application/json; charset=utf-8',
+      'X-Upload-Content-Type': contentType,
+    };
+
+    final response = isUpdate
+        ? await _httpClient.patch(
+            uri,
+            headers: headers,
+            body: jsonEncode(metadataBody),
+          )
+        : await _httpClient.post(
+            uri,
+            headers: headers,
+            body: jsonEncode(metadataBody),
+          );
+
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      _throwForStatus(
+        response.statusCode,
+        'initiateResumableUpload($name)',
+        response.body,
+      );
+    }
+
+    final location = response.headers['location'];
+    if (location == null || location.isEmpty) {
+      throw const StorageNetworkException(
+        'Google Drive resumable upload did not return a Location header.',
+      );
+    }
+    return Uri.parse(location);
+  }
+
+  /// Streams chunks to Google Drive's resumable upload session using 256 KiB
+  /// buffers so multi-GB files never accumulate in RAM.
+  Future<RemoteFileMetadata> _uploadChunksToSession({
+    required Uri sessionUri,
+    required String remotePath,
+    required Stream<List<int>> dataStream,
+    required String contentType,
+  }) async {
+    var buffer = Uint8List(_resumableChunkSize);
+    var offset = 0;
+    Uint8List? pendingChunk;
+    var uploadedBytes = 0;
+
+    await for (final data in dataStream) {
+      var dataOffset = 0;
+      while (dataOffset < data.length) {
+        final space = _resumableChunkSize - offset;
+        final toCopy = (data.length - dataOffset) < space
+            ? (data.length - dataOffset)
+            : space;
+        buffer.setRange(offset, offset + toCopy, data, dataOffset);
+        offset += toCopy;
+        dataOffset += toCopy;
+
+        if (offset == _resumableChunkSize) {
+          if (pendingChunk != null) {
+            await _putChunk(
+              sessionUri: sessionUri,
+              chunk: pendingChunk,
+              startByte: uploadedBytes,
+              totalBytes: null,
+              contentType: contentType,
+            );
+            uploadedBytes += pendingChunk.length;
+          }
+          pendingChunk = buffer;
+          buffer = Uint8List(_resumableChunkSize);
+          offset = 0;
+        }
+      }
+    }
+
+    // Flush penultimate full chunk if there is a trailing partial chunk.
+    if (pendingChunk != null && offset > 0) {
+      await _putChunk(
+        sessionUri: sessionUri,
+        chunk: pendingChunk,
+        startByte: uploadedBytes,
+        totalBytes: null,
+        contentType: contentType,
+      );
+      uploadedBytes += pendingChunk.length;
+      pendingChunk = null;
+    }
+
+    final Uint8List finalChunk;
+    if (pendingChunk != null) {
+      finalChunk = pendingChunk;
+    } else {
+      finalChunk = Uint8List.sublistView(buffer, 0, offset);
+    }
+
+    final totalBytes = uploadedBytes + finalChunk.length;
+    final response = await _putChunk(
+      sessionUri: sessionUri,
+      chunk: finalChunk,
+      startByte: uploadedBytes,
+      totalBytes: totalBytes,
+      contentType: contentType,
+    );
+
+    final json = jsonDecode(response.body) as Map<String, dynamic>;
+    return _parseFileMetadata(json, explicitPath: remotePath);
+  }
+
+  Future<http.Response> _putChunk({
+    required Uri sessionUri,
+    required Uint8List chunk,
+    required int startByte,
+    required int? totalBytes,
+    required String contentType,
+  }) async {
+    final headers = <String, String>{
+      'Content-Type': contentType,
+    };
+
+    if (chunk.isNotEmpty) {
+      final endByte = startByte + chunk.length - 1;
+      final totalLabel = totalBytes?.toString() ?? '*';
+      headers['Content-Range'] = 'bytes $startByte-$endByte/$totalLabel';
+    } else if (totalBytes == 0) {
+      headers['Content-Range'] = 'bytes */0';
+    }
+
+    final response = await _httpClient.put(
+      sessionUri,
+      headers: headers,
+      body: chunk,
+    );
+
+    final isIntermediate = totalBytes == null;
+    if (isIntermediate) {
+      if (response.statusCode != 308 &&
+          response.statusCode != 200 &&
+          response.statusCode != 201) {
+        _throwForStatus(
+          response.statusCode,
+          'uploadChunk($startByte)',
+          response.body,
+        );
+      }
+    } else {
+      if (response.statusCode != 200 && response.statusCode != 201) {
+        _throwForStatus(
+          response.statusCode,
+          'uploadFinalChunk($startByte)',
+          response.body,
+        );
+      }
+    }
+
+    return response;
+  }
+
+  Future<List<RemoteFileMetadata>> _queryFiles(
+    String query, {
+    required String parentRelativePath,
+  }) async {
+    final token = await _oauthClient.getValidAccessToken();
+    final uri = Uri.parse('$_driveApiBase/files').replace(
+      queryParameters: {
+        'q': query,
+        'fields': 'files($_fileFields)',
+        'spaces': 'drive',
+        'pageSize': '1000',
+      },
+    );
+
+    final response = await _httpClient.get(
+      uri,
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (response.statusCode != 200) {
+      _throwForStatus(response.statusCode, 'listFiles', response.body);
+    }
+
+    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    final rawFiles = (decoded['files'] as List<dynamic>? ?? const []);
+    return rawFiles
+        .cast<Map<String, dynamic>>()
+        .map(
+          (item) => _parseFileMetadata(
+            item,
+            parentRelativePath: parentRelativePath,
+          ),
+        )
+        .toList();
+  }
+
+  Future<String> _resolveDirectoryId(String? directoryPath) async {
+    if (_vaultFolderId == null || _blobsFolderId == null) {
+      await ensureVaultFolder();
+    }
+    final normalized = _normalizePath(directoryPath ?? '');
+    if (normalized.isEmpty) {
+      return _vaultFolderId!;
+    }
+    if (normalized == VaultRemotePaths.blobsFolderName) {
+      return _blobsFolderId!;
+    }
+    throw StorageNotFoundException(
+      'Unsupported vault directory path: $directoryPath',
+    );
+  }
+
+  Future<(String parentId, String name)> _resolveParentAndName(
+    String remotePath,
+  ) async {
+    final normalized = _normalizePath(remotePath);
+    if (normalized.isEmpty) {
+      throw ArgumentError.value(remotePath, 'remotePath', 'Must not be empty.');
+    }
+
+    final segments = normalized.split('/');
+    if (segments.length == 1) {
+      final parentId = await _resolveDirectoryId(null);
+      return (parentId, segments.single);
+    }
+    if (segments.length == 2 && segments.first == VaultRemotePaths.blobsFolderName) {
+      final parentId = await _resolveDirectoryId(VaultRemotePaths.blobsFolderName);
+      return (parentId, segments[1]);
+    }
+    throw StorageNotFoundException(
+      'Unsupported vault file path: $remotePath',
+    );
+  }
+
+  RemoteFileMetadata _parseFileMetadata(
+    Map<String, dynamic> json, {
+    String? explicitPath,
+    String parentRelativePath = '',
+  }) {
+    final id = json['id'] as String;
+    final name = json['name'] as String;
+    final mimeType = json['mimeType'] as String?;
+    final sizeRaw = json['size'];
+    final size = sizeRaw is int
+        ? sizeRaw
+        : (sizeRaw is String ? int.tryParse(sizeRaw) ?? 0 : 0);
+    final modifiedStr = json['modifiedTime'] as String?;
+    final modifiedAt = modifiedStr != null
+        ? DateTime.parse(modifiedStr).toUtc()
+        : DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+
+    // Combine version and md5Checksum into a reliable ETag for conflict detection.
+    final version = json['version']?.toString();
+    final md5 = json['md5Checksum'] as String?;
+    final etag = (version != null && md5 != null)
+        ? 'v$version:$md5'
+        : (version != null ? 'v$version' : md5);
+
+    final path = explicitPath ??
+        (parentRelativePath.isEmpty ? name : '$parentRelativePath/$name');
+
+    return RemoteFileMetadata(
+      id: id,
+      path: path,
+      name: name,
+      size: size,
+      modifiedAt: modifiedAt,
+      etag: etag,
+      mimeType: mimeType,
+      isFolder: mimeType == _folderMimeType,
+    );
+  }
+
+  Never _throwForStatus(int statusCode, String operation, String body) {
+    if (statusCode == 401 || statusCode == 403) {
+      throw StorageAuthException(
+        'Google Drive $operation unauthorized (HTTP $statusCode).',
+        body,
+      );
+    }
+    if (statusCode == 404) {
+      throw StorageNotFoundException(
+        'Google Drive $operation resource not found (HTTP 404).',
+        body,
+      );
+    }
+    if (statusCode == 412) {
+      throw StorageConflictException(
+        'Google Drive $operation precondition failed (HTTP 412).',
+        body,
+      );
+    }
+    throw StorageNetworkException(
+      'Google Drive $operation failed (HTTP $statusCode).',
+      statusCode: statusCode,
+      cause: body,
+    );
+  }
+
+  String _normalizePath(String path) =>
+      path.trim().replaceAll(RegExp(r'^/+|/+$'), '');
+
+  String _dirname(String path) {
+    final normalized = _normalizePath(path);
+    final idx = normalized.lastIndexOf('/');
+    return idx == -1 ? '' : normalized.substring(0, idx);
+  }
+
+  String _escapeDriveQueryValue(String value) =>
+      value.replaceAll(r'\', r'\\').replaceAll("'", r"\'");
+}
