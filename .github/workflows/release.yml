@@ -68,7 +68,7 @@ jobs:
       - run: flutter pub get
 
       - name: Build Windows release
-        shell: pwsh
+        shell: powershell
         run: |
           $version = "${{ github.ref_name }}".TrimStart('v')
           flutter build windows --release `
@@ -76,7 +76,7 @@ jobs:
             --dart-define=GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_CLIENT_ID }}
 
       - name: Package Windows zip
-        shell: pwsh
+        shell: powershell
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Compress-Archive `
