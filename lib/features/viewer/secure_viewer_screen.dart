@@ -86,13 +86,13 @@ class _SecureViewerScreenState extends State<SecureViewerScreen> {
     final l10n = AppLocalizations.of(context);
     final bytes = _decryptedBytes;
     if (bytes == null) return;
-    final savePath = await FilePicker.platform.saveFile(
+    final savedUri = await FilePicker.saveFile(
       dialogTitle: l10n.saveDecryptedTitle,
       fileName: widget.file.name,
+      bytes: bytes,
+      mimeType: widget.file.mimeType,
     );
-    if (savePath == null) return;
-    await File(savePath).writeAsBytes(bytes, flush: true);
-    if (!mounted) return;
+    if (savedUri == null || !mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(l10n.downloadedSnackbar(widget.file.name))),
     );

@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -55,41 +53,30 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
   }
 
   Future<void> _pickAndUploadFiles() async {
-    final result = await FilePicker.platform.pickFiles(
-      allowMultiple: true,
-      withReadStream: true,
-    );
-    if (result == null) return;
+    final files = await FilePicker.pickFiles();
+    if (files.isEmpty) return;
 
-    for (final picked in result.files) {
-      Stream<List<int>>? stream = picked.readStream;
-      if (stream == null && picked.path != null) {
-        stream = File(picked.path!).openRead();
-      } else if (stream == null && picked.bytes != null) {
-        stream = Stream.value(picked.bytes!);
-      }
-      if (stream == null) continue;
-
+    for (final picked in files) {
+      final length = (await picked.length()) ?? 0;
       await widget.controller.uploadFile(
         name: picked.name,
-        plaintextStream: stream,
-        plaintextSize: picked.size,
+        plaintextStream: picked.readAsByteStream(),
+        plaintextSize: length,
         mimeType: _guessMimeType(picked.name),
         folderId: _currentFolderId,
       );
     }
   }
 
-  Future<void> _handleDroppedFiles(DropDetails details) async {
+  Future<void> _handleDroppedFiles(DropDoneDetails details) async {
     setState(() => _isDragging = false);
-    for (final item in details.items) {
-      if (item is! DropFileItem) continue;
-      final length = (await item.file.length()) ?? 0;
+    for (final xfile in details.files) {
+      final length = await xfile.length();
       await widget.controller.uploadFile(
-        name: item.name,
-        plaintextStream: item.file.openRead(),
+        name: xfile.name,
+        plaintextStream: xfile.openRead(),
         plaintextSize: length,
-        mimeType: item.mimeType ?? _guessMimeType(item.name),
+        mimeType: _guessMimeType(xfile.name),
         folderId: _currentFolderId,
       );
     }
@@ -207,17 +194,16 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     final l10n = AppLocalizations.of(context);
     final bytes = await widget.controller.downloadFileBytes(file);
     try {
-      final savePath = await FilePicker.platform.saveFile(
+      final savedUri = await FilePicker.saveFile(
         dialogTitle: l10n.saveDecryptedTitle,
         fileName: file.name,
+        bytes: bytes,
+        mimeType: file.mimeType,
       );
-      if (savePath != null) {
-        await File(savePath).writeAsBytes(bytes, flush: true);
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(l10n.downloadedSnackbar(file.name))),
-          );
-        }
+      if (savedUri != null && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.downloadedSnackbar(file.name))),
+        );
       }
     } finally {
       bytes.fillRange(0, bytes.length, 0);
@@ -763,10 +749,9 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     }
 
     return DropTarget(
-      acceptedKinds: const {DropItemKind.file},
-      onEnter: (_) => setState(() => _isDragging = true),
-      onLeave: () => setState(() => _isDragging = false),
-      onDrop: _handleDroppedFiles,
+      onDragEntered: (_) => setState(() => _isDragging = true),
+      onDragExited: (_) => setState(() => _isDragging = false),
+      onDragDone: _handleDroppedFiles,
       child: driveContent,
     );
   }
