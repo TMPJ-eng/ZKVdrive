@@ -1,89 +1,131 @@
 # ZKVdrive
 
-**Accès chiffré de bout en bout à votre propre stockage cloud — 100 % zero-knowledge.**
+**End-to-end encrypted access to your own cloud storage — 100% zero-knowledge, serverless, and open source.**
 
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
-[![Repository](https://img.shields.io/badge/GitHub-TMPJ--eng%2FZKVdrive-181717?logo=github)](https://github.com/TMPJ-eng/ZKVdrive)
+[![Website](https://img.shields.io/badge/Website-tmpj--eng.github.io%2FZKVdrive-1a56db)](https://tmpj-eng.github.io/ZKVdrive/)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+[![CI](https://github.com/TMPJ-eng/ZKVdrive/actions/workflows/ci.yml/badge.svg)](https://github.com/TMPJ-eng/ZKVdrive/actions/workflows/ci.yml)
+[![Releases](https://img.shields.io/github/v/release/TMPJ-eng/ZKVdrive?include_prereleases&label=Release)](https://github.com/TMPJ-eng/ZKVdrive/releases)
 
----
-
-## Présentation
-
-**ZKVdrive** est une application multiplateforme Flutter (**macOS, Linux, Windows, iOS, Android**) permettant de créer et d'utiliser un coffre-fort chiffré directement sur votre propre espace cloud (en commençant par **Google Drive**).
-
-### Principes Zero-Knowledge
-
-- **Aucun serveur intermédiaire** : l'application communique uniquement et directement entre votre appareil et votre fournisseur de stockage cloud.
-- **Chiffrement intégral côté client** : vos fichiers, leurs noms et l'arborescence de votre coffre sont chiffrés localement avant tout envoi vers le cloud.
-- **Clé dérivée localement** : votre mot de passe maître ne quitte jamais votre appareil ; les clés cryptographiques sont dérivées localement à la volée (Argon2id) et les données sont protégées par chiffrement authentifié (XChaCha20-Poly1305).
-- **Propriété totale des données** : votre fournisseur cloud ne voit que des blocs chiffrés opaques et les métadonnées minimales nécessaires à la synchronisation multi-appareils (`vault.json`).
-
-Pour plus de détails sur le modèle de menace et les choix cryptographiques, consultez [SECURITY.md](SECURITY.md).
+🌐 **Download & Landing Page:** [https://tmpj-eng.github.io/ZKVdrive/](https://tmpj-eng.github.io/ZKVdrive/)
 
 ---
 
-## Plateformes cibles
+## Overview
 
-- macOS
-- Linux
-- Windows
-- iOS
-- Android
+**ZKVdrive** is a cross-platform Flutter application (**macOS, Windows, Linux, iOS, and Android**) that creates and syncs a **100% zero-knowledge encrypted vault** directly on your own cloud storage (starting with **Google Drive**, with an extensible `CloudStorageProvider` architecture for OneDrive, Dropbox, and WebDAV).
+
+### Core Zero-Knowledge Guarantees
+
+- **No backend servers:** ZKVdrive communicates directly between your device and your cloud provider. There is no ZKVdrive server, no account database, and no telemetry.
+- **Client-side encryption only:** Files, file names, folder hierarchy, and metadata are encrypted locally before a single byte leaves your device.
+- **Locally derived keys:** Your master password never leaves your device. Keys are derived locally with **Argon2id**, and data is authenticated and encrypted with **XChaCha20-Poly1305** via audited `libsodium` primitives.
+- **Minimal OAuth scope:** Google Drive authentication uses client-side **OAuth 2.0 + PKCE** (no embedded `client_secret`) and exclusively requests `https://www.googleapis.com/auth/drive.file`, restricting visibility to ZKVdrive's own `ZKVdrive_Vault/` folder.
 
 ---
 
-## Architecture du projet
+## Key Features
 
-Le projet suit une **Clean Architecture simplifiée**, avec une séparation stricte entre le cœur métier/cryptographique et l'interface utilisateur :
+- **Audited Cryptography (`libsodium`):** Argon2id key derivation (`interactive` & `moderate` profiles), 32-byte random vault master key, XChaCha20-Poly1305 AEAD, and 64 KiB streaming encryption (`secretstream_xchacha20poly1305`) for multi-GB files with constant RAM usage.
+- **256-bit Recovery Key:** Generated locally at vault creation in human-readable Crockford Base32 with a BLAKE2b typo-detection checksum.
+- **Multi-Device Synchronization:** Checks remote `ETag` / `modifiedAt` on `index.enc` before every write to prevent concurrent devices (e.g., desktop + iPhone) from overwriting each other, plus automatic foreground refresh.
+- **Hardware-Backed Biometric Unlock:** Optional Face ID, Touch ID, Android Fingerprint, or Windows Hello storing the master key exclusively in the OS hardware keychain/keystore (`flutter_secure_storage`) — never in plaintext on disk.
+- **Inactivity Auto-Lock & Secure Preview:** Configurable inactivity timer that zeroes the in-memory master key and wipes temporary preview files; built-in in-memory viewer for images, text/code, and PDFs.
+- **Adaptive Cross-Platform UI:** Persistent sidebar & drag-and-drop on desktop (macOS, Windows, Linux); touch-friendly bottom navigation on mobile (iOS, Android); automatic light/dark theme.
+
+---
+
+## Zero-Knowledge Architecture
+
+```text
++-------------------------------------------------------------------+
+|                        Your Device (Client)                       |
+|                                                                   |
+|  Master Password ---> Argon2id (16 B salt) ---> Wrapping Key      |
+|                                                      |            |
+|  vault.json <----- XChaCha20-Poly1305 -------- Vault Master Key   |
+|  (KDF + wrapped key)                                 |            |
+|                              +-----------------------+            |
+|                              | (BLAKE2b KDF subkeys)              |
+|                              v                                    |
+|            +-----------------+------------------+                 |
+|            |                                    |                 |
+|   Encrypted Index (AEAD)           Streaming Files (64 KiB)       |
+|   index.enc                        secretstream_xchacha20poly1305 |
++------------|------------------------------------|-----------------+
+             |                                    |
+             |   OAuth 2.0 PKCE (drive.file only, |   No ZKVdrive
+             |   direct HTTPS to cloud provider)  |   backend server
+             v                                    v
++-------------------------------------------------------------------+
+|                   Your Google Drive (Untrusted)                   |
+|  ZKVdrive_Vault/                                                  |
+|  ├── vault.json           # Salt, Argon2id params, wrapped keys   |
+|  ├── index.enc            # Encrypted folder tree & UUID mapping  |
+|  └── blobs/                                                       |
+|      └── <uuid>.enc       # Opaque streaming-encrypted file blobs |
++-------------------------------------------------------------------+
+```
+
+### Repository Structure
 
 ```text
 lib/
+├── app/                     # App theme, VaultAppController, biometric & temp cache services
 ├── core/
-│   ├── crypto/          # Moteur de chiffrement zero-knowledge (zéro dépendance UI)
-│   ├── storage/         # Interface abstraite CloudStorageProvider et implémentations
-│   │   └── google_drive/
-│   └── vault/           # Gestion du coffre (vault.json, index chiffré, synchro multi-appareils)
+│   ├── crypto/              # Zero-knowledge libsodium engine (zero UI dependencies)
+│   ├── storage/             # CloudStorageProvider interface & GoogleDriveProvider (PKCE)
+│   └── vault/               # VaultManager, encrypted VaultIndex, multi-device sync
 └── features/
-    ├── auth/            # Authentification cloud & déverrouillage du coffre
-    ├── onboarding/      # Parcours de création / connexion d'un coffre
-    ├── explorer/        # Explorateur de fichiers chiffrés
-    ├── viewer/          # Prévisualisation sécurisée de fichiers
-    └── settings/        # Paramètres de l'application et de sécurité
+    ├── auth/                # Cloud provider selection & OAuth sign-in
+    ├── onboarding/          # Vault creation (strength meter + recovery key) & unlock
+    ├── explorer/            # Adaptive Drive-style file explorer & local search
+    ├── viewer/              # Integrated in-memory secure file previewer
+    └── settings/            # Biometrics, auto-lock, theme, sync & About/Security
+docs/                        # Static GitHub Pages landing & download site
 ```
 
 ---
 
-## Développement
+## Local Build & Development
 
-### Prérequis
+### Prerequisites
 
-- [Flutter SDK](https://docs.flutter.dev/get-started/install) (Dart SDK ^3.14)
-- Outils natifs correspondants à la plateforme cible (Xcode, Android Studio, toolchain Linux/Windows)
+- [Flutter SDK](https://docs.flutter.dev/get-started/install) (stable channel, Dart SDK `^3.14`)
+- Native `libsodium` installed on your host OS for running VM unit tests:
+  - **macOS:** `brew install libsodium`
+  - **Linux (Debian/Ubuntu):** `sudo apt-get install libsodium-dev`
+- Platform toolchains for your target OS (Xcode for macOS/iOS, Android Studio for Android, Visual Studio C++ for Windows, GTK3/Ninja for Linux).
 
-### Commandes utiles
+### Commands
 
 ```bash
-# Récupérer les dépendances
+# Install dependencies
 flutter pub get
 
-# Vérifier l'analyse statique
+# Run static analysis
 flutter analyze
 
-# Lancer les tests
-flutter test
+# Run the full unit & widget test suite
+flutter test -r expanded
+
+# Run the app with your Google OAuth Public PKCE Client ID
+flutter run --dart-define=GOOGLE_CLIENT_ID=<your-public-client-id>
 ```
 
-> **Note sécurité :** ne commitez jamais vos fichiers de configuration OAuth locaux (`.env`, `google-services.json`, `GoogleService-Info.plist`, etc.). Ils sont strictement exclus par `.gitignore`.
+> **Security note:** Never commit local OAuth credentials or secrets (`.env`, `google-services.json`, `GoogleService-Info.plist`, keystores). They are strictly excluded by [.gitignore](.gitignore).
 
 ---
 
-## Sécurité
+## Security & Contributing
 
-Si vous découvrez une vulnérabilité de sécurité, **n'ouvrez pas d'issue publique**. Consultez la procédure de signalement dans [SECURITY.md](SECURITY.md).
+- **Security & Threat Model:** Read [SECURITY.md](SECURITY.md) for the full threat model, cryptographic design, and responsible vulnerability disclosure instructions.
+- **Contributing:** Interested in fixing a bug or adding a new `CloudStorageProvider` (OneDrive, Dropbox, WebDAV)? See [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Releases:** Prebuilt binaries and `SHA256SUMS.txt` checksums are published on [GitHub Releases](https://github.com/TMPJ-eng/ZKVdrive/releases).
 
 ---
 
-## Licence
+## License
 
-Ce projet est distribué sous licence **GNU General Public License v3.0 (GPLv3)**.  
-Consultez le fichier [LICENSE](LICENSE) pour le texte complet.
+ZKVdrive is free software licensed under the **GNU General Public License v3.0 (GPLv3)**.  
+See [LICENSE](LICENSE) for the full text.

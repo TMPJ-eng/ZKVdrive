@@ -27,7 +27,7 @@
     {
       id: 'android',
       label: 'Android',
-      subtitle: 'APK universel / ARM64',
+      subtitle: 'Universal / ARM64 APK',
       matchers: [/\.apk$/i, /android/i],
     },
     {
@@ -82,14 +82,14 @@
 
   function formatBytes(bytes) {
     if (!bytes || bytes <= 0) return '';
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} Ko`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} Mo`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 
   function formatDate(isoString) {
     if (!isoString) return '';
     try {
-      return new Intl.DateTimeFormat('fr-FR', {
+      return new Intl.DateTimeFormat('en-US', {
         year: 'numeric',
         month: 'long',
         day: 'numeric',
@@ -153,13 +153,13 @@
       const meta = asset
         ? `${escapeHtml(asset.name)} (${formatBytes(asset.size)})`
         : p.subtitle;
-      const cta = asset ? 'Télécharger' : 'Voir Releases';
+      const cta = asset ? 'Download' : 'View Releases';
 
       return `
         <div class="card platform-card ${isCurrent ? 'is-current' : ''}">
           <div class="platform-top">
             <span class="platform-name">${escapeHtml(p.label)}</span>
-            ${isCurrent ? '<span class="pill">Votre OS</span>' : ''}
+            ${isCurrent ? '<span class="pill">Your OS</span>' : ''}
           </div>
           <div class="platform-meta">${meta}</div>
           <a class="btn ${isCurrent ? 'btn-primary' : 'btn-secondary'} btn-sm" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">
@@ -183,7 +183,7 @@
       if (shaFileAsset) {
         container.innerHTML = `
           <p class="muted">
-            Téléchargez le fichier des empreintes de cette release :
+            Download the checksum manifest for this release:
             <a href="${escapeHtml(shaFileAsset.browser_download_url)}" target="_blank" rel="noopener noreferrer">
               <code>${escapeHtml(shaFileAsset.name)}</code>
             </a>
@@ -192,7 +192,7 @@
       } else {
         container.innerHTML = `
           <p class="muted">
-            Les sommes de contrôle SHA-256 apparaîtront automatiquement ici dès qu'une release binaire sera publiée sur
+            SHA-256 checksums will appear here automatically as soon as a binary release is published on
             <a href="${RELEASES_PAGE}" target="_blank" rel="noopener noreferrer">GitHub Releases</a>.
           </p>
         `;
@@ -208,7 +208,7 @@
             <div class="checksum-file">${escapeHtml(fileName)}</div>
             <div class="checksum-hash">${escapeHtml(hash)}</div>
           </div>
-          <button class="copy-btn" type="button" data-copy="${escapeHtml(hash)}">Copier</button>
+          <button class="copy-btn" type="button" data-copy="${escapeHtml(hash)}">Copy</button>
         </div>
       `
       )
@@ -222,9 +222,9 @@
         if (!value) return;
         try {
           await navigator.clipboard.writeText(value);
-          btn.textContent = 'Copié ✓';
+          btn.textContent = 'Copied ✓';
           setTimeout(() => {
-            btn.textContent = 'Copier';
+            btn.textContent = 'Copy';
           }, 1800);
         } catch (_) {}
       });
@@ -240,36 +240,36 @@
     const heroBtn = document.getElementById('hero-primary-cta');
     const heroLabel = document.getElementById('hero-primary-label');
 
-    if (badge) badge.textContent = `Système détecté : ${platform.label}`;
+    if (badge) badge.textContent = `Detected OS: ${platform.label}`;
 
     const assets = release && Array.isArray(release.assets) ? release.assets : [];
     const asset = findAssetForPlatform(assets, platform);
 
     if (release && asset) {
-      if (title) title.textContent = `ZKVdrive ${release.tag_name} pour ${platform.label}`;
-      if (desc) desc.textContent = `${asset.name} • ${formatBytes(asset.size)} • Publié le ${formatDate(release.published_at)}`;
+      if (title) title.textContent = `ZKVdrive ${release.tag_name} for ${platform.label}`;
+      if (desc) desc.textContent = `${asset.name} • ${formatBytes(asset.size)} • Released ${formatDate(release.published_at)}`;
       if (btn) {
         btn.href = asset.browser_download_url;
-        btn.textContent = `Télécharger pour ${platform.label}`;
+        btn.textContent = `Download for ${platform.label}`;
       }
       if (heroBtn) heroBtn.href = asset.browser_download_url;
-      if (heroLabel) heroLabel.textContent = `Télécharger pour ${platform.label} (${release.tag_name})`;
+      if (heroLabel) heroLabel.textContent = `Download for ${platform.label} (${release.tag_name})`;
     } else if (release) {
       if (title) title.textContent = `ZKVdrive ${release.tag_name} (${platform.label})`;
-      if (desc) desc.textContent = `Consultez les fichiers disponibles pour ${platform.label} sur la page de la release.`;
+      if (desc) desc.textContent = `Browse available files for ${platform.label} on the GitHub Release page.`;
       if (btn) {
         btn.href = release.html_url || RELEASES_PAGE;
-        btn.textContent = `Ouvrir la release ${release.tag_name}`;
+        btn.textContent = `Open Release ${release.tag_name}`;
       }
-      if (heroLabel) heroLabel.textContent = `Télécharger ZKVdrive ${release.tag_name}`;
+      if (heroLabel) heroLabel.textContent = `Download ZKVdrive ${release.tag_name}`;
     } else {
-      if (title) title.textContent = `ZKVdrive pour ${platform.label}`;
-      if (desc) desc.textContent = 'Aucune release binaire publiée pour le moment — consultez GitHub Releases ou compilez depuis les sources.';
+      if (title) title.textContent = `ZKVdrive for ${platform.label}`;
+      if (desc) desc.textContent = 'No binary release published yet — check GitHub Releases or build from source.';
       if (btn) {
         btn.href = RELEASES_PAGE;
-        btn.textContent = 'Voir les Releases GitHub';
+        btn.textContent = 'View GitHub Releases';
       }
-      if (heroLabel) heroLabel.textContent = `Télécharger pour ${platform.label}`;
+      if (heroLabel) heroLabel.textContent = `Download for ${platform.label}`;
     }
   }
 
@@ -291,10 +291,10 @@
       const checksums = extractChecksums(release);
 
       if (heroMeta) {
-        heroMeta.textContent = `Dernière version : ${release.tag_name} • Publiée le ${formatDate(release.published_at)}`;
+        heroMeta.textContent = `Latest version: ${release.tag_name} • Published ${formatDate(release.published_at)}`;
       }
       if (releaseSubtitle) {
-        releaseSubtitle.textContent = `Version ${release.tag_name} disponible en téléchargement direct depuis GitHub Releases.`;
+        releaseSubtitle.textContent = `Version ${release.tag_name} available for direct download from GitHub Releases.`;
       }
 
       renderRecommended(detectedOs, release);
@@ -302,10 +302,10 @@
       renderChecksums(checksums, release);
     } catch (_) {
       if (heroMeta) {
-        heroMeta.textContent = 'Code source disponible sur GitHub • Releases binaires bientôt publiées';
+        heroMeta.textContent = 'Open-source code on GitHub • Official binary releases coming soon';
       }
       if (releaseSubtitle) {
-        releaseSubtitle.textContent = 'Les binaires officiels apparaîtront automatiquement ici dès la première release GitHub.';
+        releaseSubtitle.textContent = 'Official binaries will appear here automatically once the first GitHub Release is published.';
       }
       renderRecommended(detectedOs, null);
       renderPlatforms(detectedOs, null);
