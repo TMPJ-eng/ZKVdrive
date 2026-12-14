@@ -99,6 +99,9 @@ class UpdateCheckerService {
   static final Uri latestReleaseApiUri = Uri.parse(
     'https://api.github.com/repos/TMPJ-eng/ZKVdrive/releases/latest',
   );
+  static final Uri latestReleaseWebUri = Uri.parse(
+    'https://github.com/TMPJ-eng/ZKVdrive/releases/latest',
+  );
   static final Uri releasesPageUri = Uri.parse(
     'https://github.com/TMPJ-eng/ZKVdrive/releases',
   );
@@ -195,6 +198,13 @@ class UpdateCheckerService {
       );
     }
 
+    if (response.statusCode == 403 || response.statusCode == 429) {
+      // Unauthenticated GitHub REST API rate limit (60 req/hr per IP) hit:
+      // fall back to GitHub's web `/releases/latest` 302 redirect, which has
+      // no API rate limit and exposes the exact latest tag name.
+      return _checkViaWebRedirectFallback(currentVersion: currentVersion);
+    }
+
     if (response.statusCode != 200) {
       throw UpdateCheckException(
         'GitHub Releases API returned HTTP ${response.statusCode}.',
@@ -232,6 +242,68 @@ class UpdateCheckerService {
       assetSize: matched?.size,
       checksumsUrl: checksumsUrl,
     );
+  }
+
+  Future<UpdateCheckResult> _checkViaWebRedirectFallback({
+    required String currentVersion,
+  }) async {
+    final http.StreamedResponse redirectResp;
+    try {
+      final req = http.Request('GET', latestReleaseWebUri)
+        ..followRedirects = false
+        ..headers['User-Agent'] = 'ZKVdrive';
+      redirectResp = await _httpClient.send(req);
+      // Drain stream so underlying socket can close cleanly.
+      await redirectResp.stream.drain<void>();
+    } catch (e) {
+      throw UpdateCheckException(
+        'GitHub API rate limit exceeded and redirect fallback failed.',
+        e,
+      );
+    }
+
+    final location = redirectResp.headers['location'] ?? '';
+    final tagMatch = RegExp(r'/releases/tag/([^/?#]+)$').firstMatch(location);
+    if (tagMatch == null) {
+      throw UpdateCheckException(
+        'GitHub Releases API rate limit exceeded (HTTP 403) and latest tag '
+        'could not be resolved.',
+      );
+    }
+
+    final tagName = Uri.decodeComponent(tagMatch.group(1)!);
+    final releaseUrl = Uri.parse(
+      'https://github.com/TMPJ-eng/ZKVdrive/releases/tag/$tagName',
+    );
+    final assetName = _conventionalAssetName(tagName, currentPlatform);
+    final downloadUrl = assetName != null
+        ? Uri.parse(
+            'https://github.com/TMPJ-eng/ZKVdrive/releases/download/$tagName/$assetName',
+          )
+        : null;
+    final checksumsUrl = Uri.parse(
+      'https://github.com/TMPJ-eng/ZKVdrive/releases/download/$tagName/SHA256SUMS.txt',
+    );
+
+    return UpdateCheckResult(
+      currentVersion: currentVersion,
+      latestVersion: tagName,
+      hasUpdate: compareSemver(tagName, currentVersion) > 0,
+      releaseUrl: releaseUrl,
+      downloadUrl: downloadUrl,
+      assetName: assetName,
+      checksumsUrl: checksumsUrl,
+    );
+  }
+
+  static String? _conventionalAssetName(String tagName, String os) {
+    return switch (os) {
+      'macos' => 'ZKVdrive-$tagName-macos.dmg',
+      'linux' => 'ZKVdrive-$tagName-linux-x64.tar.gz',
+      'windows' => 'ZKVdrive-$tagName-windows-x64.zip',
+      'android' => 'ZKVdrive-$tagName-android.apk',
+      _ => null,
+    };
   }
 
   /// Streams the matched release binary to disk, computes its SHA-256 in a

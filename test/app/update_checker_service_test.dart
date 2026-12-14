@@ -81,8 +81,44 @@ void main() {
       expect(result.latestVersion, equals('v0.1.1'));
     });
 
+    test('falls back to web /releases/latest redirect on HTTP 403 rate limit', () async {
+      final mockHttp = MockClient.streaming((request, bodyStream) async {
+        if (request.url.host == 'api.github.com') {
+          return http.StreamedResponse(
+            Stream.value(utf8.encode('API rate limit exceeded')),
+            403,
+          );
+        }
+        return http.StreamedResponse(
+          const Stream.empty(),
+          302,
+          headers: {
+            'location': 'https://github.com/TMPJ-eng/ZKVdrive/releases/tag/v0.2.9',
+          },
+        );
+      });
+
+      final service = UpdateCheckerService(
+        httpClient: mockHttp,
+        platformOverride: 'macos',
+      );
+      final result = await service.checkForUpdates(currentVersion: '0.1.9');
+
+      expect(result.hasUpdate, isTrue);
+      expect(result.latestVersion, equals('v0.2.9'));
+      expect(result.assetName, equals('ZKVdrive-v0.2.9-macos.dmg'));
+      expect(
+        result.downloadUrl.toString(),
+        endsWith('/releases/download/v0.2.9/ZKVdrive-v0.2.9-macos.dmg'),
+      );
+      expect(
+        result.checksumsUrl.toString(),
+        endsWith('/releases/download/v0.2.9/SHA256SUMS.txt'),
+      );
+    });
+
     test('throws UpdateCheckException on HTTP error', () async {
-      final mockHttp = MockClient((_) async => http.Response('rate limited', 403));
+      final mockHttp = MockClient((_) async => http.Response('server error', 500));
       final service = UpdateCheckerService(httpClient: mockHttp);
 
       await expectLater(
