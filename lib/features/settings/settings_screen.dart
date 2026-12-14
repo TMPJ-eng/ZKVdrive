@@ -2,13 +2,22 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/vault_app_controller.dart';
 import '../../core/vault/vault.dart';
+import 'about_security_screen.dart';
 
-/// Settings panel for theme, multi-device conflict strategy, vault crypto info,
-/// locking, and disconnecting the cloud provider.
+/// Settings panel for appearance, biometric unlock, auto-lock inactivity
+/// timeout, multi-device conflict strategy, vault crypto info, and About.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.controller});
 
   final VaultAppController controller;
+
+  static const List<({String label, Duration? duration})> _autoLockOptions = [
+    (label: '1 min', duration: Duration(minutes: 1)),
+    (label: '5 min', duration: Duration(minutes: 5)),
+    (label: '15 min', duration: Duration(minutes: 15)),
+    (label: '30 min', duration: Duration(minutes: 30)),
+    (label: 'Jamais', duration: null),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -26,6 +35,76 @@ class SettingsScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
+
+        // Security: Biometric unlock + Auto-lock
+        Card(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SwitchListTile(
+                key: const Key('biometric_toggle_switch'),
+                secondary: const Icon(Icons.fingerprint_rounded),
+                title: const Text('Déverrouillage biométrique'),
+                subtitle: Text(
+                  controller.biometricSupported
+                      ? 'Face ID, Touch ID, empreinte ou Windows Hello. '
+                          'Clé maître stockée uniquement dans le trousseau matériel.'
+                      : 'Biométrie non disponible ou non configurée sur cet appareil.',
+                ),
+                value: controller.biometricEnabled,
+                onChanged: controller.biometricSupported
+                    ? (val) => controller.setBiometricUnlockEnabled(val)
+                    : null,
+              ),
+              const Divider(height: 1),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.timer_outlined, size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Verrouillage automatique après inactivité',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Efface immédiatement la clé maître en mémoire et purge le cache temporaire.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final opt in _autoLockOptions)
+                          ChoiceChip(
+                            label: Text(opt.label),
+                            selected:
+                                controller.autoLockDuration == opt.duration,
+                            onSelected: (_) =>
+                                controller.setAutoLockDuration(opt.duration),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
 
         // Theme preference
         Card(
@@ -83,7 +162,8 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Vérification de l\'ETag / date distante de index.enc avant chaque écriture.',
+                  'Vérification de l\'ETag / date distante de index.enc avant chaque écriture '
+                  'et rafraîchissement automatique au retour au premier plan.',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
@@ -112,13 +192,13 @@ class SettingsScreen extends StatelessWidget {
         ),
         const SizedBox(height: 12),
 
-        // Crypto info
-        if (config != null)
-          Card(
-            child: Column(
-              children: [
+        // Crypto info & About screen link
+        Card(
+          child: Column(
+            children: [
+              if (config != null) ...[
                 ListTile(
-                  leading: const Icon(Icons.fingerprint_rounded),
+                  leading: const Icon(Icons.key_rounded),
                   title: const Text('Identifiant du coffre'),
                   subtitle: Text(
                     config.vaultId,
@@ -133,9 +213,27 @@ class SettingsScreen extends StatelessWidget {
                     'Schéma v${config.version} • Argon2id (${config.kdf.algorithm}) • XChaCha20-Poly1305',
                   ),
                 ),
+                const Divider(height: 1),
               ],
-            ),
+              ListTile(
+                key: const Key('open_about_security_button'),
+                leading: const Icon(Icons.info_outline_rounded),
+                title: const Text('À propos & Sécurité'),
+                subtitle: const Text(
+                  'Fonctionnement zero-knowledge, GNU GPLv3 et dépôt GitHub',
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const AboutSecurityScreen(),
+                    ),
+                  );
+                },
+              ),
+            ],
           ),
+        ),
         const SizedBox(height: 16),
 
         // Security actions

@@ -57,6 +57,16 @@ class VaultManager {
     return meta != null;
   }
 
+  /// Downloads `vault.json` (public KDF metadata only) and returns its
+  /// `vaultId`, or `null` if no vault exists yet.
+  Future<String?> fetchRemoteVaultId() async {
+    await _storage.ensureVaultFolder();
+    final meta = await _storage.getFileMetadata(VaultRemotePaths.vaultConfig);
+    if (meta == null) return null;
+    final cfg = await _downloadVaultConfig();
+    return cfg.vaultId;
+  }
+
   /// Creates a new vault on the connected cloud storage (`vault.json` + empty
   /// encrypted `index.enc`) and returns the one-time human-readable recovery key.
   Future<String> createVault(
@@ -143,6 +153,32 @@ class VaultManager {
       _masterKey = null;
       rethrow;
     }
+  }
+
+  /// Unlocks the vault using a 32-byte [masterKey] retrieved from the device's
+  /// hardware keychain/keystore (e.g. after biometric authentication).
+  Future<VaultIndex> unlockWithMasterKey(SecureKey masterKey) async {
+    await _storage.ensureVaultFolder();
+    final config = await _downloadVaultConfig();
+    try {
+      _masterKey?.dispose();
+      _config = config;
+      _masterKey = masterKey;
+      return await syncIndex();
+    } catch (_) {
+      masterKey.dispose();
+      _config = null;
+      _masterKey = null;
+      rethrow;
+    }
+  }
+
+  /// Temporarily exposes the unlocked master key bytes inside [callback] (e.g.
+  /// to store it in the device's hardware keychain when enabling biometric
+  /// unlock). Callers must not persist the raw bytes outside secure storage.
+  T runWithMasterKeyUnlocked<T>(T Function(Uint8List rawMasterKey) callback) {
+    final masterKey = _requireMasterKey();
+    return masterKey.runUnlockedSync(callback);
   }
 
   /// Locks the vault and securely zeros the in-memory master key.

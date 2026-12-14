@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sodium/sodium_sumo.dart' as sodium_vm;
 import 'package:sodium_libs/sodium_libs_sumo.dart';
+import 'package:zkvdrive/app/biometric_vault_service.dart';
 import 'package:zkvdrive/app/vault_app_controller.dart';
 import 'package:zkvdrive/core/crypto/crypto.dart';
 import 'package:zkvdrive/main.dart';
@@ -38,6 +39,24 @@ ffi.DynamicLibrary _openTestLibsodium() {
   throw UnsupportedError('Could not load libsodium for host test platform.');
 }
 
+class _NoOpBiometricAuth implements BiometricAuthenticator {
+  @override
+  Future<bool> isBiometricAvailable() async => false;
+
+  @override
+  Future<bool> authenticate(String localizedReason) async => false;
+}
+
+class _InMemoryKeyStore implements HardwareKeyStore {
+  final _map = <String, String>{};
+  @override
+  Future<String?> read(String key) async => _map[key];
+  @override
+  Future<void> write(String key, String value) async => _map[key] = value;
+  @override
+  Future<void> delete(String key) async => _map.remove(key);
+}
+
 void main() {
   late SodiumSumo sodium;
   late VaultCryptoEngine crypto;
@@ -57,8 +76,16 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     final mockCloud = MockCloudStorageProvider();
-    final controller = VaultAppController(crypto: crypto);
-    addTearDown(controller.lockVault);
+    final controller = VaultAppController(
+      sodium: sodium,
+      crypto: crypto,
+      autoLockDuration: null,
+      biometricService: BiometricVaultService(
+        authenticator: _NoOpBiometricAuth(),
+        keyStore: _InMemoryKeyStore(),
+      ),
+    );
+    addTearDown(controller.dispose);
 
     await tester.pumpWidget(
       ZKVdriveApp(
@@ -195,8 +222,16 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     final mockCloud = MockCloudStorageProvider();
-    final controller = VaultAppController(crypto: crypto);
-    addTearDown(controller.lockVault);
+    final controller = VaultAppController(
+      sodium: sodium,
+      crypto: crypto,
+      autoLockDuration: null,
+      biometricService: BiometricVaultService(
+        authenticator: _NoOpBiometricAuth(),
+        keyStore: _InMemoryKeyStore(),
+      ),
+    );
+    addTearDown(controller.dispose);
 
     await controller.connectProvider(mockCloud);
     await controller.createVault(
@@ -213,5 +248,22 @@ void main() {
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.byType(FloatingActionButton), findsOneWidget);
     expect(find.byKey(const Key('desktop_upload_button')), findsNothing);
+
+    // Navigate to Paramètres -> À propos & Sécurité
+    await tester.tap(find.text('Paramètres'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, -1000));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('open_about_security_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open_about_security_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('À propos & Sécurité'), findsOneWidget);
+    expect(find.text('Architecture 100 % Zero-Knowledge'), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, -1000));
+    await tester.pumpAndSettle();
+    expect(find.text('Licence libre GNU GPLv3'), findsOneWidget);
+    expect(find.byKey(const Key('about_github_url_text')), findsOneWidget);
   });
 }

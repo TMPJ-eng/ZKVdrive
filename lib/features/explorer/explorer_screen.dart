@@ -471,18 +471,29 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
             ),
           ),
           const SizedBox(width: 12),
-          IconButton.filledTonal(
-            tooltip: 'Synchroniser avec le cloud',
+          FilledButton.tonalIcon(
+            key: const Key('explorer_sync_button'),
             onPressed: widget.controller.isBusy
                 ? null
-                : () => widget.controller.syncIndex(),
+                : () async {
+                    await widget.controller.syncIndex();
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Coffre synchronisé avec le cloud.'),
+                          duration: Duration(seconds: 2),
+                        ),
+                      );
+                    }
+                  },
             icon: widget.controller.isBusy
                 ? const SizedBox(
-                    width: 18,
-                    height: 18,
+                    width: 16,
+                    height: 16,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(Icons.sync_rounded),
+                : const Icon(Icons.sync_rounded, size: 18),
+            label: const Text('Synchroniser'),
           ),
         ],
       ),

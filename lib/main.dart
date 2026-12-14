@@ -18,13 +18,15 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final sodium = await SodiumSumoInit.init();
   final crypto = VaultCryptoEngine(sodium);
-  final controller = VaultAppController(crypto: crypto);
+  final controller = VaultAppController(sodium: sodium, crypto: crypto);
   runApp(ZKVdriveApp(controller: controller));
 }
 
-/// Root widget of ZKVdrive supporting automatic light/dark theming and
-/// stage-based navigation (Auth -> Create/Unlock -> Adaptive Explorer).
-class ZKVdriveApp extends StatelessWidget {
+/// Root widget of ZKVdrive supporting:
+/// - Automatic light/dark theming
+/// - Inactivity auto-lock via root pointer/interaction listener
+/// - Automatic foreground refresh (`AppLifecycleState.resumed`)
+class ZKVdriveApp extends StatefulWidget {
   const ZKVdriveApp({
     super.key,
     required this.controller,
@@ -35,6 +37,30 @@ class ZKVdriveApp extends StatelessWidget {
   final VaultAppController controller;
   final GoogleDriveConnectHandler? onConnectGoogleDrive;
   final bool enableDesktopDrop;
+
+  @override
+  State<ZKVdriveApp> createState() => _ZKVdriveAppState();
+}
+
+class _ZKVdriveAppState extends State<ZKVdriveApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      widget.controller.handleAppResumed();
+    }
+  }
 
   Future<void> _defaultGoogleDriveConnect(
     BuildContext context,
@@ -66,42 +92,49 @@ class ZKVdriveApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: controller,
-      builder: (context, _) {
-        return MaterialApp(
-          title: 'ZKVdrive',
-          debugShowCheckedModeBanner: false,
-          theme: ZkvAppTheme.light(),
-          darkTheme: ZkvAppTheme.dark(),
-          themeMode: controller.themeMode,
-          home: switch (controller.stage) {
-            AppStage.auth => AuthScreen(
-                controller: controller,
-                onConnectGoogleDrive:
-                    onConnectGoogleDrive ?? _defaultGoogleDriveConnect,
-              ),
-            AppStage.checkingVault => const Scaffold(
-                body: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      CircularProgressIndicator(),
-                      SizedBox(height: 16),
-                      Text('Vérification de ZKVdrive_Vault/...'),
-                    ],
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (_) => widget.controller.recordUserActivity(),
+      onPointerSignal: (_) => widget.controller.recordUserActivity(),
+      child: ListenableBuilder(
+        listenable: widget.controller,
+        builder: (context, _) {
+          return MaterialApp(
+            title: 'ZKVdrive',
+            debugShowCheckedModeBanner: false,
+            theme: ZkvAppTheme.light(),
+            darkTheme: ZkvAppTheme.dark(),
+            themeMode: widget.controller.themeMode,
+            home: switch (widget.controller.stage) {
+              AppStage.auth => AuthScreen(
+                  controller: widget.controller,
+                  onConnectGoogleDrive:
+                      widget.onConnectGoogleDrive ?? _defaultGoogleDriveConnect,
+                ),
+              AppStage.checkingVault => const Scaffold(
+                  body: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        CircularProgressIndicator(),
+                        SizedBox(height: 16),
+                        Text('Vérification de ZKVdrive_Vault/...'),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            AppStage.createVault => CreateVaultScreen(controller: controller),
-            AppStage.unlockVault => UnlockVaultScreen(controller: controller),
-            AppStage.unlocked => ExplorerScreen(
-                controller: controller,
-                enableDesktopDrop: enableDesktopDrop,
-              ),
-          },
-        );
-      },
+              AppStage.createVault =>
+                CreateVaultScreen(controller: widget.controller),
+              AppStage.unlockVault =>
+                UnlockVaultScreen(controller: widget.controller),
+              AppStage.unlocked => ExplorerScreen(
+                  controller: widget.controller,
+                  enableDesktopDrop: widget.enableDesktopDrop,
+                ),
+            },
+          );
+        },
+      ),
     );
   }
 }

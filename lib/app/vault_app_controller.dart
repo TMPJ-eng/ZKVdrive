@@ -1,10 +1,13 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:sodium_libs/sodium_libs_sumo.dart';
 
 import '../core/crypto/crypto.dart';
 import '../core/storage/storage.dart';
 import '../core/vault/vault.dart';
+import 'biometric_vault_service.dart';
 import 'secure_temp_cache.dart';
 
 /// High-level navigation stage of the ZKVdrive application.
@@ -18,7 +21,7 @@ enum AppStage {
   /// No `vault.json` found — create master password & confirm recovery key.
   createVault,
 
-  /// `vault.json` exists — enter master password or recovery key to unlock.
+  /// `vault.json` exists — enter master password, recovery key, or biometrics.
   unlockVault,
 
   /// Vault unlocked — full adaptive file explorer.
@@ -44,17 +47,26 @@ class TransferProgress {
 }
 
 /// Central application state controller coordinating [CloudStorageProvider],
-/// [VaultCryptoEngine], [VaultManager], and [SecureTempCache].
+/// [VaultCryptoEngine], [VaultManager], [BiometricVaultService],
+/// [SecureTempCache], inactivity auto-lock, and foreground auto-sync.
 class VaultAppController extends ChangeNotifier {
   VaultAppController({
+    required this._sodium,
     required this._crypto,
     CloudStorageProvider? initialStorage,
     SecureTempCache? tempCache,
+    BiometricVaultService? biometricService,
+    Duration? autoLockDuration = const Duration(minutes: 5),
   })  : _storage = initialStorage,
-        tempCache = tempCache ?? SecureTempCache();
+        tempCache = tempCache ?? SecureTempCache(),
+        biometricService = biometricService ?? BiometricVaultService(),
+        // ignore: prefer_initializing_formals
+        _autoLockDuration = autoLockDuration;
 
+  final SodiumSumo _sodium;
   final VaultCryptoEngine _crypto;
   final SecureTempCache tempCache;
+  final BiometricVaultService biometricService;
 
   CloudStorageProvider? _storage;
   VaultManager? _vaultManager;
@@ -62,7 +74,15 @@ class VaultAppController extends ChangeNotifier {
   AppStage _stage = AppStage.auth;
   ThemeMode _themeMode = ThemeMode.system;
   VaultConflictStrategy _conflictStrategy = VaultConflictStrategy.pullAndMerge;
+  Duration? _autoLockDuration;
+  DateTime? _lastActivityAt;
+  Timer? _inactivityTimer;
+  DateTime? _lastSyncedAt;
+
   bool _isBusy = false;
+  bool _biometricSupported = false;
+  bool _biometricEnabled = false;
+  String? _remoteVaultId;
   String? _errorMessage;
   String? _pendingRecoveryKey;
   TransferProgress? _activeTransfer;
@@ -70,7 +90,11 @@ class VaultAppController extends ChangeNotifier {
   AppStage get stage => _stage;
   ThemeMode get themeMode => _themeMode;
   VaultConflictStrategy get conflictStrategy => _conflictStrategy;
+  Duration? get autoLockDuration => _autoLockDuration;
+  DateTime? get lastSyncedAt => _lastSyncedAt;
   bool get isBusy => _isBusy;
+  bool get biometricSupported => _biometricSupported;
+  bool get biometricEnabled => _biometricEnabled;
   String? get errorMessage => _errorMessage;
   String? get pendingRecoveryKey => _pendingRecoveryKey;
   TransferProgress? get activeTransfer => _activeTransfer;
@@ -81,6 +105,13 @@ class VaultAppController extends ChangeNotifier {
           ? _vaultManager!.currentIndex
           : null;
 
+  @override
+  void dispose() {
+    _cancelInactivityTimer();
+    _vaultManager?.lock();
+    super.dispose();
+  }
+
   void setThemeMode(ThemeMode mode) {
     _themeMode = mode;
     notifyListeners();
@@ -89,6 +120,44 @@ class VaultAppController extends ChangeNotifier {
   void setConflictStrategy(VaultConflictStrategy strategy) {
     _conflictStrategy = strategy;
     notifyListeners();
+  }
+
+  /// Configures the inactivity auto-lock duration (`null` disables auto-lock).
+  void setAutoLockDuration(Duration? duration) {
+    _autoLockDuration = duration;
+    if (_stage == AppStage.unlocked) {
+      _resetInactivityTimer();
+    }
+    notifyListeners();
+  }
+
+  /// Records user interaction and resets the inactivity auto-lock timer.
+  void recordUserActivity() {
+    if (_stage != AppStage.unlocked) return;
+    _lastActivityAt = DateTime.now().toUtc();
+    _resetInactivityTimer();
+  }
+
+  /// Called when the application returns to the foreground (`AppLifecycleState.resumed`).
+  ///
+  /// - If the inactivity timeout elapsed while backgrounded, immediately locks
+  ///   the vault and purges memory + temp cache.
+  /// - Otherwise, automatically refreshes `index.enc` from remote storage so
+  ///   files added on another device appear immediately.
+  Future<void> handleAppResumed() async {
+    if (_stage != AppStage.unlocked) return;
+
+    final timeout = _autoLockDuration;
+    final last = _lastActivityAt;
+    if (timeout != null && last != null) {
+      final elapsed = DateTime.now().toUtc().difference(last);
+      if (elapsed >= timeout) {
+        await lockVault();
+        return;
+      }
+    }
+
+    await syncIndex();
   }
 
   void clearError() {
@@ -113,8 +182,11 @@ class VaultAppController extends ChangeNotifier {
       _stage = AppStage.checkingVault;
       notifyListeners();
 
-      final exists = await _vaultManager!.hasExistingVault();
-      _stage = exists ? AppStage.unlockVault : AppStage.createVault;
+      final vaultId = await _vaultManager!.fetchRemoteVaultId();
+      _remoteVaultId = vaultId;
+      await _refreshBiometricState(vaultId);
+
+      _stage = vaultId != null ? AppStage.unlockVault : AppStage.createVault;
     } catch (e) {
       _errorMessage = e.toString();
       _stage = AppStage.auth;
@@ -139,6 +211,9 @@ class VaultAppController extends ChangeNotifier {
         masterPassword,
         profile: profile,
       );
+      _remoteVaultId = manager.config?.vaultId;
+      _lastSyncedAt = DateTime.now().toUtc();
+      await _refreshBiometricState(_remoteVaultId);
       _pendingRecoveryKey = recoveryKey;
     } catch (e) {
       _errorMessage = e.toString();
@@ -151,8 +226,7 @@ class VaultAppController extends ChangeNotifier {
   /// unlocked explorer.
   void confirmRecoveryKeySaved() {
     _pendingRecoveryKey = null;
-    _stage = AppStage.unlocked;
-    notifyListeners();
+    _enterUnlockedStage();
   }
 
   /// Unlocks an existing vault using [masterPassword].
@@ -164,7 +238,10 @@ class VaultAppController extends ChangeNotifier {
     _errorMessage = null;
     try {
       await manager.unlockWithPassword(masterPassword);
-      _stage = AppStage.unlocked;
+      _remoteVaultId = manager.config?.vaultId;
+      _lastSyncedAt = DateTime.now().toUtc();
+      await _refreshBiometricState(_remoteVaultId);
+      _enterUnlockedStage();
     } on InvalidPasswordException {
       _errorMessage = 'Mot de passe maître incorrect.';
     } catch (e) {
@@ -183,7 +260,10 @@ class VaultAppController extends ChangeNotifier {
     _errorMessage = null;
     try {
       await manager.unlockWithRecoveryKey(recoveryKey);
-      _stage = AppStage.unlocked;
+      _remoteVaultId = manager.config?.vaultId;
+      _lastSyncedAt = DateTime.now().toUtc();
+      await _refreshBiometricState(_remoteVaultId);
+      _enterUnlockedStage();
     } on InvalidRecoveryKeyException {
       _errorMessage = 'Clé de récupération invalide ou erronée.';
     } catch (e) {
@@ -193,22 +273,94 @@ class VaultAppController extends ChangeNotifier {
     }
   }
 
-  /// Locks the vault, zeros the master key in memory, and wipes any temporary
-  /// preview files.
+  /// Prompts biometric authentication (Face ID / Touch ID / Windows Hello /
+  /// Fingerprint) and unlocks the vault from the device's hardware keychain.
+  Future<void> unlockWithBiometrics() async {
+    final manager = _vaultManager;
+    final vaultId = _remoteVaultId;
+    if (manager == null || vaultId == null) return;
+
+    _setBusy(true);
+    _errorMessage = null;
+    try {
+      final masterKey = await biometricService.unlockMasterKey(
+        sodium: _sodium,
+        vaultId: vaultId,
+      );
+      if (masterKey == null) {
+        _errorMessage =
+            'Authentification biométrique annulée ou clé indisponible.';
+        return;
+      }
+      await manager.unlockWithMasterKey(masterKey);
+      _lastSyncedAt = DateTime.now().toUtc();
+      _enterUnlockedStage();
+    } catch (e) {
+      _errorMessage = 'Échec du déverrouillage biométrique : $e';
+    } finally {
+      _setBusy(false);
+    }
+  }
+
+  /// Enables or disables hardware-backed biometric unlock for the current vault.
+  Future<bool> setBiometricUnlockEnabled(bool enabled) async {
+    final manager = _vaultManager;
+    final vaultId = manager?.config?.vaultId ?? _remoteVaultId;
+    if (manager == null || vaultId == null || !manager.isUnlocked) {
+      return false;
+    }
+
+    if (!enabled) {
+      await biometricService.disableForVault(vaultId);
+      _biometricEnabled = false;
+      notifyListeners();
+      return true;
+    }
+
+    final rawCopy = manager.runWithMasterKeyUnlocked(
+      (bytes) => Uint8List.fromList(bytes),
+    );
+    try {
+      final ok = await biometricService.enableForVault(
+        vaultId: vaultId,
+        rawMasterKey: rawCopy,
+      );
+      _biometricEnabled = ok;
+      notifyListeners();
+      return ok;
+    } finally {
+      rawCopy.fillRange(0, rawCopy.length, 0);
+    }
+  }
+
+  /// Locks the vault, cancels the inactivity timer, zeros the master key in
+  /// memory, and wipes any temporary preview files.
   Future<void> lockVault() async {
+    _cancelInactivityTimer();
+    _lastActivityAt = null;
     _vaultManager?.lock();
     _pendingRecoveryKey = null;
     _activeTransfer = null;
     await tempCache.wipeAll();
+    await _refreshBiometricState(_remoteVaultId);
     _stage = _storage != null ? AppStage.unlockVault : AppStage.auth;
     notifyListeners();
   }
 
-  /// Locks the vault and disconnects from the cloud storage provider.
+  /// Locks the vault, clears any stored biometric key for this vault, and
+  /// disconnects from the cloud storage provider.
   Future<void> disconnectCloud() async {
+    _cancelInactivityTimer();
+    _lastActivityAt = null;
+    final vaultId = _vaultManager?.config?.vaultId ?? _remoteVaultId;
+    if (vaultId != null) {
+      await biometricService.disableForVault(vaultId);
+    }
     _vaultManager?.lock();
     _pendingRecoveryKey = null;
     _activeTransfer = null;
+    _biometricEnabled = false;
+    _remoteVaultId = null;
     await tempCache.wipeAll();
     try {
       await _storage?.disconnect();
@@ -226,6 +378,7 @@ class VaultAppController extends ChangeNotifier {
     _errorMessage = null;
     try {
       await manager.syncIndex();
+      _lastSyncedAt = DateTime.now().toUtc();
     } catch (e) {
       _errorMessage = e.toString();
     } finally {
@@ -234,11 +387,13 @@ class VaultAppController extends ChangeNotifier {
   }
 
   Future<void> createFolder({required String name, String? parentId}) async {
+    recordUserActivity();
     final manager = _vaultManager;
     if (manager == null) return;
     _errorMessage = null;
     try {
       await manager.createFolder(name: name, parentId: parentId);
+      _lastSyncedAt = DateTime.now().toUtc();
       notifyListeners();
     } catch (e) {
       _errorMessage = e.toString();
@@ -251,16 +406,20 @@ class VaultAppController extends ChangeNotifier {
     required String folderId,
     required String newName,
   }) async {
+    recordUserActivity();
     final manager = _vaultManager;
     if (manager == null) return;
     await manager.renameFolder(folderId: folderId, newName: newName);
+    _lastSyncedAt = DateTime.now().toUtc();
     notifyListeners();
   }
 
   Future<void> deleteFolder(String folderId) async {
+    recordUserActivity();
     final manager = _vaultManager;
     if (manager == null) return;
     await manager.deleteFolder(folderId);
+    _lastSyncedAt = DateTime.now().toUtc();
     notifyListeners();
   }
 
@@ -271,6 +430,7 @@ class VaultAppController extends ChangeNotifier {
     required String mimeType,
     String? folderId,
   }) async {
+    recordUserActivity();
     final manager = _vaultManager;
     if (manager == null) return;
 
@@ -299,6 +459,7 @@ class VaultAppController extends ChangeNotifier {
           notifyListeners();
         },
       );
+      _lastSyncedAt = DateTime.now().toUtc();
     } finally {
       _activeTransfer = null;
       notifyListeners();
@@ -306,6 +467,7 @@ class VaultAppController extends ChangeNotifier {
   }
 
   Future<Uint8List> downloadFileBytes(VaultFileEntry file) async {
+    recordUserActivity();
     final manager = _vaultManager;
     if (manager == null) {
       throw const VaultLockedException();
@@ -347,9 +509,11 @@ class VaultAppController extends ChangeNotifier {
     required String fileId,
     required String newName,
   }) async {
+    recordUserActivity();
     final manager = _vaultManager;
     if (manager == null) return;
     await manager.renameFile(fileId: fileId, newName: newName);
+    _lastSyncedAt = DateTime.now().toUtc();
     notifyListeners();
   }
 
@@ -357,17 +521,49 @@ class VaultAppController extends ChangeNotifier {
     required String fileId,
     required String? targetFolderId,
   }) async {
+    recordUserActivity();
     final manager = _vaultManager;
     if (manager == null) return;
     await manager.moveFile(fileId: fileId, targetFolderId: targetFolderId);
+    _lastSyncedAt = DateTime.now().toUtc();
     notifyListeners();
   }
 
   Future<void> deleteFile(String fileId) async {
+    recordUserActivity();
     final manager = _vaultManager;
     if (manager == null) return;
     await manager.deleteFile(fileId);
+    _lastSyncedAt = DateTime.now().toUtc();
     notifyListeners();
+  }
+
+  void _enterUnlockedStage() {
+    _stage = AppStage.unlocked;
+    _lastActivityAt = DateTime.now().toUtc();
+    _resetInactivityTimer();
+    notifyListeners();
+  }
+
+  void _resetInactivityTimer() {
+    _cancelInactivityTimer();
+    final duration = _autoLockDuration;
+    if (duration == null || _stage != AppStage.unlocked) return;
+    _inactivityTimer = Timer(duration, () {
+      lockVault();
+    });
+  }
+
+  void _cancelInactivityTimer() {
+    _inactivityTimer?.cancel();
+    _inactivityTimer = null;
+  }
+
+  Future<void> _refreshBiometricState(String? vaultId) async {
+    _biometricSupported = await biometricService.isSupported();
+    _biometricEnabled = vaultId != null &&
+        _biometricSupported &&
+        await biometricService.isEnabledForVault(vaultId);
   }
 
   void _setBusy(bool value) {

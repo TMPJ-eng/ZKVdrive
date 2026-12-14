@@ -178,6 +178,22 @@ class _UnlockVaultScreenState extends State<UnlockVaultScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
                   ),
+
+                  if (widget.controller.biometricEnabled && !_useRecoveryKey) ...[
+                    const SizedBox(height: 12),
+                    FilledButton.tonalIcon(
+                      key: const Key('biometric_unlock_button'),
+                      onPressed: widget.controller.isBusy
+                          ? null
+                          : () => widget.controller.unlockWithBiometrics(),
+                      icon: const Icon(Icons.fingerprint_rounded),
+                      label: const Text('Déverrouiller par biométrie'),
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                    ),
+                  ],
+
                   const SizedBox(height: 12),
 
                   TextButton(
