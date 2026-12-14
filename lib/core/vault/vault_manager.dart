@@ -49,6 +49,14 @@ class VaultManager {
   VaultIndex get currentIndex => _requireIndex();
   RemoteFileMetadata? get lastSyncedIndexMetadata => _lastSyncedIndexMeta;
 
+  /// Checks whether `vault.json` already exists in `ZKVdrive_Vault/` on the
+  /// connected cloud storage provider.
+  Future<bool> hasExistingVault() async {
+    await _storage.ensureVaultFolder();
+    final meta = await _storage.getFileMetadata(VaultRemotePaths.vaultConfig);
+    return meta != null;
+  }
+
   /// Creates a new vault on the connected cloud storage (`vault.json` + empty
   /// encrypted `index.enc`) and returns the one-time human-readable recovery key.
   Future<String> createVault(
@@ -209,6 +217,7 @@ class VaultManager {
     required int plaintextSize,
     String mimeType = 'application/octet-stream',
     String? folderId,
+    void Function(int bytesProcessed, int totalBytes)? onProgress,
   }) async {
     final masterKey = _requireMasterKey();
     final fileId = _generateUuidV4();
@@ -224,8 +233,12 @@ class VaultManager {
     );
 
     // 1. Stream-encrypt and upload the blob under its opaque UUID path first.
+    final trackedPlaintext = onProgress == null
+        ? plaintextStream
+        : _trackStreamProgress(plaintextStream, plaintextSize, onProgress);
+
     final encryptedStream = _crypto.encryptStream(
-      plaintextStream,
+      trackedPlaintext,
       masterKey: masterKey,
     );
     await _storage.uploadStream(
@@ -254,19 +267,151 @@ class VaultManager {
   }
 
   /// Streams and decrypts the file identified by [fileId] on the fly.
-  Stream<Uint8List> downloadFile(String fileId) {
+  Stream<Uint8List> downloadFile(
+    String fileId, {
+    void Function(int bytesProcessed, int totalBytes)? onProgress,
+  }) {
     final masterKey = _requireMasterKey();
     final index = _requireIndex();
 
-    final exists = index.files.any((f) => f.id == fileId);
-    if (!exists) {
+    final idx = index.files.indexWhere((f) => f.id == fileId);
+    if (idx == -1) {
       throw VaultEntryNotFoundException('File not found in index: $fileId');
     }
+    final entry = index.files[idx];
 
     final encryptedStream = _storage.downloadStream(
       VaultRemotePaths.blobPath(fileId),
     );
-    return _crypto.decryptStream(encryptedStream, masterKey: masterKey);
+    final decrypted = _crypto.decryptStream(
+      encryptedStream,
+      masterKey: masterKey,
+    );
+    if (onProgress == null) {
+      return decrypted;
+    }
+    return _trackUint8StreamProgress(decrypted, entry.size, onProgress);
+  }
+
+  /// Moves a file to [targetFolderId] (`null` for vault root).
+  Future<VaultFileEntry> moveFile({
+    required String fileId,
+    required String? targetFolderId,
+  }) async {
+    _requireMasterKey();
+    late VaultFileEntry updatedEntry;
+
+    await _commitIndexMutation((current) {
+      final idx = current.files.indexWhere((f) => f.id == fileId);
+      if (idx == -1) {
+        throw VaultEntryNotFoundException('File not found in index: $fileId');
+      }
+      if (targetFolderId != null &&
+          !current.folders.any((f) => f.id == targetFolderId)) {
+        throw VaultEntryNotFoundException(
+          'Target folder not found: $targetFolderId',
+        );
+      }
+      final updatedFiles = [...current.files];
+      updatedEntry = updatedFiles[idx].copyWith(
+        folderId: targetFolderId,
+        modifiedAt: DateTime.now().toUtc(),
+      );
+      updatedFiles[idx] = updatedEntry;
+
+      return current.copyWith(
+        revision: current.revision + 1,
+        updatedAt: DateTime.now().toUtc(),
+        files: updatedFiles,
+      );
+    });
+
+    return updatedEntry;
+  }
+
+  /// Renames a folder inside `index.enc`.
+  Future<VaultFolderEntry> renameFolder({
+    required String folderId,
+    required String newName,
+  }) async {
+    _requireMasterKey();
+    late VaultFolderEntry updatedEntry;
+
+    await _commitIndexMutation((current) {
+      final idx = current.folders.indexWhere((f) => f.id == folderId);
+      if (idx == -1) {
+        throw VaultEntryNotFoundException('Folder not found: $folderId');
+      }
+      final updatedFolders = [...current.folders];
+      updatedEntry = updatedFolders[idx].copyWith(
+        name: newName,
+        modifiedAt: DateTime.now().toUtc(),
+      );
+      updatedFolders[idx] = updatedEntry;
+
+      return current.copyWith(
+        revision: current.revision + 1,
+        updatedAt: DateTime.now().toUtc(),
+        folders: updatedFolders,
+      );
+    });
+
+    return updatedEntry;
+  }
+
+  /// Recursively deletes a folder, its descendant folders, all files inside
+  /// them, and their remote encrypted blobs.
+  Future<void> deleteFolder(String folderId) async {
+    _requireMasterKey();
+    final blobPathsToDelete = <String>[];
+
+    await _commitIndexMutation((current) {
+      if (!current.folders.any((f) => f.id == folderId)) {
+        throw VaultEntryNotFoundException('Folder not found: $folderId');
+      }
+
+      final removedFolderIds = <String>{folderId};
+      var added = true;
+      while (added) {
+        added = false;
+        for (final folder in current.folders) {
+          if (folder.parentId != null &&
+              removedFolderIds.contains(folder.parentId) &&
+              removedFolderIds.add(folder.id)) {
+            added = true;
+          }
+        }
+      }
+
+      blobPathsToDelete
+        ..clear()
+        ..addAll(
+          current.files
+              .where((f) =>
+                  f.folderId != null && removedFolderIds.contains(f.folderId))
+              .map((f) => f.blobPath),
+        );
+
+      return current.copyWith(
+        revision: current.revision + 1,
+        updatedAt: DateTime.now().toUtc(),
+        folders: current.folders
+            .where((f) => !removedFolderIds.contains(f.id))
+            .toList(),
+        files: current.files
+            .where((f) =>
+                f.folderId == null || !removedFolderIds.contains(f.folderId))
+            .toList(),
+      );
+    });
+
+    for (final blobPath in blobPathsToDelete) {
+      try {
+        await _storage.deleteFile(blobPath);
+      } on StorageNotFoundException {
+        // Already removed on another device.
+      }
+    }
   }
 
   /// Renames a file inside `index.enc` (no remote blob re-upload required).
@@ -436,6 +581,34 @@ class VaultManager {
       builder.add(chunk);
     }
     return builder.takeBytes();
+  }
+
+  Stream<List<int>> _trackStreamProgress(
+    Stream<List<int>> source,
+    int totalBytes,
+    void Function(int bytesProcessed, int totalBytes) onProgress,
+  ) async* {
+    var processed = 0;
+    onProgress(0, totalBytes);
+    await for (final chunk in source) {
+      processed += chunk.length;
+      onProgress(processed, totalBytes);
+      yield chunk;
+    }
+  }
+
+  Stream<Uint8List> _trackUint8StreamProgress(
+    Stream<Uint8List> source,
+    int totalBytes,
+    void Function(int bytesProcessed, int totalBytes) onProgress,
+  ) async* {
+    var processed = 0;
+    onProgress(0, totalBytes);
+    await for (final chunk in source) {
+      processed += chunk.length;
+      onProgress(processed, totalBytes);
+      yield chunk;
+    }
   }
 
   String _generateUuidV4() {

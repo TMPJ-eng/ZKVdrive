@@ -1,5 +1,7 @@
 import '../storage/cloud_storage_provider.dart';
 
+const Object _sentinel = Object();
+
 /// Folder entry stored inside the encrypted `index.enc`.
 class VaultFolderEntry {
   const VaultFolderEntry({
@@ -15,6 +17,20 @@ class VaultFolderEntry {
   final String? parentId;
   final DateTime createdAt;
   final DateTime modifiedAt;
+
+  VaultFolderEntry copyWith({
+    String? name,
+    Object? parentId = _sentinel,
+    DateTime? modifiedAt,
+  }) =>
+      VaultFolderEntry(
+        id: id,
+        name: name ?? this.name,
+        parentId:
+            identical(parentId, _sentinel) ? this.parentId : parentId as String?,
+        createdAt: createdAt,
+        modifiedAt: modifiedAt ?? this.modifiedAt,
+      );
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -70,7 +86,7 @@ class VaultFileEntry {
 
   VaultFileEntry copyWith({
     String? name,
-    String? folderId,
+    Object? folderId = _sentinel,
     int? size,
     String? mimeType,
     DateTime? modifiedAt,
@@ -78,7 +94,8 @@ class VaultFileEntry {
       VaultFileEntry(
         id: id,
         name: name ?? this.name,
-        folderId: folderId ?? this.folderId,
+        folderId:
+            identical(folderId, _sentinel) ? this.folderId : folderId as String?,
         size: size ?? this.size,
         mimeType: mimeType ?? this.mimeType,
         createdAt: createdAt,

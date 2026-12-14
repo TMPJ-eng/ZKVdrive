@@ -1,0 +1,206 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/vault_app_controller.dart';
+
+/// Screen shown when `vault.json` already exists on the connected Drive.
+///
+/// Allows local unlocking via the master password or, if forgotten, via the
+/// 256-bit recovery key.
+class UnlockVaultScreen extends StatefulWidget {
+  const UnlockVaultScreen({super.key, required this.controller});
+
+  final VaultAppController controller;
+
+  @override
+  State<UnlockVaultScreen> createState() => _UnlockVaultScreenState();
+}
+
+class _UnlockVaultScreenState extends State<UnlockVaultScreen> {
+  final _inputController = TextEditingController();
+  bool _obscurePassword = true;
+  bool _useRecoveryKey = false;
+
+  @override
+  void dispose() {
+    _inputController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final value = _inputController.text.trim();
+    if (value.isEmpty || widget.controller.isBusy) return;
+    if (_useRecoveryKey) {
+      await widget.controller.unlockWithRecoveryKey(value);
+    } else {
+      await widget.controller.unlockWithPassword(_inputController.text);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Déverrouiller ZKVdrive'),
+        actions: [
+          TextButton.icon(
+            onPressed: widget.controller.isBusy
+                ? null
+                : () => widget.controller.disconnectCloud(),
+            icon: const Icon(Icons.logout, size: 18),
+            label: const Text('Déconnecter'),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 68,
+                      height: 68,
+                      decoration: BoxDecoration(
+                        color: scheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Icon(
+                        _useRecoveryKey
+                            ? Icons.key_rounded
+                            : Icons.lock_rounded,
+                        size: 34,
+                        color: scheme.onPrimaryContainer,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    _useRecoveryKey
+                        ? 'Récupération du coffre'
+                        : 'Coffre chiffré verrouillé',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _useRecoveryKey
+                        ? 'Saisissez votre clé de récupération (groupes de 4 caractères) pour déchiffrer la clé maître localement.'
+                        : 'Saisissez votre mot de passe maître pour déchiffrer localement votre coffre.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  if (widget.controller.errorMessage != null) ...[
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: scheme.errorContainer,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.error_outline, color: scheme.onErrorContainer),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              widget.controller.errorMessage!,
+                              style: TextStyle(color: scheme.onErrorContainer),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+
+                  TextField(
+                    key: const Key('unlock_secret_field'),
+                    controller: _inputController,
+                    obscureText: !_useRecoveryKey && _obscurePassword,
+                    maxLines: _useRecoveryKey ? 2 : 1,
+                    onSubmitted: (_) => _submit(),
+                    style: _useRecoveryKey
+                        ? const TextStyle(fontFamily: 'monospace')
+                        : null,
+                    decoration: InputDecoration(
+                      labelText: _useRecoveryKey
+                          ? 'Clé de récupération (XXXX-XXXX-...)'
+                          : 'Mot de passe maître',
+                      prefixIcon: Icon(
+                        _useRecoveryKey
+                            ? Icons.vpn_key_outlined
+                            : Icons.lock_outline,
+                      ),
+                      suffixIcon: _useRecoveryKey
+                          ? null
+                          : IconButton(
+                              icon: Icon(
+                                _obscurePassword
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                              ),
+                              onPressed: () => setState(
+                                () => _obscurePassword = !_obscurePassword,
+                              ),
+                            ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+
+                  FilledButton.icon(
+                    key: const Key('unlock_submit_button'),
+                    onPressed: widget.controller.isBusy ? null : _submit,
+                    icon: widget.controller.isBusy
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.lock_open_rounded),
+                    label: Text(
+                      widget.controller.isBusy
+                          ? 'Déchiffrement local...'
+                          : 'Déverrouiller',
+                    ),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  TextButton(
+                    key: const Key('toggle_recovery_mode_button'),
+                    onPressed: widget.controller.isBusy
+                        ? null
+                        : () {
+                            widget.controller.clearError();
+                            _inputController.clear();
+                            setState(() => _useRecoveryKey = !_useRecoveryKey);
+                          },
+                    child: Text(
+                      _useRecoveryKey
+                          ? 'Utiliser le mot de passe maître'
+                          : 'Mot de passe oublié ? Utiliser la clé de récupération',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

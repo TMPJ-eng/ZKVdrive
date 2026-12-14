@@ -1,0 +1,76 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+/// Manages ephemeral decrypted preview files on disk (when needed, e.g. for
+/// PDF viewers) and guarantees overwrite-and-delete cleanup on viewer close or
+/// vault lock.
+class SecureTempCache {
+  final Set<String> _trackedPaths = {};
+
+  /// Writes [bytes] into an isolated temporary file and tracks it for automatic
+  /// wiping when [wipeFile] or [wipeAll] is called.
+  Future<File> writeEphemeral(String filename, Uint8List bytes) async {
+    final safeName = filename.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+    final dir = await Directory.systemTemp.createTemp('zkvdrive_preview_');
+    final file = File('${dir.path}/$safeName');
+    await file.writeAsBytes(bytes, flush: true);
+    _trackedPaths.add(dir.path);
+    return file;
+  }
+
+  /// Overwrites a single ephemeral file with zeros and deletes its parent temp
+  /// directory.
+  Future<void> wipeFile(File file) async {
+    await _secureDeleteFile(file);
+    final parent = file.parent;
+    _trackedPaths.remove(parent.path);
+    try {
+      if (await parent.exists()) {
+        await parent.delete(recursive: true);
+      }
+    } catch (_) {}
+  }
+
+  /// Overwrites and deletes ALL tracked temporary preview files/directories.
+  Future<void> wipeAll() async {
+    final paths = _trackedPaths.toList();
+    _trackedPaths.clear();
+    for (final dirPath in paths) {
+      final dir = Directory(dirPath);
+      try {
+        if (await dir.exists()) {
+          await for (final entity in dir.list(recursive: true)) {
+            if (entity is File) {
+              await _secureDeleteFile(entity);
+            }
+          }
+          await dir.delete(recursive: true);
+        }
+      } catch (_) {}
+    }
+  }
+
+  Future<void> _secureDeleteFile(File file) async {
+    try {
+      if (!await file.exists()) return;
+      final length = await file.length();
+      if (length > 0) {
+        final raf = await file.open(mode: FileMode.writeOnly);
+        try {
+          const blockSize = 64 * 1024;
+          final zeros = Uint8List(blockSize);
+          var remaining = length;
+          while (remaining > 0) {
+            final toWrite = remaining < blockSize ? remaining : blockSize;
+            await raf.writeFrom(zeros, 0, toWrite);
+            remaining -= toWrite;
+          }
+          await raf.flush();
+        } finally {
+          await raf.close();
+        }
+      }
+      await file.delete();
+    } catch (_) {}
+  }
+}
