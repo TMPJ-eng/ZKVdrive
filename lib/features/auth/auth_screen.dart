@@ -25,13 +25,19 @@ typedef LocalFolderConnectHandler = Future<void> Function(
   VaultAppController controller,
 );
 
+/// Callback triggered when the user adds a new WebDAV / Nextcloud vault.
+typedef WebDavConnectHandler = Future<void> Function(
+  BuildContext context,
+  VaultAppController controller,
+);
+
 /// Home / Multi-Account Vault Switcher screen.
 ///
 /// Features:
 /// - Top bar right from startup with **Settings / Updates** (check latest release,
 ///   theme, security info) and **Language** switcher.
-/// - Saved accounts list supporting multiple Google Drive accounts and local
-///   encrypted folder vaults simultaneously.
+/// - Saved accounts list supporting multiple Google Drive accounts, WebDAV /
+///   Nextcloud servers, and local encrypted folder vaults simultaneously.
 class AuthScreen extends StatelessWidget {
   const AuthScreen({
     super.key,
@@ -39,12 +45,14 @@ class AuthScreen extends StatelessWidget {
     required this.onConnectGoogleDrive,
     this.onOpenAccount,
     this.onConnectLocalFolder,
+    this.onConnectWebDav,
   });
 
   final VaultAppController controller;
   final GoogleDriveConnectHandler onConnectGoogleDrive;
   final OpenAccountHandler? onOpenAccount;
   final LocalFolderConnectHandler? onConnectLocalFolder;
+  final WebDavConnectHandler? onConnectWebDav;
 
   void _openPreLoginSettings(BuildContext context) {
     Navigator.of(context).push(
@@ -175,10 +183,14 @@ class AuthScreen extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Icon(
-                                    account.providerType ==
-                                            AccountProviderType.googleDrive
-                                        ? Icons.add_to_drive_rounded
-                                        : Icons.folder_special_rounded,
+                                    switch (account.providerType) {
+                                      AccountProviderType.googleDrive =>
+                                        Icons.add_to_drive_rounded,
+                                      AccountProviderType.webDav =>
+                                        Icons.dns_rounded,
+                                      AccountProviderType.localFolder =>
+                                        Icons.folder_special_rounded,
+                                    },
                                     color: scheme.onPrimaryContainer,
                                   ),
                                 ),
@@ -205,11 +217,15 @@ class AuthScreen extends StatelessWidget {
                                   ],
                                 ),
                                 subtitle: Text(
-                                  account.providerType ==
-                                          AccountProviderType.googleDrive
-                                      ? 'Google Drive'
-                                      : (account.localFolderPath ??
-                                          l10n.localVaultTitle),
+                                  switch (account.providerType) {
+                                    AccountProviderType.googleDrive =>
+                                      'Google Drive',
+                                    AccountProviderType.webDav =>
+                                      account.webDavUrl ?? 'WebDAV / Nextcloud',
+                                    AccountProviderType.localFolder =>
+                                      account.localFolderPath ??
+                                          l10n.localVaultTitle,
+                                  },
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -290,11 +306,17 @@ class AuthScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 10),
                         _ProviderCard(
+                          key: const Key('webdav_provider_card'),
                           title: 'WebDAV / Nextcloud',
                           subtitle: l10n.webDavSubtitle,
-                          icon: Icons.dns_outlined,
-                          enabled: false,
-                          badge: l10n.comingSoonBadge,
+                          icon: Icons.dns_rounded,
+                          enabled: onConnectWebDav != null && !controller.isBusy,
+                          badge: onConnectWebDav != null
+                              ? l10n.activeBadge
+                              : l10n.comingSoonBadge,
+                          onTap: onConnectWebDav == null
+                              ? null
+                              : () => onConnectWebDav!(context, controller),
                         ),
 
                         const SizedBox(height: 24),

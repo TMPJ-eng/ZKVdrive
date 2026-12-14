@@ -713,4 +713,20 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get rememberOnThisDeviceLabel =>
       'البقاء مفتوحًا على هذا الجهاز (الوضع المريح)';
+
+  @override
+  String get addWebDavTitle => 'ربط WebDAV / Nextcloud';
+
+  @override
+  String get webDavUrlLabel => 'رابط الخادم (HTTPS)';
+
+  @override
+  String get webDavUsernameLabel => 'اسم المستخدم';
+
+  @override
+  String get webDavPasswordLabel => 'كلمة المرور أو كلمة مرور التطبيق';
+
+  @override
+  String get webDavHelper =>
+      'يعمل مع Nextcloud وownCloud وSynology NAS وkDrive وKoofr وأي خادم WebDAV. تُحفظ كلمة المرور بأمان في سلسلة مفاتيح النظام.';
 }

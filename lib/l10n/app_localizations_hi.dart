@@ -716,4 +716,20 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get rememberOnThisDeviceLabel => 'इस डिवाइस पर अनलॉक रहें (चिल मोड)';
+
+  @override
+  String get addWebDavTitle => 'WebDAV / Nextcloud कनेक्ट करें';
+
+  @override
+  String get webDavUrlLabel => 'सर्वर URL (HTTPS)';
+
+  @override
+  String get webDavUsernameLabel => 'उपयोगकर्ता नाम';
+
+  @override
+  String get webDavPasswordLabel => 'पासवर्ड या ऐप पासवर्ड';
+
+  @override
+  String get webDavHelper =>
+      'Nextcloud, ownCloud, Synology NAS, kDrive, Koofr या किसी भी WebDAV सर्वर के साथ काम करता है। पासवर्ड आपके OS कीचेन में सुरक्षित रहता है।';
 }

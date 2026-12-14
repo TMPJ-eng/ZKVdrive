@@ -286,18 +286,25 @@ class SettingsScreen extends StatelessWidget {
                             key: Key('auto_mirror_switch_${target.id}'),
                             contentPadding: EdgeInsets.zero,
                             secondary: Icon(
-                              target.providerType ==
-                                      AccountProviderType.googleDrive
-                                  ? Icons.add_to_drive_rounded
-                                  : Icons.folder_special_rounded,
+                              switch (target.providerType) {
+                                AccountProviderType.googleDrive =>
+                                  Icons.add_to_drive_rounded,
+                                AccountProviderType.webDav => Icons.dns_rounded,
+                                AccountProviderType.localFolder =>
+                                  Icons.folder_special_rounded,
+                              },
                             ),
                             title: Text(target.label),
                             subtitle: Text(
-                              target.providerType ==
-                                      AccountProviderType.googleDrive
-                                  ? 'Google Drive'
-                                  : (target.localFolderPath ??
-                                      l10n.localVaultTitle),
+                              switch (target.providerType) {
+                                AccountProviderType.googleDrive =>
+                                  'Google Drive',
+                                AccountProviderType.webDav =>
+                                  target.webDavUrl ?? 'WebDAV / Nextcloud',
+                                AccountProviderType.localFolder =>
+                                  target.localFolderPath ??
+                                      l10n.localVaultTitle,
+                              },
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),

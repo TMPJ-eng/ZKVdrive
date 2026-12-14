@@ -205,5 +205,10 @@
   "securityModeUltraLabel": "أمان فائق",
   "securityModeChillDesc": "مشفّر 100% على Google Drive، لكنه يفتح مباشرة على هذا الجهاز دون إعادة كتابة كلمة المرور في كل مرة (القفل التلقائي متوقف).",
   "securityModeUltraDesc": "أقصى أمان: لا يحفظ مفتاحك أبدًا على هذا الجهاز، يطلب كلمة المرور الرئيسية عند كل فتح، ويقفل تلقائيًا بعد الخمول.",
-  "rememberOnThisDeviceLabel": "البقاء مفتوحًا على هذا الجهاز (الوضع المريح)"
+  "rememberOnThisDeviceLabel": "البقاء مفتوحًا على هذا الجهاز (الوضع المريح)",
+  "addWebDavTitle": "ربط WebDAV / Nextcloud",
+  "webDavUrlLabel": "رابط الخادم (HTTPS)",
+  "webDavUsernameLabel": "اسم المستخدم",
+  "webDavPasswordLabel": "كلمة المرور أو كلمة مرور التطبيق",
+  "webDavHelper": "يعمل مع Nextcloud وownCloud وSynology NAS وkDrive وKoofr وأي خادم WebDAV. تُحفظ كلمة المرور بأمان في سلسلة مفاتيح النظام."
 }

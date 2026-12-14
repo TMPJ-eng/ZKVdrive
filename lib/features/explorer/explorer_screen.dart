@@ -829,9 +829,12 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
               child: Row(
                 children: [
                   Icon(
-                    active?.providerType == AccountProviderType.googleDrive
-                        ? Icons.add_to_drive_rounded
-                        : Icons.folder_special_rounded,
+                    switch (active?.providerType) {
+                      AccountProviderType.googleDrive =>
+                        Icons.add_to_drive_rounded,
+                      AccountProviderType.webDav => Icons.dns_rounded,
+                      _ => Icons.folder_special_rounded,
+                    },
                     size: 18,
                     color: scheme.primary,
                   ),
@@ -1750,10 +1753,14 @@ class _MultiVaultSyncDialogState extends State<_MultiVaultSyncDialog> {
                             title: Text(acc.label),
                             subtitle: Text(
                               unlocked
-                                  ? (acc.providerType ==
-                                          AccountProviderType.googleDrive
-                                      ? 'Google Drive'
-                                      : l10n.localVaultTitle)
+                                  ? switch (acc.providerType) {
+                                      AccountProviderType.googleDrive =>
+                                        'Google Drive',
+                                      AccountProviderType.webDav =>
+                                        acc.webDavUrl ?? 'WebDAV / Nextcloud',
+                                      AccountProviderType.localFolder =>
+                                        l10n.localVaultTitle,
+                                    }
                                   : l10n.multiSyncLockedHint,
                             ),
                           );

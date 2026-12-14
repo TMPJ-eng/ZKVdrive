@@ -1346,6 +1346,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stay unlocked on this device (Chill mode)'**
   String get rememberOnThisDeviceLabel;
+
+  /// No description provided for @addWebDavTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect WebDAV / Nextcloud'**
+  String get addWebDavTitle;
+
+  /// No description provided for @webDavUrlLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Server URL (HTTPS)'**
+  String get webDavUrlLabel;
+
+  /// No description provided for @webDavUsernameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get webDavUsernameLabel;
+
+  /// No description provided for @webDavPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Password or app password'**
+  String get webDavPasswordLabel;
+
+  /// No description provided for @webDavHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Works with Nextcloud (/remote.php/dav/files/user/), ownCloud, Synology NAS, kDrive, Koofr, Hetzner Storage Box, or any WebDAV server. Password is stored securely in your OS keychain.'**
+  String get webDavHelper;
 }
 
 class _AppLocalizationsDelegate

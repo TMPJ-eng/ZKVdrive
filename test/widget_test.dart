@@ -110,8 +110,9 @@ void main() {
     expect(find.byKey(const Key('auth_updates_settings_button')), findsOneWidget);
     expect(find.text('Google Drive'), findsOneWidget);
     expect(find.text('Local Encrypted Folder'), findsOneWidget);
-    expect(find.text('Active'), findsNWidgets(2));
-    expect(find.text('Coming Soon'), findsNWidgets(3));
+    expect(find.text('WebDAV / Nextcloud'), findsOneWidget);
+    expect(find.text('Active'), findsNWidgets(3));
+    expect(find.text('Coming Soon'), findsNWidgets(2));
     expect(find.byKey(const Key('onboarding_language_picker')), findsOneWidget);
 
     await tester.tap(find.text('Google Drive'));

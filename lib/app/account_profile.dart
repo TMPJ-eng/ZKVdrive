@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 enum AccountProviderType {
   googleDrive,
   localFolder,
+  webDav,
 }
 
 /// User-chosen convenience vs. maximum-security profile for a vault.
@@ -38,6 +39,8 @@ class AccountProfile {
     this.googleClientId,
     this.googleClientSecret,
     this.localFolderPath,
+    this.webDavUrl,
+    this.webDavUsername,
     this.autoMirrorTargetIds = const [],
     this.securityMode = VaultSecurityMode.ultraSecure,
   });
@@ -57,6 +60,13 @@ class AccountProfile {
   /// Root directory path for [AccountProviderType.localFolder].
   final String? localFolderPath;
 
+  /// Base URL for [AccountProviderType.webDav] (e.g. Nextcloud / Synology NAS).
+  final String? webDavUrl;
+
+  /// Username for [AccountProviderType.webDav] (password is stored strictly in
+  /// OS secure storage, never in SharedPreferences).
+  final String? webDavUsername;
+
   /// Account IDs of secondary vaults that automatically receive an additive
   /// zero-knowledge backup copy (re-encrypted with each target's own master
   /// key) whenever files or folders are added to this vault.
@@ -70,6 +80,8 @@ class AccountProfile {
     String? googleClientId,
     String? googleClientSecret,
     String? localFolderPath,
+    String? webDavUrl,
+    String? webDavUsername,
     List<String>? autoMirrorTargetIds,
     VaultSecurityMode? securityMode,
   }) =>
@@ -81,6 +93,8 @@ class AccountProfile {
         googleClientId: googleClientId ?? this.googleClientId,
         googleClientSecret: googleClientSecret ?? this.googleClientSecret,
         localFolderPath: localFolderPath ?? this.localFolderPath,
+        webDavUrl: webDavUrl ?? this.webDavUrl,
+        webDavUsername: webDavUsername ?? this.webDavUsername,
         autoMirrorTargetIds: autoMirrorTargetIds ?? this.autoMirrorTargetIds,
         securityMode: securityMode ?? this.securityMode,
       );
@@ -91,9 +105,11 @@ class AccountProfile {
         'providerType': providerType.name,
         'createdAt': createdAt.toUtc().toIso8601String(),
         'googleClientId': googleClientId,
-        // Never serialize googleClientSecret into plaintext SharedPreferences;
-        // it is persisted separately in OS secure storage.
+        // Never serialize googleClientSecret or WebDAV passwords into plaintext
+        // SharedPreferences; secrets live strictly in OS secure storage.
         'localFolderPath': localFolderPath,
+        'webDavUrl': webDavUrl,
+        'webDavUsername': webDavUsername,
         'autoMirrorTargetIds': autoMirrorTargetIds,
         'securityMode': securityMode.name,
       };
@@ -121,6 +137,8 @@ class AccountProfile {
       googleClientId: json['googleClientId'] as String?,
       googleClientSecret: json['googleClientSecret'] as String?,
       localFolderPath: json['localFolderPath'] as String?,
+      webDavUrl: json['webDavUrl'] as String?,
+      webDavUsername: json['webDavUsername'] as String?,
       autoMirrorTargetIds: targets,
       securityMode: securityMode,
     );
@@ -136,6 +154,8 @@ abstract interface class AccountRegistryStore {
   Future<void> writeSavedGoogleClientId(String? clientId);
   Future<String?> readSavedGoogleClientSecret();
   Future<void> writeSavedGoogleClientSecret(String? clientSecret);
+  Future<String?> readWebDavPassword(String accountId);
+  Future<void> writeWebDavPassword(String accountId, String? password);
 }
 
 /// Default [AccountRegistryStore] backed by `shared_preferences` for
@@ -243,6 +263,32 @@ class SharedPreferencesAccountRegistryStore implements AccountRegistryStore {
       }
     } catch (_) {}
   }
+
+  static String _webDavPassKey(String accountId) =>
+      'zkvdrive_webdav_pass_$accountId';
+
+  @override
+  Future<String?> readWebDavPassword(String accountId) async {
+    try {
+      return await _secureStorage.read(key: _webDavPassKey(accountId));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> writeWebDavPassword(String accountId, String? password) async {
+    try {
+      if (password == null || password.isEmpty) {
+        await _secureStorage.delete(key: _webDavPassKey(accountId));
+      } else {
+        await _secureStorage.write(
+          key: _webDavPassKey(accountId),
+          value: password,
+        );
+      }
+    } catch (_) {}
+  }
 }
 
 /// In-memory [AccountRegistryStore] for unit & widget tests.
@@ -250,6 +296,7 @@ class InMemoryAccountRegistryStore implements AccountRegistryStore {
   List<AccountProfile> _accounts = const [];
   String? _googleClientId;
   String? _googleClientSecret;
+  final Map<String, String> _webDavPasswords = {};
 
   @override
   Future<List<AccountProfile>> readAccounts() async => List.of(_accounts);
@@ -273,5 +320,18 @@ class InMemoryAccountRegistryStore implements AccountRegistryStore {
   @override
   Future<void> writeSavedGoogleClientSecret(String? clientSecret) async {
     _googleClientSecret = clientSecret;
+  }
+
+  @override
+  Future<String?> readWebDavPassword(String accountId) async =>
+      _webDavPasswords[accountId];
+
+  @override
+  Future<void> writeWebDavPassword(String accountId, String? password) async {
+    if (password == null || password.isEmpty) {
+      _webDavPasswords.remove(accountId);
+    } else {
+      _webDavPasswords[accountId] = password;
+    }
   }
 }

@@ -205,5 +205,10 @@
   "securityModeUltraLabel": "极高安全",
   "securityModeChillDesc": "Google Drive 上依然 100% 零知识加密，但在本设备上直接打开文件，无需每次重复输入主密码（关闭自动锁定）。",
   "securityModeUltraDesc": "最高安全级别：绝不在本设备记住密钥，每次打开都要求输入主密码，并在闲置后自动锁定。",
-  "rememberOnThisDeviceLabel": "在此设备上保持解锁（轻松模式）"
+  "rememberOnThisDeviceLabel": "在此设备上保持解锁（轻松模式）",
+  "addWebDavTitle": "连接 WebDAV / Nextcloud",
+  "webDavUrlLabel": "服务器地址 (HTTPS)",
+  "webDavUsernameLabel": "用户名",
+  "webDavPasswordLabel": "密码或应用专用密码",
+  "webDavHelper": "兼容 Nextcloud（/remote.php/dav/files/用户名/）、ownCloud、群晖 NAS、kDrive、Koofr 或任意 WebDAV 服务器。密码仅保存在系统安全钥匙串中。"
 }

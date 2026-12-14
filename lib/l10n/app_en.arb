@@ -363,5 +363,10 @@
   "securityModeUltraLabel": "Ultra-Secure",
   "securityModeChillDesc": "100% encrypted on Google Drive, but opens straight to your files on this device without re-typing your master password every time (auto-lock off).",
   "securityModeUltraDesc": "Maximum security: never remembers your key on this device, asks for your master password on every open, and auto-locks after inactivity.",
-  "rememberOnThisDeviceLabel": "Stay unlocked on this device (Chill mode)"
+  "rememberOnThisDeviceLabel": "Stay unlocked on this device (Chill mode)",
+  "addWebDavTitle": "Connect WebDAV / Nextcloud",
+  "webDavUrlLabel": "Server URL (HTTPS)",
+  "webDavUsernameLabel": "Username",
+  "webDavPasswordLabel": "Password or app password",
+  "webDavHelper": "Works with Nextcloud (/remote.php/dav/files/user/), ownCloud, Synology NAS, kDrive, Koofr, Hetzner Storage Box, or any WebDAV server. Password is stored securely in your OS keychain."
 }

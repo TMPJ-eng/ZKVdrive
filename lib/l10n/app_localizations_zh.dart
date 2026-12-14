@@ -692,4 +692,20 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get rememberOnThisDeviceLabel => '在此设备上保持解锁（轻松模式）';
+
+  @override
+  String get addWebDavTitle => '连接 WebDAV / Nextcloud';
+
+  @override
+  String get webDavUrlLabel => '服务器地址 (HTTPS)';
+
+  @override
+  String get webDavUsernameLabel => '用户名';
+
+  @override
+  String get webDavPasswordLabel => '密码或应用专用密码';
+
+  @override
+  String get webDavHelper =>
+      '兼容 Nextcloud（/remote.php/dav/files/用户名/）、ownCloud、群晖 NAS、kDrive、Koofr 或任意 WebDAV 服务器。密码仅保存在系统安全钥匙串中。';
 }

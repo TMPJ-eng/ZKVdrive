@@ -722,4 +722,20 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get rememberOnThisDeviceLabel =>
       'Permanecer desbloqueado neste dispositivo (Modo Relax)';
+
+  @override
+  String get addWebDavTitle => 'Conectar WebDAV / Nextcloud';
+
+  @override
+  String get webDavUrlLabel => 'URL do servidor (HTTPS)';
+
+  @override
+  String get webDavUsernameLabel => 'Usuário';
+
+  @override
+  String get webDavPasswordLabel => 'Senha ou senha de aplicativo';
+
+  @override
+  String get webDavHelper =>
+      'Funciona com Nextcloud (/remote.php/dav/files/usuario/), ownCloud, Synology NAS, kDrive, Koofr ou qualquer servidor WebDAV. A senha fica salva no chaveiro seguro do sistema.';
 }

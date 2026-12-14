@@ -306,6 +306,36 @@ class VaultAppController extends ChangeNotifier {
     return profile;
   }
 
+  /// Registers a new WebDAV / Nextcloud account profile.
+  ///
+  /// The WebDAV password is stored strictly in OS secure storage, never in
+  /// `SharedPreferences`.
+  Future<AccountProfile> addWebDavAccount({
+    required String label,
+    required String url,
+    required String username,
+    required String password,
+  }) async {
+    final id = 'webdav_${DateTime.now().microsecondsSinceEpoch}';
+    final profile = AccountProfile(
+      id: id,
+      label: label.trim().isEmpty ? 'WebDAV / Nextcloud' : label.trim(),
+      providerType: AccountProviderType.webDav,
+      createdAt: DateTime.now().toUtc(),
+      webDavUrl: url.trim(),
+      webDavUsername: username.trim(),
+    );
+    await _accountStore.writeWebDavPassword(id, password);
+    _accounts = [..._accounts, profile];
+    await _accountStore.writeAccounts(_accounts);
+    notifyListeners();
+    return profile;
+  }
+
+  /// Reads the securely stored WebDAV password for [accountId].
+  Future<String?> readWebDavPassword(String accountId) =>
+      _accountStore.readWebDavPassword(accountId);
+
   /// Secondary vault IDs configured to automatically receive additive
   /// zero-knowledge backup copies whenever files/folders are added to the
   /// currently active vault.
@@ -414,6 +444,7 @@ class VaultAppController extends ChangeNotifier {
   Future<void> removeAccount(String accountId) async {
     final cached = _unlockedSessions.remove(accountId);
     cached?.vaultManager.lock();
+    await _accountStore.writeWebDavPassword(accountId, null);
     if (_activeAccount?.id == accountId) {
       await disconnectCloud();
     }

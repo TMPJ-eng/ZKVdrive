@@ -150,6 +150,33 @@ class _ZKVdriveAppState extends State<ZKVdriveApp> with WidgetsBindingObserver {
     await _openAccount(context, ctrl, profile);
   }
 
+  Future<void> _defaultAddWebDavAccount(
+    BuildContext context,
+    VaultAppController ctrl,
+  ) async {
+    final nextIndex = ctrl.accounts
+            .where((a) => a.providerType == AccountProviderType.webDav)
+            .length +
+        1;
+    final result = await showDialog<
+        ({String label, String url, String username, String password})>(
+      context: context,
+      builder: (_) => _WebDavSetupDialog(
+        defaultLabel: 'Nextcloud / WebDAV $nextIndex',
+      ),
+    );
+    if (result == null || result.url.trim().isEmpty) return;
+
+    final profile = await ctrl.addWebDavAccount(
+      label: result.label,
+      url: result.url.trim(),
+      username: result.username.trim(),
+      password: result.password,
+    );
+    if (!context.mounted) return;
+    await _openAccount(context, ctrl, profile);
+  }
+
   Future<void> _openAccount(
     BuildContext context,
     VaultAppController ctrl,
@@ -168,6 +195,27 @@ class _ZKVdriveAppState extends State<ZKVdriveApp> with WidgetsBindingObserver {
         LocalFolderStorageProvider(rootDirectoryPath: path),
         account: account,
       );
+      return;
+    }
+
+    if (account.providerType == AccountProviderType.webDav) {
+      final rawUrl = account.webDavUrl;
+      if (rawUrl == null || rawUrl.isEmpty) return;
+      final password = (await ctrl.readWebDavPassword(account.id)) ?? '';
+      try {
+        final provider = WebDavStorageProvider(
+          baseUrl: Uri.parse(rawUrl),
+          username: account.webDavUsername ?? '',
+          password: password,
+        );
+        await ctrl.connectProvider(provider, account: account);
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(e.toString())),
+          );
+        }
+      }
       return;
     }
 
@@ -224,6 +272,7 @@ class _ZKVdriveAppState extends State<ZKVdriveApp> with WidgetsBindingObserver {
                       widget.onConnectGoogleDrive ?? _defaultAddGoogleDriveAccount,
                   onOpenAccount: _openAccount,
                   onConnectLocalFolder: _defaultAddLocalFolderVault,
+                  onConnectWebDav: _defaultAddWebDavAccount,
                 ),
               AppStage.checkingVault => Builder(
                   builder: (ctx) => Scaffold(
@@ -390,6 +439,130 @@ class _GoogleDriveSetupDialogState extends State<_GoogleDriveSetupDialog> {
               : null,
           icon: const Icon(Icons.login_rounded),
           label: Text(l10n.connectGoogleButton),
+        ),
+      ],
+    );
+  }
+}
+
+class _WebDavSetupDialog extends StatefulWidget {
+  const _WebDavSetupDialog({required this.defaultLabel});
+
+  final String defaultLabel;
+
+  @override
+  State<_WebDavSetupDialog> createState() => _WebDavSetupDialogState();
+}
+
+class _WebDavSetupDialogState extends State<_WebDavSetupDialog> {
+  late final TextEditingController _labelCtrl;
+  final _urlCtrl = TextEditingController();
+  final _userCtrl = TextEditingController();
+  final _passCtrl = TextEditingController();
+  bool _obscurePassword = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _labelCtrl = TextEditingController(text: widget.defaultLabel);
+  }
+
+  @override
+  void dispose() {
+    _labelCtrl.dispose();
+    _urlCtrl.dispose();
+    _userCtrl.dispose();
+    _passCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final urlText = _urlCtrl.text.trim();
+    final canConnect = urlText.startsWith('https://') ||
+        urlText.startsWith('http://');
+
+    return AlertDialog(
+      title: Text(l10n.addWebDavTitle),
+      content: SizedBox(
+        width: 440,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: _labelCtrl,
+                decoration: InputDecoration(
+                  labelText: l10n.accountNameLabel,
+                  hintText: 'Nextcloud / NAS Synology',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                key: const Key('webdav_url_field'),
+                controller: _urlCtrl,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  labelText: l10n.webDavUrlLabel,
+                  hintText: 'https://cloud.example.com/remote.php/dav/files/user/',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                key: const Key('webdav_username_field'),
+                controller: _userCtrl,
+                decoration: InputDecoration(
+                  labelText: l10n.webDavUsernameLabel,
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                key: const Key('webdav_password_field'),
+                controller: _passCtrl,
+                obscureText: _obscurePassword,
+                decoration: InputDecoration(
+                  labelText: l10n.webDavPasswordLabel,
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                    onPressed: () =>
+                        setState(() => _obscurePassword = !_obscurePassword),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                l10n.webDavHelper,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancelAction),
+        ),
+        FilledButton.icon(
+          key: const Key('webdav_connect_button'),
+          onPressed: canConnect
+              ? () => Navigator.of(context).pop((
+                    label: _labelCtrl.text.trim(),
+                    url: _urlCtrl.text.trim(),
+                    username: _userCtrl.text.trim(),
+                    password: _passCtrl.text,
+                  ))
+              : null,
+          icon: const Icon(Icons.dns_rounded),
+          label: Text(l10n.saveAction),
         ),
       ],
     );
