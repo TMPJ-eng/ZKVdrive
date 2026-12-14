@@ -1136,6 +1136,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save & Continue'**
   String get googleGuideSaveAndContinue;
+
+  /// No description provided for @downloadAndInstallButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Download & install'**
+  String get downloadAndInstallButton;
+
+  /// No description provided for @openOnGithubButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Open on GitHub'**
+  String get openOnGithubButton;
+
+  /// No description provided for @downloadingUpdateProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading {percent}%...'**
+  String downloadingUpdateProgress(int percent);
+
+  /// No description provided for @verifyingUpdateChecksum.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying SHA-256 checksum...'**
+  String get verifyingUpdateChecksum;
+
+  /// No description provided for @updateReadyInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Update verified (SHA-256 OK) and opened. Follow the installer to replace ZKVdrive — your vaults and settings stay intact.'**
+  String get updateReadyInstalled;
+
+  /// No description provided for @updateOpenInstallerAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Open installer again'**
+  String get updateOpenInstallerAgain;
+
+  /// No description provided for @updateDownloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Update download or SHA-256 verification failed: {error}'**
+  String updateDownloadFailed(String error);
 }
 
 class _AppLocalizationsDelegate

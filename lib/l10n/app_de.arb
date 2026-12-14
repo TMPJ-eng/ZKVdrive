@@ -170,5 +170,12 @@
   "googleGuideOpenCredentials": "Anmeldedaten öffnen",
   "googleGuideStep5Title": "Client-ID einmalig einfügen",
   "googleGuideStep5Body": "Füge die Client-ID unten ein und klicke auf Speichern & weiter. Sie wird lokal für alle deine Google-Drive-Konten gespeichert.",
-  "googleGuideSaveAndContinue": "Speichern & weiter"
+  "googleGuideSaveAndContinue": "Speichern & weiter",
+  "downloadAndInstallButton": "Herunterladen & installieren",
+  "openOnGithubButton": "Auf GitHub öffnen",
+  "downloadingUpdateProgress": "Wird heruntergeladen {percent}%...",
+  "verifyingUpdateChecksum": "SHA-256-Prüfsumme wird geprüft...",
+  "updateReadyInstalled": "Update geprüft (SHA-256 OK) und geöffnet. Folge dem Installer, um ZKVdrive zu ersetzen — deine Tresore und Einstellungen bleiben erhalten.",
+  "updateOpenInstallerAgain": "Installer erneut öffnen",
+  "updateDownloadFailed": "Download oder SHA-256-Prüfung fehlgeschlagen: {error}"
 }

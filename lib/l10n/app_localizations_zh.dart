@@ -566,4 +566,30 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get googleGuideSaveAndContinue => '保存并继续';
+
+  @override
+  String get downloadAndInstallButton => '下载并安装';
+
+  @override
+  String get openOnGithubButton => '在 GitHub 上打开';
+
+  @override
+  String downloadingUpdateProgress(int percent) {
+    return '正在下载 $percent%...';
+  }
+
+  @override
+  String get verifyingUpdateChecksum => '正在校验 SHA-256 哈希...';
+
+  @override
+  String get updateReadyInstalled =>
+      '更新已通过 SHA-256 校验并打开。请按安装程序替换 ZKVdrive —— 您的保险库和设置会完整保留。';
+
+  @override
+  String get updateOpenInstallerAgain => '重新打开安装程序';
+
+  @override
+  String updateDownloadFailed(String error) {
+    return '更新下载或 SHA-256 校验失败：$error';
+  }
 }

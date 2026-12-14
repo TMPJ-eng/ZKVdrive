@@ -26,7 +26,9 @@
   "strengthPrefix": "Strength: {label}",
   "@strengthPrefix": {
     "placeholders": {
-      "label": {"type": "String"}
+      "label": {
+        "type": "String"
+      }
     }
   },
   "strengthWeak": "Weak",
@@ -74,7 +76,9 @@
   "emptySearchTitle": "No results for \"{query}\"",
   "@emptySearchTitle": {
     "placeholders": {
-      "query": {"type": "String"}
+      "query": {
+        "type": "String"
+      }
     }
   },
   "emptySearchSubtitle": "Search runs locally on your decrypted index.",
@@ -95,7 +99,9 @@
   "moveToTitle": "Move \"{name}\" to",
   "@moveToTitle": {
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "vaultRootOption": "My Vault (root)",
@@ -103,28 +109,40 @@
   "deleteConfirmBody": "\"{name}\" will be deleted from the encrypted vault and cloud storage.",
   "@deleteConfirmBody": {
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "saveDecryptedTitle": "Save decrypted file",
   "downloadedSnackbar": "Downloaded and decrypted: {name}",
   "@downloadedSnackbar": {
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "transferUploading": "Encrypting & uploading {name} ({percent}%)",
   "@transferUploading": {
     "placeholders": {
-      "name": {"type": "String"},
-      "percent": {"type": "int"}
+      "name": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
     }
   },
   "transferDownloading": "Downloading & decrypting {name} ({percent}%)",
   "@transferDownloading": {
     "placeholders": {
-      "name": {"type": "String"},
-      "percent": {"type": "int"}
+      "name": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
     }
   },
   "viewerSubtitle": "Decrypted in memory • Wiped on close",
@@ -132,21 +150,29 @@
   "viewerError": "Unable to decrypt preview:\n{error}",
   "@viewerError": {
     "placeholders": {
-      "error": {"type": "String"}
+      "error": {
+        "type": "String"
+      }
     }
   },
   "viewerNoPreview": "Integrated preview is unavailable for this file type ({mimeType}). The file was decrypted and verified ({bytes} bytes).",
   "@viewerNoPreview": {
     "placeholders": {
-      "mimeType": {"type": "String"},
-      "bytes": {"type": "int"}
+      "mimeType": {
+        "type": "String"
+      },
+      "bytes": {
+        "type": "int"
+      }
     }
   },
   "viewerSaveToDevice": "Save to device",
   "viewerPdfVerified": "Verified PDF document • {bytes} bytes",
   "@viewerPdfVerified": {
     "placeholders": {
-      "bytes": {"type": "int"}
+      "bytes": {
+        "type": "int"
+      }
     }
   },
   "viewerPdfTempNote": "An isolated ephemeral cache file will be overwritten with zeros and deleted immediately upon closing.",
@@ -189,7 +215,9 @@
   "currentVersionLabel": "Version {version}",
   "@currentVersionLabel": {
     "placeholders": {
-      "version": {"type": "String"}
+      "version": {
+        "type": "String"
+      }
     }
   },
   "updatesSectionTitle": "Updates",
@@ -199,14 +227,18 @@
   "updateAvailableMessage": "A newer version ({version}) is available on GitHub Releases.",
   "@updateAvailableMessage": {
     "placeholders": {
-      "version": {"type": "String"}
+      "version": {
+        "type": "String"
+      }
     }
   },
   "downloadUpdateButton": "Download update",
   "appUpToDateMessage": "ZKVdrive is up to date (v{version}).",
   "@appUpToDateMessage": {
     "placeholders": {
-      "version": {"type": "String"}
+      "version": {
+        "type": "String"
+      }
     }
   },
   "updateCheckError": "Unable to check for updates right now. Please check your connection.",
@@ -238,5 +270,26 @@
   "googleGuideOpenCredentials": "Open Credentials page",
   "googleGuideStep5Title": "Paste your Client ID once",
   "googleGuideStep5Body": "Paste the Client ID below and tap Save & Continue. It will be remembered locally for all your Google Drive accounts.",
-  "googleGuideSaveAndContinue": "Save & Continue"
+  "googleGuideSaveAndContinue": "Save & Continue",
+  "downloadAndInstallButton": "Download & install",
+  "openOnGithubButton": "Open on GitHub",
+  "downloadingUpdateProgress": "Downloading {percent}%...",
+  "@downloadingUpdateProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "verifyingUpdateChecksum": "Verifying SHA-256 checksum...",
+  "updateReadyInstalled": "Update verified (SHA-256 OK) and opened. Follow the installer to replace ZKVdrive — your vaults and settings stay intact.",
+  "updateOpenInstallerAgain": "Open installer again",
+  "updateDownloadFailed": "Update download or SHA-256 verification failed: {error}",
+  "@updateDownloadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

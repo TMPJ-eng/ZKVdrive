@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -14,10 +16,12 @@ class AboutSecurityScreen extends StatefulWidget {
     super.key,
     this.updateChecker,
     this.currentVersionOverride,
+    this.openInstallerOverride,
   });
 
   final UpdateCheckerService? updateChecker;
   final String? currentVersionOverride;
+  final Future<bool> Function(File file)? openInstallerOverride;
 
   static final Uri githubRepoUri =
       Uri.parse('https://github.com/TMPJ-eng/ZKVdrive');
@@ -32,6 +36,11 @@ class _AboutSecurityScreenState extends State<AboutSecurityScreen> {
   bool _checkingUpdate = false;
   UpdateCheckResult? _updateResult;
   String? _updateError;
+
+  bool _downloadingUpdate = false;
+  UpdateDownloadProgress? _downloadProgress;
+  DownloadedUpdateResult? _downloadedUpdate;
+  String? _downloadError;
 
   @override
   void initState() {
@@ -58,11 +67,14 @@ class _AboutSecurityScreenState extends State<AboutSecurityScreen> {
   }
 
   Future<void> _checkForUpdates() async {
-    if (_checkingUpdate) return;
+    if (_checkingUpdate || _downloadingUpdate) return;
     setState(() {
       _checkingUpdate = true;
       _updateError = null;
       _updateResult = null;
+      _downloadedUpdate = null;
+      _downloadProgress = null;
+      _downloadError = null;
     });
 
     try {
@@ -79,6 +91,68 @@ class _AboutSecurityScreenState extends State<AboutSecurityScreen> {
         setState(() => _checkingUpdate = false);
       }
     }
+  }
+
+  Future<void> _downloadAndInstallUpdate(UpdateCheckResult update) async {
+    if (_downloadingUpdate) return;
+    setState(() {
+      _downloadingUpdate = true;
+      _downloadError = null;
+      _downloadedUpdate = null;
+      _downloadProgress = const UpdateDownloadProgress(
+        phase: UpdateDownloadPhase.downloading,
+        receivedBytes: 0,
+      );
+    });
+
+    try {
+      final downloaded = await _checker.downloadAndVerifyUpdate(
+        update: update,
+        onProgress: (progress) {
+          if (mounted) {
+            setState(() => _downloadProgress = progress);
+          }
+        },
+      );
+      if (!mounted) return;
+      setState(() => _downloadedUpdate = downloaded);
+      await _openInstallerFile(downloaded.file);
+    } catch (e) {
+      if (!mounted) return;
+      final message = e is UpdateCheckException ? e.message : e.toString();
+      setState(() => _downloadError = message);
+    } finally {
+      if (mounted) {
+        setState(() => _downloadingUpdate = false);
+      }
+    }
+  }
+
+  Future<bool> _openInstallerFile(File file) async {
+    final override = widget.openInstallerOverride;
+    if (override != null) {
+      return override(file);
+    }
+
+    final launched = await launchUrl(
+      Uri.file(file.path),
+      mode: LaunchMode.externalApplication,
+    );
+    if (launched) return true;
+
+    try {
+      if (Platform.isMacOS) {
+        final result = await Process.run('open', [file.path]);
+        return result.exitCode == 0;
+      }
+      if (Platform.isLinux) {
+        final result = await Process.run('xdg-open', [file.path]);
+        return result.exitCode == 0;
+      }
+    } catch (_) {
+      // Fall through and let the user open manually via GitHub if needed.
+    }
+    return false;
   }
 
   Future<void> _openUri(BuildContext context, Uri uri) async {
@@ -230,13 +304,107 @@ class _AboutSecurityScreenState extends State<AboutSecurityScreen> {
                               ),
                             ),
                             const SizedBox(height: 10),
-                            FilledButton.icon(
-                              key: const Key('about_download_update_button'),
-                              onPressed: () =>
-                                  _openUri(context, _updateResult!.targetUri),
-                              icon: const Icon(Icons.download_rounded),
-                              label: Text(l10n.downloadUpdateButton),
-                            ),
+                            if (_downloadingUpdate &&
+                                _downloadProgress != null) ...[
+                              LinearProgressIndicator(
+                                value: _downloadProgress!.phase ==
+                                        UpdateDownloadPhase.verifying
+                                    ? null
+                                    : _downloadProgress!.fraction,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                _downloadProgress!.phase ==
+                                        UpdateDownloadPhase.verifying
+                                    ? l10n.verifyingUpdateChecksum
+                                    : l10n.downloadingUpdateProgress(
+                                        ((_downloadProgress!.fraction ?? 0) *
+                                                100)
+                                            .round(),
+                                      ),
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: scheme.onPrimaryContainer,
+                                ),
+                              ),
+                            ] else if (_downloadedUpdate != null) ...[
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Icon(
+                                    Icons.verified_rounded,
+                                    color: Colors.green,
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      l10n.updateReadyInstalled,
+                                      key: const Key(
+                                        'about_update_installed_text',
+                                      ),
+                                      style:
+                                          theme.textTheme.bodySmall?.copyWith(
+                                        color: scheme.onPrimaryContainer,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              FilledButton.icon(
+                                key: const Key('about_reopen_installer_button'),
+                                onPressed: () => _openInstallerFile(
+                                  _downloadedUpdate!.file,
+                                ),
+                                icon: const Icon(Icons.launch_rounded),
+                                label: Text(l10n.updateOpenInstallerAgain),
+                              ),
+                            ] else ...[
+                              if (_checker.supportsInAppDownload &&
+                                  _updateResult!.downloadUrl != null) ...[
+                                FilledButton.icon(
+                                  key: const Key(
+                                    'about_download_update_button',
+                                  ),
+                                  onPressed: () =>
+                                      _downloadAndInstallUpdate(_updateResult!),
+                                  icon: const Icon(Icons.download_rounded),
+                                  label: Text(l10n.downloadAndInstallButton),
+                                ),
+                                const SizedBox(height: 6),
+                                TextButton.icon(
+                                  onPressed: () => _openUri(
+                                    context,
+                                    _updateResult!.releaseUrl,
+                                  ),
+                                  icon: const Icon(
+                                    Icons.open_in_new_rounded,
+                                    size: 16,
+                                  ),
+                                  label: Text(l10n.openOnGithubButton),
+                                ),
+                              ] else
+                                FilledButton.icon(
+                                  key: const Key(
+                                    'about_download_update_button',
+                                  ),
+                                  onPressed: () => _openUri(
+                                    context,
+                                    _updateResult!.targetUri,
+                                  ),
+                                  icon: const Icon(Icons.download_rounded),
+                                  label: Text(l10n.downloadUpdateButton),
+                                ),
+                            ],
+                            if (_downloadError != null) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                l10n.updateDownloadFailed(_downloadError!),
+                                key: const Key('about_download_error_text'),
+                                style: TextStyle(color: scheme.error),
+                              ),
+                            ],
                           ],
                         ),
                       ),

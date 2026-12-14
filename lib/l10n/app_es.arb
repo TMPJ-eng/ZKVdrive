@@ -170,5 +170,12 @@
   "googleGuideOpenCredentials": "Abrir Credenciales",
   "googleGuideStep5Title": "Pega tu Client ID una sola vez",
   "googleGuideStep5Body": "Pega el Client ID abajo y pulsa Guardar y continuar. Se recordará localmente para todas tus cuentas de Google Drive.",
-  "googleGuideSaveAndContinue": "Guardar y continuar"
+  "googleGuideSaveAndContinue": "Guardar y continuar",
+  "downloadAndInstallButton": "Descargar e instalar",
+  "openOnGithubButton": "Abrir en GitHub",
+  "downloadingUpdateProgress": "Descargando {percent}%...",
+  "verifyingUpdateChecksum": "Verificando suma SHA-256...",
+  "updateReadyInstalled": "Actualización verificada (SHA-256 OK) y abierta. Sigue el instalador para reemplazar ZKVdrive — tus bóvedas y ajustes permanecen intactos.",
+  "updateOpenInstallerAgain": "Abrir instalador de nuevo",
+  "updateDownloadFailed": "Error al descargar o verificar SHA-256: {error}"
 }

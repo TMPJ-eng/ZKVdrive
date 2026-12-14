@@ -590,4 +590,31 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get googleGuideSaveAndContinue => 'Enregistrer & continuer';
+
+  @override
+  String get downloadAndInstallButton => 'Télécharger et installer';
+
+  @override
+  String get openOnGithubButton => 'Ouvrir sur GitHub';
+
+  @override
+  String downloadingUpdateProgress(int percent) {
+    return 'Téléchargement $percent %...';
+  }
+
+  @override
+  String get verifyingUpdateChecksum =>
+      'Vérification de l\'empreinte SHA-256...';
+
+  @override
+  String get updateReadyInstalled =>
+      'Mise à jour vérifiée (SHA-256 OK) et ouverte. Remplacez ZKVdrive via l\'installateur — vos coffres et réglages restent intacts.';
+
+  @override
+  String get updateOpenInstallerAgain => 'Rouvrir l\'installateur';
+
+  @override
+  String updateDownloadFailed(String error) {
+    return 'Échec du téléchargement ou de la vérification SHA-256 : $error';
+  }
 }

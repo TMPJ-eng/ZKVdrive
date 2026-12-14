@@ -170,5 +170,12 @@
   "googleGuideOpenCredentials": "Credentials पेज खोलें",
   "googleGuideStep5Title": "अपनी Client ID एक बार पेस्ट करें",
   "googleGuideStep5Body": "नीचे Client ID पेस्ट करें और सहेजें और जारी रखें पर क्लिक करें। यह आपके सभी Google Drive खातों के लिए स्थानीय रूप से याद रखी जाएगी।",
-  "googleGuideSaveAndContinue": "सहेजें और जारी रखें"
+  "googleGuideSaveAndContinue": "सहेजें और जारी रखें",
+  "downloadAndInstallButton": "डाउनलोड और इंस्टॉल करें",
+  "openOnGithubButton": "GitHub पर खोलें",
+  "downloadingUpdateProgress": "डाउनलोड हो रहा है {percent}%...",
+  "verifyingUpdateChecksum": "SHA-256 चेकसम सत्यापित हो रहा है...",
+  "updateReadyInstalled": "अपडेट सत्यापित (SHA-256 OK) होकर खुल गया है। ZKVdrive को बदलने के लिए इंस्टॉलर का पालन करें — आपके वॉल्ट और सेटिंग्स सुरक्षित रहेंगे।",
+  "updateOpenInstallerAgain": "इंस्टॉलर फिर से खोलें",
+  "updateDownloadFailed": "अपडेट डाउनलोड या SHA-256 सत्यापन विफल: {error}"
 }

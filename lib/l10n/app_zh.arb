@@ -170,5 +170,12 @@
   "googleGuideOpenCredentials": "打开凭据页面",
   "googleGuideStep5Title": "粘贴一次您的 Client ID",
   "googleGuideStep5Body": "将 Client ID 粘贴到下方并点击保存并继续。它将在本地记住，供您所有 Google Drive 账户使用。",
-  "googleGuideSaveAndContinue": "保存并继续"
+  "googleGuideSaveAndContinue": "保存并继续",
+  "downloadAndInstallButton": "下载并安装",
+  "openOnGithubButton": "在 GitHub 上打开",
+  "downloadingUpdateProgress": "正在下载 {percent}%...",
+  "verifyingUpdateChecksum": "正在校验 SHA-256 哈希...",
+  "updateReadyInstalled": "更新已通过 SHA-256 校验并打开。请按安装程序替换 ZKVdrive —— 您的保险库和设置会完整保留。",
+  "updateOpenInstallerAgain": "重新打开安装程序",
+  "updateDownloadFailed": "更新下载或 SHA-256 校验失败：{error}"
 }
