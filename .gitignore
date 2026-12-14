@@ -1,0 +1,71 @@
+# ==============================================================================
+# Secrets, OAuth & local configuration (STRICT — NEVER COMMIT)
+# ==============================================================================
+.env
+.env.*
+!.env.example
+**/google-services.json
+**/GoogleService-Info.plist
+**/client_secret*.json
+**/oauth*.json
+**/credentials*.json
+**/secrets*.json
+**/service-account*.json
+**/*.p12
+**/*.pfx
+**/*.pem
+**/*.key
+**/*.jks
+**/*.keystore
+android/key.properties
+ios/Runner/GoogleService-Info.plist
+macos/Runner/GoogleService-Info.plist
+android/app/google-services.json
+
+# ==============================================================================
+# Miscellaneous
+# ==============================================================================
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# ==============================================================================
+# IDEs & Editors
+# ==============================================================================
+*.iml
+*.ipr
+*.iws
+.idea/
+.vscode/
+
+# ==============================================================================
+# Flutter / Dart / Pub
+# ==============================================================================
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+.widget_preview/
+
+# Symbolication & Obfuscation
+app.*.symbols
+app.*.map.json
+
+# Android Studio build artifacts
+/android/app/debug
+/android/app/profile
+/android/app/release
