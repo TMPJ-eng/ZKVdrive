@@ -67,6 +67,7 @@ class FlutterHardwareKeyStore implements HardwareKeyStore {
               ),
               mOptions: MacOsOptions(
                 accessibility: KeychainAccessibility.unlocked_this_device,
+                usesDataProtectionKeychain: false,
               ),
             );
 

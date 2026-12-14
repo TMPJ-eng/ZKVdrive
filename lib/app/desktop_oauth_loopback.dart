@@ -21,11 +21,13 @@ class SecureOAuthTokenStore implements OAuthTokenStore {
               ),
               mOptions: MacOsOptions(
                 accessibility: KeychainAccessibility.unlocked_this_device,
+                usesDataProtectionKeychain: false,
               ),
             );
 
   final String accountId;
   final FlutterSecureStorage _storage;
+  OAuthTokens? _memoryFallback;
 
   String get _key => 'zkvdrive_oauth_tokens_$accountId';
 
@@ -33,7 +35,7 @@ class SecureOAuthTokenStore implements OAuthTokenStore {
   Future<OAuthTokens?> read() async {
     try {
       final raw = await _storage.read(key: _key);
-      if (raw == null || raw.isEmpty) return null;
+      if (raw == null || raw.isEmpty) return _memoryFallback;
       final map = jsonDecode(raw) as Map<String, dynamic>;
       return OAuthTokens(
         accessToken: map['accessToken'] as String,
@@ -42,24 +44,32 @@ class SecureOAuthTokenStore implements OAuthTokenStore {
         scope: map['scope'] as String?,
       );
     } catch (_) {
-      return null;
+      return _memoryFallback;
     }
   }
 
   @override
   Future<void> write(OAuthTokens tokens) async {
+    _memoryFallback = tokens;
     final payload = jsonEncode({
       'accessToken': tokens.accessToken,
       'refreshToken': tokens.refreshToken,
       'expiresAt': tokens.expiresAt.toUtc().toIso8601String(),
       'scope': tokens.scope,
     });
-    await _storage.write(key: _key, value: payload);
+    try {
+      await _storage.write(key: _key, value: payload);
+    } catch (_) {
+      // Keep tokens in RAM for the current session if OS Keychain denies access.
+    }
   }
 
   @override
   Future<void> clear() async {
-    await _storage.delete(key: _key);
+    _memoryFallback = null;
+    try {
+      await _storage.delete(key: _key);
+    } catch (_) {}
   }
 }
 
