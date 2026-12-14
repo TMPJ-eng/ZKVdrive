@@ -1022,6 +1022,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Switch account / vault'**
   String get switchAccountAction;
+
+  /// No description provided for @openSetupGuideButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Step-by-step setup guide (2 min)'**
+  String get openSetupGuideButton;
+
+  /// No description provided for @googleGuideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Drive Setup Guide'**
+  String get googleGuideTitle;
+
+  /// No description provided for @googleGuideIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Because ZKVdrive has zero backend servers, you connect directly to Google Drive using your own free Google OAuth Client ID. You only do this once — afterwards you can connect 1, 2, or unlimited Google Drive accounts in one click.'**
+  String get googleGuideIntro;
+
+  /// No description provided for @googleGuideStep1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a free Google Cloud project'**
+  String get googleGuideStep1Title;
+
+  /// No description provided for @googleGuideStep1Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Google Cloud Console, sign in, and create a new project named \"ZKVdrive\" (no credit card required).'**
+  String get googleGuideStep1Body;
+
+  /// No description provided for @googleGuideOpenCloudConsole.
+  ///
+  /// In en, this message translates to:
+  /// **'Create project on Google Cloud'**
+  String get googleGuideOpenCloudConsole;
+
+  /// No description provided for @googleGuideStep2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable Google Drive API'**
+  String get googleGuideStep2Title;
+
+  /// No description provided for @googleGuideStep2Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Inside your ZKVdrive project, open the Google Drive API library page and click \"Enable\".'**
+  String get googleGuideStep2Body;
+
+  /// No description provided for @googleGuideOpenDriveApi.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Google Drive API'**
+  String get googleGuideOpenDriveApi;
+
+  /// No description provided for @googleGuideStep3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure OAuth Consent Screen'**
+  String get googleGuideStep3Title;
+
+  /// No description provided for @googleGuideStep3Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose \"External\", enter \"ZKVdrive\" as the app name and your email. Under Scopes, add ONLY the minimal drive.file scope below (so ZKVdrive only sees its own folder). Under Test users, add every Gmail address you want to connect.'**
+  String get googleGuideStep3Body;
+
+  /// No description provided for @googleGuideOpenConsentScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open OAuth Consent Screen'**
+  String get googleGuideOpenConsentScreen;
+
+  /// No description provided for @copyScopeTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy scope URL'**
+  String get copyScopeTooltip;
+
+  /// No description provided for @googleGuideStep4Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a Desktop OAuth Client ID'**
+  String get googleGuideStep4Title;
+
+  /// No description provided for @googleGuideStep4Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Credentials → \"Create Credentials\" → \"OAuth client ID\" → Application type: \"Desktop app\". Copy ONLY the Client ID ending in .apps.googleusercontent.com (never copy or enter any Client Secret).'**
+  String get googleGuideStep4Body;
+
+  /// No description provided for @googleGuideOpenCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Credentials page'**
+  String get googleGuideOpenCredentials;
+
+  /// No description provided for @googleGuideStep5Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste your Client ID once'**
+  String get googleGuideStep5Title;
+
+  /// No description provided for @googleGuideStep5Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the Client ID below and tap Save & Continue. It will be remembered locally for all your Google Drive accounts.'**
+  String get googleGuideStep5Body;
+
+  /// No description provided for @googleGuideSaveAndContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Save & Continue'**
+  String get googleGuideSaveAndContinue;
 }
 
 class _AppLocalizationsDelegate

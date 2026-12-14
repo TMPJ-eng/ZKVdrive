@@ -503,4 +503,67 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get switchAccountAction => '切换账户 / 保险库';
+
+  @override
+  String get openSetupGuideButton => '分步配置教程（2 分钟）';
+
+  @override
+  String get googleGuideTitle => 'Google Drive 配置指南';
+
+  @override
+  String get googleGuideIntro =>
+      '由于 ZKVdrive 没有任何后端服务器，您将使用自己的免费 Google OAuth 公开 Client ID 直连 Google Drive。只需配置一次，之后即可一键添加 1 个、2 个或任意多个 Google Drive 账户。';
+
+  @override
+  String get googleGuideStep1Title => '创建免费的 Google Cloud 项目';
+
+  @override
+  String get googleGuideStep1Body =>
+      '打开 Google Cloud Console，登录并创建一个名为“ZKVdrive”的新项目（无需信用卡）。';
+
+  @override
+  String get googleGuideOpenCloudConsole => '在 Google Cloud 创建项目';
+
+  @override
+  String get googleGuideStep2Title => '启用 Google Drive API';
+
+  @override
+  String get googleGuideStep2Body =>
+      '在 ZKVdrive 项目中打开 Google Drive API 页面，点击“启用 (Enable)”。';
+
+  @override
+  String get googleGuideOpenDriveApi => '打开 Google Drive API';
+
+  @override
+  String get googleGuideStep3Title => '配置 OAuth 同意屏幕';
+
+  @override
+  String get googleGuideStep3Body =>
+      '选择“外部 (External)”，填写应用名称“ZKVdrive”和您的邮箱。在权限范围 (Scopes) 中仅添加下方的最小 drive.file 权限；在测试用户 (Test users) 中添加您要连接的所有 Gmail 邮箱。';
+
+  @override
+  String get googleGuideOpenConsentScreen => '打开 OAuth 同意屏幕';
+
+  @override
+  String get copyScopeTooltip => '复制权限范围';
+
+  @override
+  String get googleGuideStep4Title => '创建桌面端 OAuth 客户端 ID';
+
+  @override
+  String get googleGuideStep4Body =>
+      '前往凭据 →“创建凭据”→“OAuth 客户端 ID”→ 应用类型选择“桌面应用 (Desktop app)”。仅复制以 .apps.googleusercontent.com 结尾的客户端 ID（无需任何密钥）。';
+
+  @override
+  String get googleGuideOpenCredentials => '打开凭据页面';
+
+  @override
+  String get googleGuideStep5Title => '粘贴一次您的 Client ID';
+
+  @override
+  String get googleGuideStep5Body =>
+      '将 Client ID 粘贴到下方并点击保存并继续。它将在本地记住，供您所有 Google Drive 账户使用。';
+
+  @override
+  String get googleGuideSaveAndContinue => '保存并继续';
 }

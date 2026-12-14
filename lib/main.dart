@@ -1,7 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sodium_libs/sodium_libs_sumo.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'app/account_profile.dart';
 import 'app/app_theme.dart';
@@ -10,6 +9,7 @@ import 'app/vault_app_controller.dart';
 import 'core/crypto/crypto.dart';
 import 'core/storage/storage.dart';
 import 'features/auth/auth_screen.dart';
+import 'features/auth/google_setup_guide_screen.dart';
 import 'features/explorer/explorer_screen.dart';
 import 'features/onboarding/create_vault_screen.dart';
 import 'features/onboarding/unlock_vault_screen.dart';
@@ -294,19 +294,28 @@ class _GoogleDriveSetupDialogState extends State<_GoogleDriveSetupDialog> {
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
               ),
-              const SizedBox(height: 6),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  onPressed: () => launchUrl(
-                    Uri.parse('https://console.cloud.google.com/apis/credentials'),
-                    mode: LaunchMode.externalApplication,
-                  ),
-                  icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                  label: const Text('Google Cloud Console'),
-                ),
-              ),
             ],
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                key: const Key('open_google_setup_guide_button'),
+                onPressed: () async {
+                  final returnedId = await Navigator.of(context).push<String>(
+                    MaterialPageRoute<String>(
+                      builder: (_) => GoogleSetupGuideScreen(
+                        initialClientId: _clientIdCtrl.text.trim(),
+                      ),
+                    ),
+                  );
+                  if (returnedId != null && returnedId.isNotEmpty && mounted) {
+                    setState(() => _clientIdCtrl.text = returnedId);
+                  }
+                },
+                icon: const Icon(Icons.menu_book_rounded, size: 18),
+                label: Text(l10n.openSetupGuideButton),
+              ),
+            ),
           ],
         ),
       ),

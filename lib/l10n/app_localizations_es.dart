@@ -526,4 +526,70 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get switchAccountAction => 'Cambiar de cuenta / bóveda';
+
+  @override
+  String get openSetupGuideButton => 'Guía paso a paso (2 min)';
+
+  @override
+  String get googleGuideTitle => 'Guía de configuración de Google Drive';
+
+  @override
+  String get googleGuideIntro =>
+      'Como ZKVdrive no usa servidores intermedios, te conectas a Google Drive con tu propio Client ID público y gratuito de Google OAuth. Solo lo haces una vez y luego podrás añadir 1, 2 o más cuentas en un clic.';
+
+  @override
+  String get googleGuideStep1Title =>
+      'Crear un proyecto gratuito en Google Cloud';
+
+  @override
+  String get googleGuideStep1Body =>
+      'Abre Google Cloud Console y crea un proyecto nuevo llamado \"ZKVdrive\" (no requiere tarjeta).';
+
+  @override
+  String get googleGuideOpenCloudConsole => 'Crear proyecto en Google Cloud';
+
+  @override
+  String get googleGuideStep2Title => 'Activar Google Drive API';
+
+  @override
+  String get googleGuideStep2Body =>
+      'Dentro de tu proyecto ZKVdrive, abre Google Drive API y haz clic en \"Habilitar\".';
+
+  @override
+  String get googleGuideOpenDriveApi => 'Abrir Google Drive API';
+
+  @override
+  String get googleGuideStep3Title =>
+      'Configurar la pantalla de consentimiento OAuth';
+
+  @override
+  String get googleGuideStep3Body =>
+      'Elige \"Externo\", indica \"ZKVdrive\" y tu correo. En Permisos (Scopes) añade SOLO el alcance mínimo drive.file de abajo. En Usuarios de prueba añade cada cuenta Gmail que quieras conectar.';
+
+  @override
+  String get googleGuideOpenConsentScreen => 'Abrir pantalla de consentimiento';
+
+  @override
+  String get copyScopeTooltip => 'Copiar scope';
+
+  @override
+  String get googleGuideStep4Title =>
+      'Crear un ID de cliente OAuth (Aplicación de escritorio)';
+
+  @override
+  String get googleGuideStep4Body =>
+      'Ve a Credenciales → \"Crear credenciales\" → \"ID de cliente de OAuth\" → Tipo: \"Aplicación de escritorio\" (Desktop app). Copia SOLO el Client ID terminado en .apps.googleusercontent.com (no uses ningún secreto).';
+
+  @override
+  String get googleGuideOpenCredentials => 'Abrir Credenciales';
+
+  @override
+  String get googleGuideStep5Title => 'Pega tu Client ID una sola vez';
+
+  @override
+  String get googleGuideStep5Body =>
+      'Pega el Client ID abajo y pulsa Guardar y continuar. Se recordará localmente para todas tus cuentas de Google Drive.';
+
+  @override
+  String get googleGuideSaveAndContinue => 'Guardar y continuar';
 }

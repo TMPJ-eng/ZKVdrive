@@ -528,4 +528,68 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get switchAccountAction => 'Konto / Tresor wechseln';
+
+  @override
+  String get openSetupGuideButton => 'Schritt-für-Schritt-Anleitung (2 Min.)';
+
+  @override
+  String get googleGuideTitle => 'Google-Drive-Einrichtungsanleitung';
+
+  @override
+  String get googleGuideIntro =>
+      'Da ZKVdrive ohne eigene Server arbeitet, verbindest du dich direkt mit deiner kostenlosen Google-OAuth-Client-ID. Das machst du nur einmal – danach kannst du 1, 2 oder beliebig viele Google-Drive-Konten per Klick verbinden.';
+
+  @override
+  String get googleGuideStep1Title =>
+      'Kostenloses Google-Cloud-Projekt erstellen';
+
+  @override
+  String get googleGuideStep1Body =>
+      'Öffne die Google Cloud Console und erstelle ein neues Projekt namens „ZKVdrive“ (keine Kreditkarte nötig).';
+
+  @override
+  String get googleGuideOpenCloudConsole => 'Projekt in Google Cloud erstellen';
+
+  @override
+  String get googleGuideStep2Title => 'Google Drive API aktivieren';
+
+  @override
+  String get googleGuideStep2Body =>
+      'Öffne in deinem ZKVdrive-Projekt die Seite „Google Drive API“ und klicke auf „Aktivieren“.';
+
+  @override
+  String get googleGuideOpenDriveApi => 'Google Drive API öffnen';
+
+  @override
+  String get googleGuideStep3Title => 'OAuth-Zustimmungsbildschirm einrichten';
+
+  @override
+  String get googleGuideStep3Body =>
+      'Wähle „Extern“, gib „ZKVdrive“ und deine E-Mail an. Füge unter Bereiche NUR den minimalen Scope drive.file unten hinzu und trage unter Testnutzer jede Gmail-Adresse ein, die du verbinden möchtest.';
+
+  @override
+  String get googleGuideOpenConsentScreen => 'Zustimmungsbildschirm öffnen';
+
+  @override
+  String get copyScopeTooltip => 'Scope kopieren';
+
+  @override
+  String get googleGuideStep4Title => 'Desktop-OAuth-Client-ID erstellen';
+
+  @override
+  String get googleGuideStep4Body =>
+      'Gehe zu Anmeldedaten → „Anmeldedaten erstellen“ → „OAuth-Client-ID“ → Typ: „Desktop-App“. Kopiere NUR die Client-ID mit Endung .apps.googleusercontent.com (kein Client-Secret nötig).';
+
+  @override
+  String get googleGuideOpenCredentials => 'Anmeldedaten öffnen';
+
+  @override
+  String get googleGuideStep5Title => 'Client-ID einmalig einfügen';
+
+  @override
+  String get googleGuideStep5Body =>
+      'Füge die Client-ID unten ein und klicke auf Speichern & weiter. Sie wird lokal für alle deine Google-Drive-Konten gespeichert.';
+
+  @override
+  String get googleGuideSaveAndContinue => 'Speichern & weiter';
 }

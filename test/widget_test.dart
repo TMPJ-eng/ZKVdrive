@@ -376,5 +376,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('About & Security'), findsOneWidget);
     expect(find.byKey(const Key('about_check_updates_button')), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Clicking Google Drive opens setup dialog -> opens interactive 5-step guide -> returns Client ID
+    await tester.ensureVisible(find.text('Google Drive').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Google Drive').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('open_google_setup_guide_button')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('open_google_setup_guide_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Google Drive Setup Guide'), findsOneWidget);
+
+    await tester.drag(find.byType(ListView), const Offset(0, -1200));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('google_guide_client_id_field')),
+      'my-test-id.apps.googleusercontent.com',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('google_guide_save_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('my-test-id.apps.googleusercontent.com'), findsOneWidget);
   });
 }

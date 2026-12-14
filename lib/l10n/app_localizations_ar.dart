@@ -521,4 +521,67 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get switchAccountAction => 'تبديل الحساب / الخزنة';
+
+  @override
+  String get openSetupGuideButton => 'دليل الإعداد خطوة بخطوة (دقيقتان)';
+
+  @override
+  String get googleGuideTitle => 'دليل إعداد Google Drive';
+
+  @override
+  String get googleGuideIntro =>
+      'لأن ZKVdrive يعمل بدون خوادم وسيطة، يتم الاتصال بـ Google Drive باستخدام معرّف Google OAuth المجاني الخاص بك. تقوم بهذه الخطوة مرة واحدة فقط، ثم يمكنك ربط حساب أو عدة حسابات بنقرة واحدة.';
+
+  @override
+  String get googleGuideStep1Title => 'إنشاء مشروع مجاني على Google Cloud';
+
+  @override
+  String get googleGuideStep1Body =>
+      'افتح Google Cloud Console وأنشئ مشروعًا جديدًا باسم \"ZKVdrive\" (لا يتطلب بطاقة بنكية).';
+
+  @override
+  String get googleGuideOpenCloudConsole => 'إنشاء مشروع على Google Cloud';
+
+  @override
+  String get googleGuideStep2Title => 'تفعيل واجهة Google Drive API';
+
+  @override
+  String get googleGuideStep2Body =>
+      'داخل مشروع ZKVdrive، افتح صفحة Google Drive API ثم انقر على «Enable».';
+
+  @override
+  String get googleGuideOpenDriveApi => 'فتح Google Drive API';
+
+  @override
+  String get googleGuideStep3Title => 'إعداد شاشة موافقة OAuth';
+
+  @override
+  String get googleGuideStep3Body =>
+      'اختر «External»، وأدخل \"ZKVdrive\" وبريدك الإلكتروني. في النطاقات (Scopes) أضف النطاق الأدنى drive.file أدناه فقط، وفي Test users أضف كل بريد Gmail تريد ربطه.';
+
+  @override
+  String get googleGuideOpenConsentScreen => 'فتح شاشة موافقة OAuth';
+
+  @override
+  String get copyScopeTooltip => 'نسخ النطاق';
+
+  @override
+  String get googleGuideStep4Title => 'إنشاء معرّف عميل OAuth لسطح المكتب';
+
+  @override
+  String get googleGuideStep4Body =>
+      'انتقل إلى Credentials → Create Credentials → OAuth client ID → النوع: Desktop app. انسخ فقط Client ID الذي ينتهي بـ .apps.googleusercontent.com (لا حاجة لأي Client Secret).';
+
+  @override
+  String get googleGuideOpenCredentials => 'فتح صفحة Credentials';
+
+  @override
+  String get googleGuideStep5Title => 'ألصق Client ID مرة واحدة';
+
+  @override
+  String get googleGuideStep5Body =>
+      'ألصق المعرّف أدناه ثم اضغط حفظ ومتابعة. سيُحفظ محليًا لجميع حسابات Google Drive لديك.';
+
+  @override
+  String get googleGuideSaveAndContinue => 'حفظ ومتابعة';
 }

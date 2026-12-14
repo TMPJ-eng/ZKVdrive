@@ -526,4 +526,69 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get switchAccountAction => 'Trocar conta / cofre';
+
+  @override
+  String get openSetupGuideButton => 'Guia passo a passo (2 min)';
+
+  @override
+  String get googleGuideTitle => 'Guia de configuração do Google Drive';
+
+  @override
+  String get googleGuideIntro =>
+      'Como o ZKVdrive não tem servidores intermediários, você conecta ao Google Drive usando seu próprio Client ID público e gratuito do Google OAuth. Você faz isso apenas uma vez e depois pode adicionar 1, 2 ou quantas contas quiser.';
+
+  @override
+  String get googleGuideStep1Title =>
+      'Criar um projeto gratuito no Google Cloud';
+
+  @override
+  String get googleGuideStep1Body =>
+      'Abra o Google Cloud Console e crie um novo projeto chamado \"ZKVdrive\" (não exige cartão de crédito).';
+
+  @override
+  String get googleGuideOpenCloudConsole => 'Criar projeto no Google Cloud';
+
+  @override
+  String get googleGuideStep2Title => 'Ativar a Google Drive API';
+
+  @override
+  String get googleGuideStep2Body =>
+      'No seu projeto ZKVdrive, abra a página da Google Drive API e clique em \"Ativar\".';
+
+  @override
+  String get googleGuideOpenDriveApi => 'Abrir Google Drive API';
+
+  @override
+  String get googleGuideStep3Title => 'Configurar a tela de permissão OAuth';
+
+  @override
+  String get googleGuideStep3Body =>
+      'Escolha \"Externo\", preencha \"ZKVdrive\" e seu e-mail. Em Escopos, adicione APENAS o escopo mínimo drive.file abaixo. Em Usuários de teste, adicione cada Gmail que deseja conectar.';
+
+  @override
+  String get googleGuideOpenConsentScreen => 'Abrir tela de permissão OAuth';
+
+  @override
+  String get copyScopeTooltip => 'Copiar escopo';
+
+  @override
+  String get googleGuideStep4Title =>
+      'Criar um ID do cliente OAuth (App para computador)';
+
+  @override
+  String get googleGuideStep4Body =>
+      'Vá em Credenciais → \"Criar credenciais\" → \"ID do cliente OAuth\" → Tipo: \"App para computador\" (Desktop app). Copie APENAS o Client ID terminado em .apps.googleusercontent.com (nenhum segredo é necessário).';
+
+  @override
+  String get googleGuideOpenCredentials => 'Abrir página de Credenciais';
+
+  @override
+  String get googleGuideStep5Title => 'Cole seu Client ID uma única vez';
+
+  @override
+  String get googleGuideStep5Body =>
+      'Cole o Client ID abaixo e toque em Salvar e continuar. Ele ficará salvo localmente para todas as suas contas Google Drive.';
+
+  @override
+  String get googleGuideSaveAndContinue => 'Salvar e continuar';
 }

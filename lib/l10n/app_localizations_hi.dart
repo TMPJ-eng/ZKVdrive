@@ -524,4 +524,67 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get switchAccountAction => 'खाता / वॉल्ट बदलें';
+
+  @override
+  String get openSetupGuideButton => 'चरण-दर-चरण सेटअप गाइड (2 मिनट)';
+
+  @override
+  String get googleGuideTitle => 'Google Drive सेटअप गाइड';
+
+  @override
+  String get googleGuideIntro =>
+      'चूंकि ZKVdrive में कोई सर्वर नहीं है, आप अपने निःशुल्क Google OAuth Client ID से सीधे Google Drive से जुड़ते हैं। यह केवल एक बार करना है — इसके बाद आप 1, 2 या कितने भी Google Drive खाते जोड़ सकते हैं।';
+
+  @override
+  String get googleGuideStep1Title => 'निःशुल्क Google Cloud प्रोजेक्ट बनाएँ';
+
+  @override
+  String get googleGuideStep1Body =>
+      'Google Cloud Console खोलें और \"ZKVdrive\" नाम से नया प्रोजेक्ट बनाएँ (कोई कार्ड आवश्यक नहीं)।';
+
+  @override
+  String get googleGuideOpenCloudConsole => 'Google Cloud पर प्रोजेक्ट बनाएँ';
+
+  @override
+  String get googleGuideStep2Title => 'Google Drive API सक्षम करें';
+
+  @override
+  String get googleGuideStep2Body =>
+      'अपने ZKVdrive प्रोजेक्ट में Google Drive API पेज खोलें और \"Enable\" पर क्लिक करें।';
+
+  @override
+  String get googleGuideOpenDriveApi => 'Google Drive API खोलें';
+
+  @override
+  String get googleGuideStep3Title => 'OAuth सहमति स्क्रीन कॉन्फ़िगर करें';
+
+  @override
+  String get googleGuideStep3Body =>
+      '\"External\" चुनें, \"ZKVdrive\" और अपना ईमेल दर्ज करें। Scopes में केवल नीचे दिया गया न्यूनतम drive.file स्कोप जोड़ें और Test users में वे सभी Gmail पते जोड़ें जिन्हें आप कनेक्ट करना चाहते हैं।';
+
+  @override
+  String get googleGuideOpenConsentScreen => 'OAuth सहमति स्क्रीन खोलें';
+
+  @override
+  String get copyScopeTooltip => 'स्कोप कॉपी करें';
+
+  @override
+  String get googleGuideStep4Title => 'डेस्कटॉप OAuth Client ID बनाएँ';
+
+  @override
+  String get googleGuideStep4Body =>
+      'Credentials → \"Create Credentials\" → \"OAuth client ID\" → प्रकार: \"Desktop app\" चुनें। केवल .apps.googleusercontent.com से समाप्त होने वाली Client ID कॉपी करें (किसी सीक्रेट की आवश्यकता नहीं)।';
+
+  @override
+  String get googleGuideOpenCredentials => 'Credentials पेज खोलें';
+
+  @override
+  String get googleGuideStep5Title => 'अपनी Client ID एक बार पेस्ट करें';
+
+  @override
+  String get googleGuideStep5Body =>
+      'नीचे Client ID पेस्ट करें और सहेजें और जारी रखें पर क्लिक करें। यह आपके सभी Google Drive खातों के लिए स्थानीय रूप से याद रखी जाएगी।';
+
+  @override
+  String get googleGuideSaveAndContinue => 'सहेजें और जारी रखें';
 }
