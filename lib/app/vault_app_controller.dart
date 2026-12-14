@@ -107,6 +107,7 @@ class VaultAppController extends ChangeNotifier {
   Locale? _locale;
   List<AccountProfile> _accounts = const [];
   AccountProfile? _activeAccount;
+  VaultSecurityMode _securityMode = VaultSecurityMode.ultraSecure;
   String? _savedGoogleClientId;
   String? _savedGoogleClientSecret;
   final Map<String, _UnlockedVaultSession> _unlockedSessions = {};
@@ -303,6 +304,70 @@ class VaultAppController extends ChangeNotifier {
   /// currently active vault.
   List<String> get activeAutoMirrorTargets =>
       _activeAccount?.autoMirrorTargetIds ?? const [];
+  VaultSecurityMode get securityMode => _securityMode;
+
+  /// Switches the active vault between **Chill mode** (remembers the vault key
+  /// in this device's OS keychain so opening the app goes straight to your
+  /// files without re-typing your master password, and disables aggressive
+  /// inactivity auto-lock) and **Ultra-Secure mode** (forgets any remembered
+  /// key immediately and enforces strict inactivity auto-lock).
+  Future<void> setSecurityMode(VaultSecurityMode mode) async {
+    _securityMode = mode;
+
+    final active = _activeAccount;
+    if (active != null) {
+      final updated = active.copyWith(securityMode: mode);
+      _activeAccount = updated;
+      _accounts =
+          _accounts.map((a) => a.id == active.id ? updated : a).toList();
+      final cached = _unlockedSessions[active.id];
+      if (cached != null) {
+        _unlockedSessions[active.id] = _UnlockedVaultSession(
+          account: updated,
+          storage: cached.storage,
+          vaultManager: cached.vaultManager,
+          remoteVaultId: cached.remoteVaultId,
+          lastSyncedAt: cached.lastSyncedAt,
+        );
+      }
+      await _accountStore.writeAccounts(_accounts);
+    }
+
+    final vaultId = _vaultManager?.config?.vaultId ?? _remoteVaultId;
+    if (mode == VaultSecurityMode.chill) {
+      _autoLockDuration = null;
+      _cancelInactivityTimer();
+      await _persistChillModeKeyIfEnabled();
+    } else {
+      if (vaultId != null) {
+        await biometricService.clearChillModeKey(vaultId);
+      }
+      _autoLockDuration ??= const Duration(minutes: 5);
+      if (_stage == AppStage.unlocked) {
+        _resetInactivityTimer();
+      }
+    }
+    notifyListeners();
+  }
+
+  Future<void> _persistChillModeKeyIfEnabled() async {
+    if (_securityMode != VaultSecurityMode.chill) return;
+    final manager = _vaultManager;
+    final vaultId = manager?.config?.vaultId ?? _remoteVaultId;
+    if (manager == null || vaultId == null || !manager.isUnlocked) return;
+
+    final rawCopy = manager.runWithMasterKeyUnlocked(
+      (bytes) => Uint8List.fromList(bytes),
+    );
+    try {
+      await biometricService.saveChillModeKey(
+        vaultId: vaultId,
+        rawMasterKey: rawCopy,
+      );
+    } finally {
+      rawCopy.fillRange(0, rawCopy.length, 0);
+    }
+  }
 
   /// Persists the list of secondary vault IDs that automatically mirror new
   /// folders and files added to [sourceAccountId].
@@ -448,6 +513,12 @@ class VaultAppController extends ChangeNotifier {
       await provider.connect();
       _storage = provider;
       _activeAccount = account;
+      if (account != null) {
+        _securityMode = account.securityMode;
+        if (_securityMode == VaultSecurityMode.chill) {
+          _autoLockDuration = null;
+        }
+      }
       _vaultManager = VaultManager(
         storage: provider,
         crypto: _crypto,
@@ -459,6 +530,25 @@ class VaultAppController extends ChangeNotifier {
       final vaultId = await _vaultManager!.fetchRemoteVaultId();
       _remoteVaultId = vaultId;
       await _refreshBiometricState(vaultId);
+
+      // In Chill mode, auto-unlock silently if this device already remembers
+      // the vault's master key in its OS keychain (zero password prompt!).
+      if (vaultId != null && _securityMode == VaultSecurityMode.chill) {
+        final remembered = await biometricService.loadChillModeKey(
+          sodium: _sodium,
+          vaultId: vaultId,
+        );
+        if (remembered != null) {
+          try {
+            await _vaultManager!.unlockWithMasterKey(remembered);
+            _lastSyncedAt = DateTime.now().toUtc();
+            _enterUnlockedStage();
+            return;
+          } catch (_) {
+            await biometricService.clearChillModeKey(vaultId);
+          }
+        }
+      }
 
       _stage = vaultId != null ? AppStage.unlockVault : AppStage.createVault;
     } catch (e) {
@@ -489,6 +579,7 @@ class VaultAppController extends ChangeNotifier {
       _remoteVaultId = manager.config?.vaultId;
       _lastSyncedAt = DateTime.now().toUtc();
       await _refreshBiometricState(_remoteVaultId);
+      await _persistChillModeKeyIfEnabled();
       _pendingRecoveryKey = recoveryKey;
     } catch (e) {
       _errorMessage = e.toString();
@@ -517,6 +608,7 @@ class VaultAppController extends ChangeNotifier {
       _remoteVaultId = manager.config?.vaultId;
       _lastSyncedAt = DateTime.now().toUtc();
       await _refreshBiometricState(_remoteVaultId);
+      await _persistChillModeKeyIfEnabled();
       _enterUnlockedStage();
     } on InvalidPasswordException {
       _errorCode = VaultUiErrorCode.invalidPassword;
@@ -541,6 +633,7 @@ class VaultAppController extends ChangeNotifier {
       _remoteVaultId = manager.config?.vaultId;
       _lastSyncedAt = DateTime.now().toUtc();
       await _refreshBiometricState(_remoteVaultId);
+      await _persistChillModeKeyIfEnabled();
       _enterUnlockedStage();
     } on InvalidRecoveryKeyException {
       _errorCode = VaultUiErrorCode.invalidRecoveryKey;
@@ -638,6 +731,7 @@ class VaultAppController extends ChangeNotifier {
     final vaultId = _vaultManager?.config?.vaultId ?? _remoteVaultId;
     if (vaultId != null) {
       await biometricService.disableForVault(vaultId);
+      await biometricService.clearChillModeKey(vaultId);
     }
     _vaultManager?.lock();
     _pendingRecoveryKey = null;

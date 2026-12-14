@@ -199,5 +199,11 @@
   "autoMirrorSectionTitle": "Copia automática multi-bóveda",
   "autoMirrorSectionSubtitle": "Cada nuevo archivo o carpeta añadido a esta bóveda se copia y vuelve a cifrar automáticamente en las bóvedas activadas con su propia clave maestra (las eliminaciones nunca se propagan).",
   "autoMirrorToggleInDialog": "Sincronizar automáticamente todos los archivos futuros a estas bóvedas",
-  "autoMirrorActiveBadge": "Copia automática activa ({count})"
+  "autoMirrorActiveBadge": "Copia automática activa ({count})",
+  "securityModeTitle": "Modo de seguridad",
+  "securityModeChillLabel": "Relajado (Diario)",
+  "securityModeUltraLabel": "Ultra-Seguro",
+  "securityModeChillDesc": "100 % cifrado en Google Drive, pero abre directamente tus archivos en este dispositivo sin volver a escribir tu contraseña cada vez (bloqueo automático desactivado).",
+  "securityModeUltraDesc": "Máxima seguridad: nunca recuerda tu clave en este dispositivo, pide la contraseña maestra cada vez y se bloquea automáticamente tras inactividad.",
+  "rememberOnThisDeviceLabel": "Mantener desbloqueado en este dispositivo (Modo Relajado)"
 }

@@ -1310,6 +1310,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Auto-backup active ({count})'**
   String autoMirrorActiveBadge(int count);
+
+  /// No description provided for @securityModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Security mode'**
+  String get securityModeTitle;
+
+  /// No description provided for @securityModeChillLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Chill (Everyday)'**
+  String get securityModeChillLabel;
+
+  /// No description provided for @securityModeUltraLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Ultra-Secure'**
+  String get securityModeUltraLabel;
+
+  /// No description provided for @securityModeChillDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'100% encrypted on Google Drive, but opens straight to your files on this device without re-typing your master password every time (auto-lock off).'**
+  String get securityModeChillDesc;
+
+  /// No description provided for @securityModeUltraDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum security: never remembers your key on this device, asks for your master password on every open, and auto-locks after inactivity.'**
+  String get securityModeUltraDesc;
+
+  /// No description provided for @rememberOnThisDeviceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay unlocked on this device (Chill mode)'**
+  String get rememberOnThisDeviceLabel;
 }
 
 class _AppLocalizationsDelegate

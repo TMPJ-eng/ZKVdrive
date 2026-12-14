@@ -702,4 +702,25 @@ class AppLocalizationsEs extends AppLocalizations {
   String autoMirrorActiveBadge(int count) {
     return 'Copia automática activa ($count)';
   }
+
+  @override
+  String get securityModeTitle => 'Modo de seguridad';
+
+  @override
+  String get securityModeChillLabel => 'Relajado (Diario)';
+
+  @override
+  String get securityModeUltraLabel => 'Ultra-Seguro';
+
+  @override
+  String get securityModeChillDesc =>
+      '100 % cifrado en Google Drive, pero abre directamente tus archivos en este dispositivo sin volver a escribir tu contraseña cada vez (bloqueo automático desactivado).';
+
+  @override
+  String get securityModeUltraDesc =>
+      'Máxima seguridad: nunca recuerda tu clave en este dispositivo, pide la contraseña maestra cada vez y se bloquea automáticamente tras inactividad.';
+
+  @override
+  String get rememberOnThisDeviceLabel =>
+      'Mantener desbloqueado en este dispositivo (Modo Relajado)';
 }

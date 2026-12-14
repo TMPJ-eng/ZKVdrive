@@ -199,5 +199,11 @@
   "autoMirrorSectionTitle": "Backup automático multi-cofres",
   "autoMirrorSectionSubtitle": "Todo novo arquivo ou pasta adicionado a este cofre é copiado e recriptografado automaticamente nos cofres ativados com sua própria chave mestra (exclusões nunca são propagadas).",
   "autoMirrorToggleInDialog": "Sincronizar automaticamente todos os arquivos futuros para estes cofres",
-  "autoMirrorActiveBadge": "Backup automático ativo ({count})"
+  "autoMirrorActiveBadge": "Backup automático ativo ({count})",
+  "securityModeTitle": "Modo de segurança",
+  "securityModeChillLabel": "Relax (Diário)",
+  "securityModeUltraLabel": "Ultra-Seguro",
+  "securityModeChillDesc": "100% criptografado no Google Drive, mas abre direto seus arquivos neste dispositivo sem redigitar a senha toda hora (bloqueio automático desligado).",
+  "securityModeUltraDesc": "Segurança máxima: nunca lembra sua chave neste dispositivo, pede a senha mestra sempre e bloqueia automaticamente após inatividade.",
+  "rememberOnThisDeviceLabel": "Permanecer desbloqueado neste dispositivo (Modo Relax)"
 }

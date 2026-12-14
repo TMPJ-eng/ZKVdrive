@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sodium/sodium_sumo.dart' as sodium_vm;
 import 'package:sodium_libs/sodium_libs_sumo.dart';
+import 'package:zkvdrive/app/account_profile.dart';
 import 'package:zkvdrive/app/biometric_vault_service.dart';
 import 'package:zkvdrive/app/vault_app_controller.dart';
 import 'package:zkvdrive/core/crypto/crypto.dart';
@@ -423,6 +424,72 @@ void main() {
       expect(backupFile.name, equals('facture.txt'));
       final decryptedBackup = await controller.downloadFileBytes(backupFile);
       expect(utf8.decode(decryptedBackup), equals('facture-2026-secret'));
+    });
+
+    test('Chill mode auto-unlocks across app restarts and Ultra-Secure mode forgets remembered key', () async {
+      final sharedCloud = MockCloudStorageProvider();
+      final deviceKeyStore = _InMemoryHardwareKeyStore();
+      final fakeAuth = _FakeBiometricAuthenticator()
+        ..available = false
+        ..shouldApprove = false;
+      final biometric = BiometricVaultService(
+        authenticator: fakeAuth,
+        keyStore: deviceKeyStore,
+      );
+
+      // Session 1: Create vault in Chill mode
+      final ctrl1 = VaultAppController(
+        sodium: sodium,
+        crypto: crypto,
+        biometricService: biometric,
+      );
+      addTearDown(ctrl1.dispose);
+
+      final acc = await ctrl1.addGoogleDriveAccount(label: 'Mon Drive Chill');
+      await ctrl1.connectProvider(sharedCloud, account: acc);
+      expect(ctrl1.securityMode, equals(VaultSecurityMode.chill));
+      expect(ctrl1.autoLockDuration, isNull);
+
+      await ctrl1.createVault(
+        'My10DigitPass!99',
+        profile: Argon2Profile.interactive,
+      );
+      ctrl1.confirmRecoveryKeySaved();
+      await ctrl1.createFolder(name: 'Perso');
+
+      // Session 2 (simulated app restart): connects in Chill mode -> opens straight to unlocked!
+      final ctrl2 = VaultAppController(
+        sodium: sodium,
+        crypto: crypto,
+        biometricService: biometric,
+      );
+      addTearDown(ctrl2.dispose);
+
+      await ctrl2.connectProvider(sharedCloud, account: acc);
+      expect(ctrl2.stage, equals(AppStage.unlocked));
+      expect(
+        ctrl2.currentIndex!.folders.map((f) => f.name),
+        contains('Perso'),
+      );
+
+      // Switch to Ultra-Secure mode -> clears remembered key & enables auto-lock
+      await ctrl2.setSecurityMode(VaultSecurityMode.ultraSecure);
+      expect(ctrl2.securityMode, equals(VaultSecurityMode.ultraSecure));
+      expect(ctrl2.autoLockDuration, isNotNull);
+
+      // Session 3 (simulated app restart in Ultra-Secure mode): MUST prompt for password!
+      final ctrl3 = VaultAppController(
+        sodium: sodium,
+        crypto: crypto,
+        biometricService: biometric,
+      );
+      addTearDown(ctrl3.dispose);
+
+      await ctrl3.connectProvider(
+        sharedCloud,
+        account: acc.copyWith(securityMode: VaultSecurityMode.ultraSecure),
+      );
+      expect(ctrl3.stage, equals(AppStage.unlockVault));
     });
   });
 }

@@ -199,5 +199,11 @@
   "autoMirrorSectionTitle": "ऑटोमैटिक मल्टी-वॉल्ट बैकअप",
   "autoMirrorSectionSubtitle": "इस वॉल्ट में जोड़ी गई हर नई फ़ाइल या फ़ोल्डर अपने-आप सक्रिय बैकअप वॉल्ट में उनकी अलग मास्टर कुंजी से पुनः एन्क्रिप्ट होकर कॉपी हो जाती है (डिलीट कभी कॉपी नहीं होता)।",
   "autoMirrorToggleInDialog": "भविष्य की सभी फ़ाइलों को भी इन वॉल्ट में ऑटोमैटिक सिंक करें",
-  "autoMirrorActiveBadge": "ऑटो-बैकअप सक्रिय ({count})"
+  "autoMirrorActiveBadge": "ऑटो-बैकअप सक्रिय ({count})",
+  "securityModeTitle": "सुरक्षा मोड",
+  "securityModeChillLabel": "चिल (दैनिक)",
+  "securityModeUltraLabel": "अल्ट्रा-सिक्योर",
+  "securityModeChillDesc": "Google Drive पर 100% एन्क्रिप्टेड रहता है, लेकिन इस डिवाइस पर हर बार पासवर्ड डाले बिना सीधे आपकी फ़ाइलें खोलता है (ऑटो-लॉक बंद)।",
+  "securityModeUltraDesc": "अधिकतम सुरक्षा: इस डिवाइस पर कभी कुंजी सेव नहीं करता, हर बार मास्टर पासवर्ड मांगता है और निष्क्रियता के बाद ऑटो-लॉक हो जाता है।",
+  "rememberOnThisDeviceLabel": "इस डिवाइस पर अनलॉक रहें (चिल मोड)"
 }

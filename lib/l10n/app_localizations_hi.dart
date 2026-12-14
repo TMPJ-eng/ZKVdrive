@@ -696,4 +696,24 @@ class AppLocalizationsHi extends AppLocalizations {
   String autoMirrorActiveBadge(int count) {
     return 'ऑटो-बैकअप सक्रिय ($count)';
   }
+
+  @override
+  String get securityModeTitle => 'सुरक्षा मोड';
+
+  @override
+  String get securityModeChillLabel => 'चिल (दैनिक)';
+
+  @override
+  String get securityModeUltraLabel => 'अल्ट्रा-सिक्योर';
+
+  @override
+  String get securityModeChillDesc =>
+      'Google Drive पर 100% एन्क्रिप्टेड रहता है, लेकिन इस डिवाइस पर हर बार पासवर्ड डाले बिना सीधे आपकी फ़ाइलें खोलता है (ऑटो-लॉक बंद)।';
+
+  @override
+  String get securityModeUltraDesc =>
+      'अधिकतम सुरक्षा: इस डिवाइस पर कभी कुंजी सेव नहीं करता, हर बार मास्टर पासवर्ड मांगता है और निष्क्रियता के बाद ऑटो-लॉक हो जाता है।';
+
+  @override
+  String get rememberOnThisDeviceLabel => 'इस डिवाइस पर अनलॉक रहें (चिल मोड)';
 }

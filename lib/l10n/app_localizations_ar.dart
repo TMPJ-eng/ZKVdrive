@@ -692,4 +692,25 @@ class AppLocalizationsAr extends AppLocalizations {
   String autoMirrorActiveBadge(int count) {
     return 'النسخ التلقائي نشط ($count)';
   }
+
+  @override
+  String get securityModeTitle => 'وضع الأمان';
+
+  @override
+  String get securityModeChillLabel => 'مريح (يومي)';
+
+  @override
+  String get securityModeUltraLabel => 'أمان فائق';
+
+  @override
+  String get securityModeChillDesc =>
+      'مشفّر 100% على Google Drive، لكنه يفتح مباشرة على هذا الجهاز دون إعادة كتابة كلمة المرور في كل مرة (القفل التلقائي متوقف).';
+
+  @override
+  String get securityModeUltraDesc =>
+      'أقصى أمان: لا يحفظ مفتاحك أبدًا على هذا الجهاز، يطلب كلمة المرور الرئيسية عند كل فتح، ويقفل تلقائيًا بعد الخمول.';
+
+  @override
+  String get rememberOnThisDeviceLabel =>
+      'البقاء مفتوحًا على هذا الجهاز (الوضع المريح)';
 }

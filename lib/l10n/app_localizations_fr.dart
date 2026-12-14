@@ -700,4 +700,25 @@ class AppLocalizationsFr extends AppLocalizations {
   String autoMirrorActiveBadge(int count) {
     return 'Sauvegarde auto active ($count)';
   }
+
+  @override
+  String get securityModeTitle => 'Mode de sécurité';
+
+  @override
+  String get securityModeChillLabel => 'Chill (Quotidien)';
+
+  @override
+  String get securityModeUltraLabel => 'Ultra-Sécurisé';
+
+  @override
+  String get securityModeChillDesc =>
+      'Toujours 100 % chiffré sur Google Drive, mais s\'ouvre directement sur cet appareil sans retaper ton mot de passe à chaque fois (verrouillage auto désactivé).';
+
+  @override
+  String get securityModeUltraDesc =>
+      'Sécurité maximale : ne mémorise jamais ta clé sur cet appareil, redemande ton mot de passe à chaque ouverture et verrouille automatiquement après inactivité.';
+
+  @override
+  String get rememberOnThisDeviceLabel =>
+      'Rester déverrouillé sur cet appareil (Mode Chill)';
 }

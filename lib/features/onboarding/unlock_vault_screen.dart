@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/account_profile.dart';
 import '../../app/vault_app_controller.dart';
 import '../../l10n/app_localizations.dart';
 
@@ -172,7 +173,26 @@ class _UnlockVaultScreenState extends State<UnlockVaultScreen> {
                             ),
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 12),
+                  CheckboxListTile(
+                    key: const Key('unlock_chill_mode_checkbox'),
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: widget.controller.securityMode ==
+                        VaultSecurityMode.chill,
+                    onChanged: (val) => widget.controller.setSecurityMode(
+                      val == true
+                          ? VaultSecurityMode.chill
+                          : VaultSecurityMode.ultraSecure,
+                    ),
+                    title: Text(
+                      l10n.rememberOnThisDeviceLabel,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
 
                   FilledButton.icon(
                     key: const Key('unlock_submit_button'),

@@ -8,6 +8,21 @@ enum AccountProviderType {
   localFolder,
 }
 
+/// User-chosen convenience vs. maximum-security profile for a vault.
+///
+/// Both modes keep 100% client-side zero-knowledge encryption (Argon2id +
+/// XChaCha20-Poly1305) on Google Drive and local folders.
+enum VaultSecurityMode {
+  /// Everyday mode: remembers the vault key inside this device's OS keychain so
+  /// opening the app goes straight to your files without re-typing your master
+  /// password, and disables aggressive inactivity auto-lock.
+  chill,
+
+  /// Paranoid / vault-grade mode: never auto-remembers the master key and
+  /// enforces strict inactivity auto-lock with full RAM zeroing.
+  ultraSecure,
+}
+
 /// Metadata for a saved cloud or local vault account.
 ///
 /// Users can configure multiple accounts simultaneously (e.g., two separate
@@ -23,6 +38,7 @@ class AccountProfile {
     this.googleClientSecret,
     this.localFolderPath,
     this.autoMirrorTargetIds = const [],
+    this.securityMode = VaultSecurityMode.chill,
   });
 
   final String id;
@@ -45,12 +61,16 @@ class AccountProfile {
   /// key) whenever files or folders are added to this vault.
   final List<String> autoMirrorTargetIds;
 
+  /// Security profile for this vault (`chill` vs `ultraSecure`).
+  final VaultSecurityMode securityMode;
+
   AccountProfile copyWith({
     String? label,
     String? googleClientId,
     String? googleClientSecret,
     String? localFolderPath,
     List<String>? autoMirrorTargetIds,
+    VaultSecurityMode? securityMode,
   }) =>
       AccountProfile(
         id: id,
@@ -61,6 +81,7 @@ class AccountProfile {
         googleClientSecret: googleClientSecret ?? this.googleClientSecret,
         localFolderPath: localFolderPath ?? this.localFolderPath,
         autoMirrorTargetIds: autoMirrorTargetIds ?? this.autoMirrorTargetIds,
+        securityMode: securityMode ?? this.securityMode,
       );
 
   Map<String, dynamic> toJson() => {
@@ -72,6 +93,7 @@ class AccountProfile {
         'googleClientSecret': googleClientSecret,
         'localFolderPath': localFolderPath,
         'autoMirrorTargetIds': autoMirrorTargetIds,
+        'securityMode': securityMode.name,
       };
 
   factory AccountProfile.fromJson(Map<String, dynamic> json) {
@@ -84,6 +106,11 @@ class AccountProfile {
     final targets = rawTargets is List
         ? rawTargets.whereType<String>().toList()
         : const <String>[];
+    final modeName = json['securityMode'] as String?;
+    final securityMode = VaultSecurityMode.values.firstWhere(
+      (m) => m.name == modeName,
+      orElse: () => VaultSecurityMode.chill,
+    );
     return AccountProfile(
       id: json['id'] as String,
       label: json['label'] as String,
@@ -93,6 +120,7 @@ class AccountProfile {
       googleClientSecret: json['googleClientSecret'] as String?,
       localFolderPath: json['localFolderPath'] as String?,
       autoMirrorTargetIds: targets,
+      securityMode: securityMode,
     );
   }
 }

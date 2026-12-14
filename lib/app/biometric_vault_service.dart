@@ -100,11 +100,55 @@ class BiometricVaultService {
         _keyStore = keyStore ?? FlutterHardwareKeyStore();
 
   static const String _keyPrefix = 'zkvdrive_biometric_mk_';
+  static const String _chillKeyPrefix = 'zkvdrive_chill_mk_';
 
   final BiometricAuthenticator _authenticator;
   final HardwareKeyStore _keyStore;
 
   String _storageKey(String vaultId) => '$_keyPrefix$vaultId';
+  String _chillStorageKey(String vaultId) => '$_chillKeyPrefix$vaultId';
+
+  /// Stores [rawMasterKey] inside this device's OS keychain for **Chill mode**
+  /// so opening the vault skips repeated master-password prompts on this device
+  /// while keeping cloud storage 100% zero-knowledge encrypted.
+  Future<void> saveChillModeKey({
+    required String vaultId,
+    required Uint8List rawMasterKey,
+  }) async {
+    try {
+      await _keyStore.write(_chillStorageKey(vaultId), base64Encode(rawMasterKey));
+    } catch (_) {}
+  }
+
+  /// Loads a remembered Chill-mode master key from this device's OS keychain
+  /// into a native [SecureKey], or returns `null` if not stored.
+  Future<SecureKey?> loadChillModeKey({
+    required SodiumSumo sodium,
+    required String vaultId,
+  }) async {
+    try {
+      final stored = await _keyStore.read(_chillStorageKey(vaultId));
+      if (stored == null || stored.isEmpty) return null;
+      final rawBytes = Uint8List.fromList(base64Decode(stored));
+      try {
+        if (rawBytes.length != 32) return null;
+        return SecureKey.fromList(sodium, rawBytes);
+      } finally {
+        rawBytes.fillRange(0, rawBytes.length, 0);
+      }
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Deletes any remembered Chill-mode master key for [vaultId] from this
+  /// device's OS keychain (called when switching to Ultra-Secure mode or
+  /// disconnecting).
+  Future<void> clearChillModeKey(String vaultId) async {
+    try {
+      await _keyStore.delete(_chillStorageKey(vaultId));
+    } catch (_) {}
+  }
 
   /// Returns `true` if the device has biometric hardware with enrolled biometrics.
   Future<bool> isSupported() => _authenticator.isBiometricAvailable();

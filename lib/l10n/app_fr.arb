@@ -199,5 +199,11 @@
   "autoMirrorSectionTitle": "Sauvegarde automatique multi-coffres",
   "autoMirrorSectionSubtitle": "Chaque nouveau fichier ou dossier ajouté dans ce coffre est automatiquement copié et re-chiffré vers les coffres activés avec leur propre clé maître (les suppressions ne sont jamais propagées).",
   "autoMirrorToggleInDialog": "Synchroniser aussi automatiquement tous les futurs fichiers vers ces coffres",
-  "autoMirrorActiveBadge": "Sauvegarde auto active ({count})"
+  "autoMirrorActiveBadge": "Sauvegarde auto active ({count})",
+  "securityModeTitle": "Mode de sécurité",
+  "securityModeChillLabel": "Chill (Quotidien)",
+  "securityModeUltraLabel": "Ultra-Sécurisé",
+  "securityModeChillDesc": "Toujours 100 % chiffré sur Google Drive, mais s'ouvre directement sur cet appareil sans retaper ton mot de passe à chaque fois (verrouillage auto désactivé).",
+  "securityModeUltraDesc": "Sécurité maximale : ne mémorise jamais ta clé sur cet appareil, redemande ton mot de passe à chaque ouverture et verrouille automatiquement après inactivité.",
+  "rememberOnThisDeviceLabel": "Rester déverrouillé sur cet appareil (Mode Chill)"
 }

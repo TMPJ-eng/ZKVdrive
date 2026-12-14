@@ -199,5 +199,11 @@
   "autoMirrorSectionTitle": "多保险库自动备份",
   "autoMirrorSectionSubtitle": "添加到此保险库的每个新文件或文件夹都会自动复制并用目标保险库的独立主密钥重新加密（删除操作不会同步到备份库）。",
   "autoMirrorToggleInDialog": "同时将未来所有新文件自动同步到这些保险库",
-  "autoMirrorActiveBadge": "自动备份已开启 ({count})"
+  "autoMirrorActiveBadge": "自动备份已开启 ({count})",
+  "securityModeTitle": "安全模式",
+  "securityModeChillLabel": "轻松模式（日常）",
+  "securityModeUltraLabel": "极高安全",
+  "securityModeChillDesc": "Google Drive 上依然 100% 零知识加密，但在本设备上直接打开文件，无需每次重复输入主密码（关闭自动锁定）。",
+  "securityModeUltraDesc": "最高安全级别：绝不在本设备记住密钥，每次打开都要求输入主密码，并在闲置后自动锁定。",
+  "rememberOnThisDeviceLabel": "在此设备上保持解锁（轻松模式）"
 }

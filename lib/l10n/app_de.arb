@@ -199,5 +199,11 @@
   "autoMirrorSectionTitle": "Automatisches Multi-Tresor-Backup",
   "autoMirrorSectionSubtitle": "Jede neue Datei und jeder neue Ordner in diesem Tresor wird automatisch kopiert und mit dem eigenen Hauptschlüssel der aktivierten Backup-Tresore neu verschlüsselt (Löschungen werden nie übertragen).",
   "autoMirrorToggleInDialog": "Alle zukünftigen Dateien ebenfalls automatisch in diese Tresore spiegeln",
-  "autoMirrorActiveBadge": "Auto-Backup aktiv ({count})"
+  "autoMirrorActiveBadge": "Auto-Backup aktiv ({count})",
+  "securityModeTitle": "Sicherheitsmodus",
+  "securityModeChillLabel": "Entspannt (Alltag)",
+  "securityModeUltraLabel": "Ultra-Sicher",
+  "securityModeChillDesc": "Weiterhin 100 % verschlüsselt auf Google Drive, öffnet aber direkt deine Dateien auf diesem Gerät ohne ständige Passworteingabe (Auto-Sperre aus).",
+  "securityModeUltraDesc": "Maximale Sicherheit: speichert niemals deinen Schlüssel auf diesem Gerät, fragt bei jedem Öffnen nach dem Master-Passwort und sperrt automatisch bei Inaktivität.",
+  "rememberOnThisDeviceLabel": "Auf diesem Gerät entsperrt bleiben (Entspannt-Modus)"
 }

@@ -199,5 +199,11 @@
   "autoMirrorSectionTitle": "النسخ الاحتياطي التلقائي متعدد الخزائن",
   "autoMirrorSectionSubtitle": "يتم نسخ كل ملف أو مجلد جديد يُضاف إلى هذه الخزنة تلقائيًا وإعادة تشفيره في الخزائن المفعّلة بمفتاحها الرئيسي الخاص (لا يتم حذف أي ملفات في النسخ الاحتياطية).",
   "autoMirrorToggleInDialog": "مزامنة جميع الملفات المستقبلية تلقائيًا إلى هذه الخزائن أيضًا",
-  "autoMirrorActiveBadge": "النسخ التلقائي نشط ({count})"
+  "autoMirrorActiveBadge": "النسخ التلقائي نشط ({count})",
+  "securityModeTitle": "وضع الأمان",
+  "securityModeChillLabel": "مريح (يومي)",
+  "securityModeUltraLabel": "أمان فائق",
+  "securityModeChillDesc": "مشفّر 100% على Google Drive، لكنه يفتح مباشرة على هذا الجهاز دون إعادة كتابة كلمة المرور في كل مرة (القفل التلقائي متوقف).",
+  "securityModeUltraDesc": "أقصى أمان: لا يحفظ مفتاحك أبدًا على هذا الجهاز، يطلب كلمة المرور الرئيسية عند كل فتح، ويقفل تلقائيًا بعد الخمول.",
+  "rememberOnThisDeviceLabel": "البقاء مفتوحًا على هذا الجهاز (الوضع المريح)"
 }

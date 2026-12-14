@@ -672,4 +672,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String autoMirrorActiveBadge(int count) {
     return '自动备份已开启 ($count)';
   }
+
+  @override
+  String get securityModeTitle => '安全模式';
+
+  @override
+  String get securityModeChillLabel => '轻松模式（日常）';
+
+  @override
+  String get securityModeUltraLabel => '极高安全';
+
+  @override
+  String get securityModeChillDesc =>
+      'Google Drive 上依然 100% 零知识加密，但在本设备上直接打开文件，无需每次重复输入主密码（关闭自动锁定）。';
+
+  @override
+  String get securityModeUltraDesc =>
+      '最高安全级别：绝不在本设备记住密钥，每次打开都要求输入主密码，并在闲置后自动锁定。';
+
+  @override
+  String get rememberOnThisDeviceLabel => '在此设备上保持解锁（轻松模式）';
 }

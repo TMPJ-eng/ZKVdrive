@@ -357,5 +357,11 @@
         "type": "int"
       }
     }
-  }
+  },
+  "securityModeTitle": "Security mode",
+  "securityModeChillLabel": "Chill (Everyday)",
+  "securityModeUltraLabel": "Ultra-Secure",
+  "securityModeChillDesc": "100% encrypted on Google Drive, but opens straight to your files on this device without re-typing your master password every time (auto-lock off).",
+  "securityModeUltraDesc": "Maximum security: never remembers your key on this device, asks for your master password on every open, and auto-locks after inactivity.",
+  "rememberOnThisDeviceLabel": "Stay unlocked on this device (Chill mode)"
 }

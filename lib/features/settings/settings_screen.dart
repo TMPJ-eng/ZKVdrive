@@ -92,6 +92,67 @@ class SettingsScreen extends StatelessWidget {
         ),
         const SizedBox(height: 12),
 
+        // Security mode: Chill (Everyday) vs Ultra-Secure
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      controller.securityMode == VaultSecurityMode.chill
+                          ? Icons.beach_access_rounded
+                          : Icons.shield_rounded,
+                      color: scheme.primary,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n.securityModeTitle,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                SegmentedButton<VaultSecurityMode>(
+                  key: const Key('settings_security_mode_selector'),
+                  segments: [
+                    ButtonSegment(
+                      value: VaultSecurityMode.chill,
+                      label: Text(l10n.securityModeChillLabel),
+                      icon: const Icon(Icons.lock_open_rounded),
+                    ),
+                    ButtonSegment(
+                      value: VaultSecurityMode.ultraSecure,
+                      label: Text(l10n.securityModeUltraLabel),
+                      icon: const Icon(Icons.shield_outlined),
+                    ),
+                  ],
+                  selected: {controller.securityMode},
+                  onSelectionChanged: (set) =>
+                      controller.setSecurityMode(set.first),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  controller.securityMode == VaultSecurityMode.chill
+                      ? l10n.securityModeChillDesc
+                      : l10n.securityModeUltraDesc,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+
         // Security: Biometric unlock + Auto-lock
         Card(
           child: Column(
