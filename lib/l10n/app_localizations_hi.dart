@@ -680,4 +680,20 @@ class AppLocalizationsHi extends AppLocalizations {
   String multiSyncDoneSnackbar(int copied, int vaults, int skipped) {
     return '$copied फ़ाइलें $vaults वॉल्ट में कॉपी की गईं ($skipped पहले से अप-टू-डेट)।';
   }
+
+  @override
+  String get autoMirrorSectionTitle => 'ऑटोमैटिक मल्टी-वॉल्ट बैकअप';
+
+  @override
+  String get autoMirrorSectionSubtitle =>
+      'इस वॉल्ट में जोड़ी गई हर नई फ़ाइल या फ़ोल्डर अपने-आप सक्रिय बैकअप वॉल्ट में उनकी अलग मास्टर कुंजी से पुनः एन्क्रिप्ट होकर कॉपी हो जाती है (डिलीट कभी कॉपी नहीं होता)।';
+
+  @override
+  String get autoMirrorToggleInDialog =>
+      'भविष्य की सभी फ़ाइलों को भी इन वॉल्ट में ऑटोमैटिक सिंक करें';
+
+  @override
+  String autoMirrorActiveBadge(int count) {
+    return 'ऑटो-बैकअप सक्रिय ($count)';
+  }
 }

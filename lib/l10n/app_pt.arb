@@ -195,5 +195,9 @@
   "multiSyncNoOtherVaults": "Adicione primeiro outro Google Drive ou cofre local para espelhar pastas em vários drives.",
   "multiSyncLockedHint": "Desbloqueie este cofre uma vez nesta sessão para selecioná-lo",
   "multiSyncStartButton": "Sincronizar ({count})",
-  "multiSyncDoneSnackbar": "{copied} arquivo(s) copiado(s) para {vaults} cofre(s) ({skipped} já atualizados)."
+  "multiSyncDoneSnackbar": "{copied} arquivo(s) copiado(s) para {vaults} cofre(s) ({skipped} já atualizados).",
+  "autoMirrorSectionTitle": "Backup automático multi-cofres",
+  "autoMirrorSectionSubtitle": "Todo novo arquivo ou pasta adicionado a este cofre é copiado e recriptografado automaticamente nos cofres ativados com sua própria chave mestra (exclusões nunca são propagadas).",
+  "autoMirrorToggleInDialog": "Sincronizar automaticamente todos os arquivos futuros para estes cofres",
+  "autoMirrorActiveBadge": "Backup automático ativo ({count})"
 }

@@ -195,5 +195,9 @@
   "multiSyncNoOtherVaults": "请先添加另一个 Google Drive 或本地保险库，以跨多个网盘同步文件夹。",
   "multiSyncLockedHint": "请在当前会话中先解锁一次该保险库",
   "multiSyncStartButton": "立即同步 ({count})",
-  "multiSyncDoneSnackbar": "已将 {copied} 个文件同步到 {vaults} 个保险库（{skipped} 个已是最新）。"
+  "multiSyncDoneSnackbar": "已将 {copied} 个文件同步到 {vaults} 个保险库（{skipped} 个已是最新）。",
+  "autoMirrorSectionTitle": "多保险库自动备份",
+  "autoMirrorSectionSubtitle": "添加到此保险库的每个新文件或文件夹都会自动复制并用目标保险库的独立主密钥重新加密（删除操作不会同步到备份库）。",
+  "autoMirrorToggleInDialog": "同时将未来所有新文件自动同步到这些保险库",
+  "autoMirrorActiveBadge": "自动备份已开启 ({count})"
 }

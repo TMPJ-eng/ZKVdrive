@@ -346,5 +346,16 @@
         "type": "int"
       }
     }
+  },
+  "autoMirrorSectionTitle": "Automatic multi-vault backup",
+  "autoMirrorSectionSubtitle": "Every new file or folder added to this vault is automatically copied and re-encrypted into the enabled backup vaults with their own master keys (deletions are never propagated).",
+  "autoMirrorToggleInDialog": "Also mirror all future files automatically to these vaults",
+  "autoMirrorActiveBadge": "Auto-backup active ({count})",
+  "@autoMirrorActiveBadge": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

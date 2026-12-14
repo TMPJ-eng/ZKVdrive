@@ -675,4 +675,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String multiSyncDoneSnackbar(int copied, int vaults, int skipped) {
     return 'Mirrored $copied file(s) to $vaults vault(s) ($skipped already up to date).';
   }
+
+  @override
+  String get autoMirrorSectionTitle => 'Automatic multi-vault backup';
+
+  @override
+  String get autoMirrorSectionSubtitle =>
+      'Every new file or folder added to this vault is automatically copied and re-encrypted into the enabled backup vaults with their own master keys (deletions are never propagated).';
+
+  @override
+  String get autoMirrorToggleInDialog =>
+      'Also mirror all future files automatically to these vaults';
+
+  @override
+  String autoMirrorActiveBadge(int count) {
+    return 'Auto-backup active ($count)';
+  }
 }

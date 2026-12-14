@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/locale_preferences.dart';
+import '../../app/account_profile.dart';
 import '../../app/vault_app_controller.dart';
 import '../../core/vault/vault.dart';
 import '../../l10n/app_localizations.dart';
@@ -159,6 +160,115 @@ class SettingsScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
+
+        // Automatic multi-vault backup (Drive 1 -> Drive 2 + Local 3, etc.)
+        if (controller.activeAccount != null) ...[
+          Builder(
+            builder: (_) {
+              final active = controller.activeAccount!;
+              final others = controller.accounts
+                  .where((a) => a.id != active.id)
+                  .toList();
+              final enabledTargets = controller.activeAutoMirrorTargets;
+              return Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.cloud_sync_rounded,
+                            color: scheme.primary,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              l10n.autoMirrorSectionTitle,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          if (enabledTargets.isNotEmpty)
+                            Chip(
+                              label: Text(
+                                l10n.autoMirrorActiveBadge(
+                                  enabledTargets.length,
+                                ),
+                                style: theme.textTheme.labelSmall,
+                              ),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        l10n.autoMirrorSectionSubtitle,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      if (others.isEmpty)
+                        Text(
+                          l10n.multiSyncNoOtherVaults,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        )
+                      else
+                        for (final target in others)
+                          SwitchListTile(
+                            key: Key('auto_mirror_switch_${target.id}'),
+                            contentPadding: EdgeInsets.zero,
+                            secondary: Icon(
+                              target.providerType ==
+                                      AccountProviderType.googleDrive
+                                  ? Icons.add_to_drive_rounded
+                                  : Icons.folder_special_rounded,
+                            ),
+                            title: Text(target.label),
+                            subtitle: Text(
+                              target.providerType ==
+                                      AccountProviderType.googleDrive
+                                  ? 'Google Drive'
+                                  : (target.localFolderPath ??
+                                      l10n.localVaultTitle),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            value: enabledTargets.contains(target.id),
+                            onChanged: (enabled) async {
+                              final next = enabled
+                                  ? {...enabledTargets, target.id}.toList()
+                                  : enabledTargets
+                                      .where((id) => id != target.id)
+                                      .toList();
+                              await controller.setAutoMirrorTargets(
+                                active.id,
+                                next,
+                              );
+                              if (enabled &&
+                                  controller.isAccountUnlockedInSession(
+                                    target.id,
+                                  )) {
+                                await controller.catchUpAutoMirrorsFor(
+                                  target.id,
+                                );
+                              }
+                            },
+                          ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+        ],
 
         // Theme preference
         Card(

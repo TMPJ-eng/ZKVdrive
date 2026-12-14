@@ -195,5 +195,9 @@
   "multiSyncNoOtherVaults": "Ajoutez d'abord un autre Google Drive ou coffre local pour synchroniser vos dossiers sur plusieurs supports.",
   "multiSyncLockedHint": "Déverrouillez ce coffre une fois dans la session pour le cocher",
   "multiSyncStartButton": "Synchroniser ({count})",
-  "multiSyncDoneSnackbar": "{copied} fichier(s) copié(s) vers {vaults} coffre(s) ({skipped} déjà à jour)."
+  "multiSyncDoneSnackbar": "{copied} fichier(s) copié(s) vers {vaults} coffre(s) ({skipped} déjà à jour).",
+  "autoMirrorSectionTitle": "Sauvegarde automatique multi-coffres",
+  "autoMirrorSectionSubtitle": "Chaque nouveau fichier ou dossier ajouté dans ce coffre est automatiquement copié et re-chiffré vers les coffres activés avec leur propre clé maître (les suppressions ne sont jamais propagées).",
+  "autoMirrorToggleInDialog": "Synchroniser aussi automatiquement tous les futurs fichiers vers ces coffres",
+  "autoMirrorActiveBadge": "Sauvegarde auto active ({count})"
 }

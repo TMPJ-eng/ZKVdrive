@@ -685,4 +685,20 @@ class AppLocalizationsPt extends AppLocalizations {
   String multiSyncDoneSnackbar(int copied, int vaults, int skipped) {
     return '$copied arquivo(s) copiado(s) para $vaults cofre(s) ($skipped já atualizados).';
   }
+
+  @override
+  String get autoMirrorSectionTitle => 'Backup automático multi-cofres';
+
+  @override
+  String get autoMirrorSectionSubtitle =>
+      'Todo novo arquivo ou pasta adicionado a este cofre é copiado e recriptografado automaticamente nos cofres ativados com sua própria chave mestra (exclusões nunca são propagadas).';
+
+  @override
+  String get autoMirrorToggleInDialog =>
+      'Sincronizar automaticamente todos os arquivos futuros para estes cofres';
+
+  @override
+  String autoMirrorActiveBadge(int count) {
+    return 'Backup automático ativo ($count)';
+  }
 }

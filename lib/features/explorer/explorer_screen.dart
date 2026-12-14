@@ -355,23 +355,31 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
         .where((a) => a.id != activeId)
         .toList();
 
-    final selectedIds = await showDialog<List<String>>(
+    final result = await showDialog<({List<String> targetIds, bool enableAuto})>(
       context: context,
       builder: (_) => _MultiVaultSyncDialog(
         controller: widget.controller,
         otherAccounts: otherAccounts,
       ),
     );
-    if (selectedIds == null || selectedIds.isEmpty) return;
+    if (result == null || result.targetIds.isEmpty) return;
+
+    if (result.enableAuto && activeId != null) {
+      final merged = {
+        ...widget.controller.activeAutoMirrorTargets,
+        ...result.targetIds,
+      }.toList();
+      await widget.controller.setAutoMirrorTargets(activeId, merged);
+    }
 
     final summary = file != null
         ? await widget.controller.syncFileToVaults(
             file: file,
-            targetAccountIds: selectedIds,
+            targetAccountIds: result.targetIds,
           )
         : await widget.controller.syncFolderToVaults(
             sourceFolderId: folderId,
-            targetAccountIds: selectedIds,
+            targetAccountIds: result.targetIds,
           );
 
     if (!mounted) return;
@@ -1678,15 +1686,18 @@ class _MultiVaultSyncDialog extends StatefulWidget {
 
 class _MultiVaultSyncDialogState extends State<_MultiVaultSyncDialog> {
   final Set<String> _selected = {};
+  bool _enableAutoMirror = false;
 
   @override
   void initState() {
     super.initState();
+    final existingAuto = widget.controller.activeAutoMirrorTargets;
     for (final acc in widget.otherAccounts) {
       if (widget.controller.isAccountUnlockedInSession(acc.id)) {
         _selected.add(acc.id);
       }
     }
+    _enableAutoMirror = existingAuto.isNotEmpty;
   }
 
   @override
@@ -1749,6 +1760,19 @@ class _MultiVaultSyncDialogState extends State<_MultiVaultSyncDialog> {
                         },
                       ),
                     ],
+                    const Divider(),
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: _enableAutoMirror,
+                      onChanged: (v) =>
+                          setState(() => _enableAutoMirror = v ?? false),
+                      title: Text(
+                        l10n.autoMirrorToggleInDialog,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -1763,7 +1787,10 @@ class _MultiVaultSyncDialogState extends State<_MultiVaultSyncDialog> {
             key: const Key('confirm_multi_sync_button'),
             onPressed: _selected.isEmpty
                 ? null
-                : () => Navigator.of(context).pop(_selected.toList()),
+                : () => Navigator.of(context).pop((
+                      targetIds: _selected.toList(),
+                      enableAuto: _enableAutoMirror,
+                    )),
             icon: const Icon(Icons.cloud_sync_rounded, size: 18),
             label: Text(l10n.multiSyncStartButton(_selected.length)),
           ),

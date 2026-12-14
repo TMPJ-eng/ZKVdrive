@@ -684,4 +684,20 @@ class AppLocalizationsDe extends AppLocalizations {
   String multiSyncDoneSnackbar(int copied, int vaults, int skipped) {
     return '$copied Datei(en) in $vaults Tresor(e) gespiegelt ($skipped bereits aktuell).';
   }
+
+  @override
+  String get autoMirrorSectionTitle => 'Automatisches Multi-Tresor-Backup';
+
+  @override
+  String get autoMirrorSectionSubtitle =>
+      'Jede neue Datei und jeder neue Ordner in diesem Tresor wird automatisch kopiert und mit dem eigenen Hauptschlüssel der aktivierten Backup-Tresore neu verschlüsselt (Löschungen werden nie übertragen).';
+
+  @override
+  String get autoMirrorToggleInDialog =>
+      'Alle zukünftigen Dateien ebenfalls automatisch in diese Tresore spiegeln';
+
+  @override
+  String autoMirrorActiveBadge(int count) {
+    return 'Auto-Backup aktiv ($count)';
+  }
 }

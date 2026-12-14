@@ -298,6 +298,46 @@ class VaultAppController extends ChangeNotifier {
     return profile;
   }
 
+  /// Secondary vault IDs configured to automatically receive additive
+  /// zero-knowledge backup copies whenever files/folders are added to the
+  /// currently active vault.
+  List<String> get activeAutoMirrorTargets =>
+      _activeAccount?.autoMirrorTargetIds ?? const [];
+
+  /// Persists the list of secondary vault IDs that automatically mirror new
+  /// folders and files added to [sourceAccountId].
+  Future<void> setAutoMirrorTargets(
+    String sourceAccountId,
+    List<String> targetAccountIds,
+  ) async {
+    final cleaned = targetAccountIds
+        .where((id) => id != sourceAccountId)
+        .toSet()
+        .toList();
+
+    _accounts = _accounts.map((a) {
+      if (a.id != sourceAccountId) return a;
+      return a.copyWith(autoMirrorTargetIds: cleaned);
+    }).toList();
+
+    if (_activeAccount?.id == sourceAccountId) {
+      _activeAccount = _activeAccount!.copyWith(autoMirrorTargetIds: cleaned);
+      final cached = _unlockedSessions[sourceAccountId];
+      if (cached != null) {
+        _unlockedSessions[sourceAccountId] = _UnlockedVaultSession(
+          account: _activeAccount!,
+          storage: cached.storage,
+          vaultManager: cached.vaultManager,
+          remoteVaultId: cached.remoteVaultId,
+          lastSyncedAt: cached.lastSyncedAt,
+        );
+      }
+    }
+
+    await _accountStore.writeAccounts(_accounts);
+    notifyListeners();
+  }
+
   /// Removes a saved account profile from the registry.
   Future<void> removeAccount(String accountId) async {
     final cached = _unlockedSessions.remove(accountId);
@@ -305,7 +345,18 @@ class VaultAppController extends ChangeNotifier {
     if (_activeAccount?.id == accountId) {
       await disconnectCloud();
     }
-    _accounts = _accounts.where((a) => a.id != accountId).toList();
+    _accounts = _accounts
+        .where((a) => a.id != accountId)
+        .map(
+          (a) => a.autoMirrorTargetIds.contains(accountId)
+              ? a.copyWith(
+                  autoMirrorTargetIds: a.autoMirrorTargetIds
+                      .where((id) => id != accountId)
+                      .toList(),
+                )
+              : a,
+        )
+        .toList();
     await _accountStore.writeAccounts(_accounts);
     notifyListeners();
   }
@@ -637,6 +688,7 @@ class VaultAppController extends ChangeNotifier {
         parentId: parentId,
       );
       _lastSyncedAt = DateTime.now().toUtc();
+      await _autoMirrorFolderPath(manager, created.id);
       notifyListeners();
       return created;
     } catch (e) {
@@ -687,7 +739,7 @@ class VaultAppController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await manager.uploadFile(
+      final uploaded = await manager.uploadFile(
         name: name,
         plaintextStream: plaintextStream,
         plaintextSize: plaintextSize,
@@ -704,6 +756,7 @@ class VaultAppController extends ChangeNotifier {
         },
       );
       _lastSyncedAt = DateTime.now().toUtc();
+      await _autoMirrorUploadedFile(manager, uploaded);
     } finally {
       _activeTransfer = null;
       notifyListeners();
@@ -1013,12 +1066,200 @@ class VaultAppController extends ChangeNotifier {
     );
   }
 
+  Future<String?> _ensureFolderPathInTarget(
+    VaultIndex sourceIndex,
+    VaultManager target,
+    String? sourceFolderId,
+  ) async {
+    if (sourceFolderId == null) return null;
+    final chain = <String>[];
+    String? cursor = sourceFolderId;
+    final visited = <String>{};
+    while (cursor != null && visited.add(cursor)) {
+      final idx = sourceIndex.folders.indexWhere((f) => f.id == cursor);
+      if (idx == -1) break;
+      final folder = sourceIndex.folders[idx];
+      chain.add(folder.name);
+      cursor = folder.parentId;
+    }
+
+    String? dstParentId;
+    for (final folderName in chain.reversed) {
+      final existing = target.currentIndex.folders
+          .cast<VaultFolderEntry?>()
+          .firstWhere(
+            (f) => f?.parentId == dstParentId && f?.name == folderName,
+            orElse: () => null,
+          );
+      final dstFolder = existing ??
+          await target.createFolder(name: folderName, parentId: dstParentId);
+      dstParentId = dstFolder.id;
+    }
+    return dstParentId;
+  }
+
+  Future<void> _autoMirrorFolderPath(
+    VaultManager source,
+    String folderId,
+  ) async {
+    final targets = activeAutoMirrorTargets;
+    if (targets.isEmpty) return;
+
+    for (final targetId in targets) {
+      if (targetId == _activeAccount?.id) continue;
+      final session = _unlockedSessions[targetId];
+      if (session == null || !session.vaultManager.isUnlocked) continue;
+      try {
+        await _ensureFolderPathInTarget(
+          source.currentIndex,
+          session.vaultManager,
+          folderId,
+        );
+        session.lastSyncedAt = DateTime.now().toUtc();
+      } catch (_) {
+        // Never fail the primary vault action if a secondary mirror is offline.
+      }
+    }
+  }
+
+  Future<void> _autoMirrorUploadedFile(
+    VaultManager source,
+    VaultFileEntry uploaded,
+  ) async {
+    final targets = activeAutoMirrorTargets;
+    if (targets.isEmpty) return;
+
+    for (final targetId in targets) {
+      if (targetId == _activeAccount?.id) continue;
+      final session = _unlockedSessions[targetId];
+      if (session == null || !session.vaultManager.isUnlocked) continue;
+      try {
+        final target = session.vaultManager;
+        final dstFolderId = await _ensureFolderPathInTarget(
+          source.currentIndex,
+          target,
+          uploaded.folderId,
+        );
+        final alreadyExists = target.currentIndex.files.any(
+          (f) =>
+              f.folderId == dstFolderId &&
+              f.name == uploaded.name &&
+              f.size == uploaded.size,
+        );
+        if (alreadyExists) continue;
+
+        final stream = source.downloadFile(
+          uploaded.id,
+          onProgress: (processed, total) {
+            _activeTransfer = TransferProgress(
+              fileName: '${uploaded.name} → ${session.account.label}',
+              isUpload: true,
+              bytesProcessed: processed,
+              totalBytes: total,
+            );
+            notifyListeners();
+          },
+        );
+        await target.uploadFile(
+          name: uploaded.name,
+          plaintextStream: stream,
+          plaintextSize: uploaded.size,
+          mimeType: uploaded.mimeType,
+          folderId: dstFolderId,
+        );
+        session.lastSyncedAt = DateTime.now().toUtc();
+      } catch (_) {
+        // Keep primary upload intact if a secondary mirror fails.
+      }
+    }
+  }
+
+  /// Catches up any unlocked source vaults that have [targetAccountId]
+  /// configured as an automatic mirror target (e.g. if Drive 2 was unlocked
+  /// after files were already uploaded to Drive 1).
+  Future<MultiVaultSyncSummary> catchUpAutoMirrorsFor(
+    String targetAccountId,
+  ) async {
+    final targetSession = _unlockedSessions[targetAccountId];
+    if (targetSession == null || !targetSession.vaultManager.isUnlocked) {
+      return const MultiVaultSyncSummary(
+        copiedFiles: 0,
+        skippedFiles: 0,
+        targetVaultCount: 0,
+      );
+    }
+
+    var totalCopied = 0;
+    var totalSkipped = 0;
+    final errors = <String>[];
+
+    for (final srcSession in _unlockedSessions.values.toList()) {
+      if (srcSession.account.id == targetAccountId) continue;
+      final freshProfile = _accounts.cast<AccountProfile?>().firstWhere(
+            (a) => a?.id == srcSession.account.id,
+            orElse: () => srcSession.account,
+          );
+      if (freshProfile == null ||
+          !freshProfile.autoMirrorTargetIds.contains(targetAccountId)) {
+        continue;
+      }
+      if (!srcSession.vaultManager.isUnlocked) continue;
+
+      final srcIndex = srcSession.vaultManager.currentIndex;
+      for (final file in srcIndex.files) {
+        try {
+          final dstFolderId = await _ensureFolderPathInTarget(
+            srcIndex,
+            targetSession.vaultManager,
+            file.folderId,
+          );
+          final exists = targetSession.vaultManager.currentIndex.files.any(
+            (f) =>
+                f.folderId == dstFolderId &&
+                f.name == file.name &&
+                f.size == file.size,
+          );
+          if (exists) {
+            totalSkipped++;
+            continue;
+          }
+          final stream = srcSession.vaultManager.downloadFile(file.id);
+          await targetSession.vaultManager.uploadFile(
+            name: file.name,
+            plaintextStream: stream,
+            plaintextSize: file.size,
+            mimeType: file.mimeType,
+            folderId: dstFolderId,
+          );
+          totalCopied++;
+        } catch (e) {
+          errors.add(e.toString());
+        }
+      }
+      targetSession.lastSyncedAt = DateTime.now().toUtc();
+    }
+
+    if (totalCopied > 0) {
+      notifyListeners();
+    }
+    return MultiVaultSyncSummary(
+      copiedFiles: totalCopied,
+      skippedFiles: totalSkipped,
+      targetVaultCount: totalCopied > 0 || totalSkipped > 0 ? 1 : 0,
+      errors: errors,
+    );
+  }
+
   void _enterUnlockedStage() {
     _stage = AppStage.unlocked;
     _saveCurrentSessionIfUnlocked();
     _lastActivityAt = DateTime.now().toUtc();
     _resetInactivityTimer();
     notifyListeners();
+    final newlyUnlockedId = _activeAccount?.id;
+    if (newlyUnlockedId != null) {
+      catchUpAutoMirrorsFor(newlyUnlockedId);
+    }
   }
 
   void _resetInactivityTimer() {

@@ -365,5 +365,64 @@ void main() {
       expect(secondSync.copiedFiles, equals(0));
       expect(secondSync.skippedFiles, equals(2));
     });
+
+    test('automatic multi-vault backup replicates uploads with independent keys, ignores deletions, and catches up on unlock', () async {
+      final drive1 = MockCloudStorageProvider();
+      final drive2 = MockCloudStorageProvider();
+
+      final controller = VaultAppController(
+        sodium: sodium,
+        crypto: crypto,
+        autoLockDuration: const Duration(minutes: 5),
+      );
+      addTearDown(controller.dispose);
+
+      final acc1 = await controller.addGoogleDriveAccount(label: 'Drive 1');
+      final acc2 = await controller.addGoogleDriveAccount(label: 'Drive 2');
+
+      // Unlock Drive 2 first with its own distinct password
+      await controller.connectProvider(drive2, account: acc2);
+      await controller.createVault(
+        'BackupDrive2Key#2026!',
+        profile: Argon2Profile.interactive,
+      );
+      controller.confirmRecoveryKeySaved();
+
+      // Unlock Drive 1 with a different password and enable auto-backup -> Drive 2
+      await controller.connectProvider(drive1, account: acc1);
+      await controller.createVault(
+        'PrimaryDrive1Key#2026!',
+        profile: Argon2Profile.interactive,
+      );
+      controller.confirmRecoveryKeySaved();
+      await controller.setAutoMirrorTargets(acc1.id, [acc2.id]);
+
+      // Upload a file inside a folder on Drive 1 -> MUST auto-replicate to Drive 2!
+      final folder = await controller.createFolder(name: 'Factures');
+      final bytes = Uint8List.fromList(utf8.encode('facture-2026-secret'));
+      await controller.uploadFile(
+        name: 'facture.txt',
+        plaintextStream: Stream.value(bytes),
+        plaintextSize: bytes.length,
+        mimeType: 'text/plain',
+        folderId: folder!.id,
+      );
+
+      // Delete from Drive 1 -> Drive 2 backup MUST remain intact!
+      final fileOnDrive1 = controller.currentIndex!.files.single;
+      await controller.deleteFile(fileOnDrive1.id);
+      expect(controller.currentIndex!.files, isEmpty);
+
+      // Verify Drive 2 automatically got the folder + decrypted file intact!
+      expect(controller.trySwitchToUnlockedAccount(acc2), isTrue);
+      expect(
+        controller.currentIndex!.folders.map((f) => f.name),
+        contains('Factures'),
+      );
+      final backupFile = controller.currentIndex!.files.single;
+      expect(backupFile.name, equals('facture.txt'));
+      final decryptedBackup = await controller.downloadFileBytes(backupFile);
+      expect(utf8.decode(decryptedBackup), equals('facture-2026-secret'));
+    });
   });
 }

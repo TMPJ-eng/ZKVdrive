@@ -686,4 +686,20 @@ class AppLocalizationsEs extends AppLocalizations {
   String multiSyncDoneSnackbar(int copied, int vaults, int skipped) {
     return '$copied archivo(s) copiado(s) a $vaults bóveda(s) ($skipped ya actualizados).';
   }
+
+  @override
+  String get autoMirrorSectionTitle => 'Copia automática multi-bóveda';
+
+  @override
+  String get autoMirrorSectionSubtitle =>
+      'Cada nuevo archivo o carpeta añadido a esta bóveda se copia y vuelve a cifrar automáticamente en las bóvedas activadas con su propia clave maestra (las eliminaciones nunca se propagan).';
+
+  @override
+  String get autoMirrorToggleInDialog =>
+      'Sincronizar automáticamente todos los archivos futuros a estas bóvedas';
+
+  @override
+  String autoMirrorActiveBadge(int count) {
+    return 'Copia automática activa ($count)';
+  }
 }

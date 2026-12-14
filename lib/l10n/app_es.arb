@@ -195,5 +195,9 @@
   "multiSyncNoOtherVaults": "Añade primero otra cuenta de Google Drive o bóveda local para sincronizar entre varias unidades.",
   "multiSyncLockedHint": "Desbloquea esta bóveda una vez en esta sesión para seleccionarla",
   "multiSyncStartButton": "Sincronizar ({count})",
-  "multiSyncDoneSnackbar": "{copied} archivo(s) copiado(s) a {vaults} bóveda(s) ({skipped} ya actualizados)."
+  "multiSyncDoneSnackbar": "{copied} archivo(s) copiado(s) a {vaults} bóveda(s) ({skipped} ya actualizados).",
+  "autoMirrorSectionTitle": "Copia automática multi-bóveda",
+  "autoMirrorSectionSubtitle": "Cada nuevo archivo o carpeta añadido a esta bóveda se copia y vuelve a cifrar automáticamente en las bóvedas activadas con su propia clave maestra (las eliminaciones nunca se propagan).",
+  "autoMirrorToggleInDialog": "Sincronizar automáticamente todos los archivos futuros a estas bóvedas",
+  "autoMirrorActiveBadge": "Copia automática activa ({count})"
 }

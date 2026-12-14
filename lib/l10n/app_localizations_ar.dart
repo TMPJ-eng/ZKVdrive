@@ -676,4 +676,20 @@ class AppLocalizationsAr extends AppLocalizations {
   String multiSyncDoneSnackbar(int copied, int vaults, int skipped) {
     return 'تم نسخ $copied ملف(ات) إلى $vaults خزنة ($skipped محدثة بالفعل).';
   }
+
+  @override
+  String get autoMirrorSectionTitle => 'النسخ الاحتياطي التلقائي متعدد الخزائن';
+
+  @override
+  String get autoMirrorSectionSubtitle =>
+      'يتم نسخ كل ملف أو مجلد جديد يُضاف إلى هذه الخزنة تلقائيًا وإعادة تشفيره في الخزائن المفعّلة بمفتاحها الرئيسي الخاص (لا يتم حذف أي ملفات في النسخ الاحتياطية).';
+
+  @override
+  String get autoMirrorToggleInDialog =>
+      'مزامنة جميع الملفات المستقبلية تلقائيًا إلى هذه الخزائن أيضًا';
+
+  @override
+  String autoMirrorActiveBadge(int count) {
+    return 'النسخ التلقائي نشط ($count)';
+  }
 }

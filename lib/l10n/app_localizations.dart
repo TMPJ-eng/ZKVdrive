@@ -1286,6 +1286,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mirrored {copied} file(s) to {vaults} vault(s) ({skipped} already up to date).'**
   String multiSyncDoneSnackbar(int copied, int vaults, int skipped);
+
+  /// No description provided for @autoMirrorSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic multi-vault backup'**
+  String get autoMirrorSectionTitle;
+
+  /// No description provided for @autoMirrorSectionSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Every new file or folder added to this vault is automatically copied and re-encrypted into the enabled backup vaults with their own master keys (deletions are never propagated).'**
+  String get autoMirrorSectionSubtitle;
+
+  /// No description provided for @autoMirrorToggleInDialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Also mirror all future files automatically to these vaults'**
+  String get autoMirrorToggleInDialog;
+
+  /// No description provided for @autoMirrorActiveBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-backup active ({count})'**
+  String autoMirrorActiveBadge(int count);
 }
 
 class _AppLocalizationsDelegate

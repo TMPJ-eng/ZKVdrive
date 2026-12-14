@@ -657,4 +657,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String multiSyncDoneSnackbar(int copied, int vaults, int skipped) {
     return '已将 $copied 个文件同步到 $vaults 个保险库（$skipped 个已是最新）。';
   }
+
+  @override
+  String get autoMirrorSectionTitle => '多保险库自动备份';
+
+  @override
+  String get autoMirrorSectionSubtitle =>
+      '添加到此保险库的每个新文件或文件夹都会自动复制并用目标保险库的独立主密钥重新加密（删除操作不会同步到备份库）。';
+
+  @override
+  String get autoMirrorToggleInDialog => '同时将未来所有新文件自动同步到这些保险库';
+
+  @override
+  String autoMirrorActiveBadge(int count) {
+    return '自动备份已开启 ($count)';
+  }
 }

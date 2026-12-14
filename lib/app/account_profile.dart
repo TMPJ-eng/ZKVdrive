@@ -22,6 +22,7 @@ class AccountProfile {
     this.googleClientId,
     this.googleClientSecret,
     this.localFolderPath,
+    this.autoMirrorTargetIds = const [],
   });
 
   final String id;
@@ -39,11 +40,17 @@ class AccountProfile {
   /// Root directory path for [AccountProviderType.localFolder].
   final String? localFolderPath;
 
+  /// Account IDs of secondary vaults that automatically receive an additive
+  /// zero-knowledge backup copy (re-encrypted with each target's own master
+  /// key) whenever files or folders are added to this vault.
+  final List<String> autoMirrorTargetIds;
+
   AccountProfile copyWith({
     String? label,
     String? googleClientId,
     String? googleClientSecret,
     String? localFolderPath,
+    List<String>? autoMirrorTargetIds,
   }) =>
       AccountProfile(
         id: id,
@@ -53,6 +60,7 @@ class AccountProfile {
         googleClientId: googleClientId ?? this.googleClientId,
         googleClientSecret: googleClientSecret ?? this.googleClientSecret,
         localFolderPath: localFolderPath ?? this.localFolderPath,
+        autoMirrorTargetIds: autoMirrorTargetIds ?? this.autoMirrorTargetIds,
       );
 
   Map<String, dynamic> toJson() => {
@@ -63,6 +71,7 @@ class AccountProfile {
         'googleClientId': googleClientId,
         'googleClientSecret': googleClientSecret,
         'localFolderPath': localFolderPath,
+        'autoMirrorTargetIds': autoMirrorTargetIds,
       };
 
   factory AccountProfile.fromJson(Map<String, dynamic> json) {
@@ -71,6 +80,10 @@ class AccountProfile {
       (t) => t.name == typeName,
       orElse: () => AccountProviderType.googleDrive,
     );
+    final rawTargets = json['autoMirrorTargetIds'];
+    final targets = rawTargets is List
+        ? rawTargets.whereType<String>().toList()
+        : const <String>[];
     return AccountProfile(
       id: json['id'] as String,
       label: json['label'] as String,
@@ -79,6 +92,7 @@ class AccountProfile {
       googleClientId: json['googleClientId'] as String?,
       googleClientSecret: json['googleClientSecret'] as String?,
       localFolderPath: json['localFolderPath'] as String?,
+      autoMirrorTargetIds: targets,
     );
   }
 }

@@ -195,5 +195,9 @@
   "multiSyncNoOtherVaults": "أضف حساب Google Drive أو خزنة محلية أخرى أولاً للمزامنة عبر عدة خزائن.",
   "multiSyncLockedHint": "افتح هذه الخزنة مرة واحدة في هذه الجلسة لتحديدها",
   "multiSyncStartButton": "مزامنة الآن ({count})",
-  "multiSyncDoneSnackbar": "تم نسخ {copied} ملف(ات) إلى {vaults} خزنة ({skipped} محدثة بالفعل)."
+  "multiSyncDoneSnackbar": "تم نسخ {copied} ملف(ات) إلى {vaults} خزنة ({skipped} محدثة بالفعل).",
+  "autoMirrorSectionTitle": "النسخ الاحتياطي التلقائي متعدد الخزائن",
+  "autoMirrorSectionSubtitle": "يتم نسخ كل ملف أو مجلد جديد يُضاف إلى هذه الخزنة تلقائيًا وإعادة تشفيره في الخزائن المفعّلة بمفتاحها الرئيسي الخاص (لا يتم حذف أي ملفات في النسخ الاحتياطية).",
+  "autoMirrorToggleInDialog": "مزامنة جميع الملفات المستقبلية تلقائيًا إلى هذه الخزائن أيضًا",
+  "autoMirrorActiveBadge": "النسخ التلقائي نشط ({count})"
 }
