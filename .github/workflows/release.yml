@@ -68,7 +68,7 @@ jobs:
       - run: flutter pub get
 
       - name: Build Windows release
-        shell: pwsh
+        shell: powershell
         run: |
           $version = "${{ github.ref_name }}".TrimStart('v')
           flutter build windows --release `
