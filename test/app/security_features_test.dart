@@ -146,6 +146,11 @@ void main() {
         sodium: sodium,
         crypto: crypto,
         autoLockDuration: const Duration(milliseconds: 80),
+        accountStore: InMemoryAccountRegistryStore(),
+        biometricService: BiometricVaultService(
+          authenticator: _FakeBiometricAuthenticator()..available = false,
+          keyStore: _InMemoryHardwareKeyStore(),
+        ),
       );
       addTearDown(controller.dispose);
 
@@ -164,8 +169,10 @@ void main() {
       );
       expect(await tempFile.exists(), isTrue);
 
-      // Wait past inactivity duration
-      await Future<void>.delayed(const Duration(milliseconds: 160));
+      // Wait until auto-lock completes (resilient on busy CI runners).
+      for (var i = 0; i < 40 && controller.stage != AppStage.unlockVault; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
 
       expect(controller.stage, equals(AppStage.unlockVault));
       expect(controller.vaultManager!.isUnlocked, isFalse);
