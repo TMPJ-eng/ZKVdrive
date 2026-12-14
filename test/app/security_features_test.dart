@@ -215,4 +215,65 @@ void main() {
       );
     });
   });
+
+  group('Multi-vault instant switching (in-memory session cache)', () {
+    test('switches between two unlocked vaults without re-entering password and wipes all on lock', () async {
+      final cloudA = MockCloudStorageProvider();
+      final cloudB = MockCloudStorageProvider();
+
+      final controller = VaultAppController(
+        sodium: sodium,
+        crypto: crypto,
+        autoLockDuration: const Duration(minutes: 5),
+      );
+      addTearDown(controller.dispose);
+
+      final accA = await controller.addGoogleDriveAccount(label: 'Drive Perso');
+      final accB = await controller.addGoogleDriveAccount(label: 'Drive Pro');
+
+      // Unlock Vault A and create a folder
+      await controller.connectProvider(cloudA, account: accA);
+      await controller.createVault(
+        'PassVaultA#2026!',
+        profile: Argon2Profile.interactive,
+      );
+      controller.confirmRecoveryKeySaved();
+      await controller.createFolder(name: 'Perso Docs');
+      expect(controller.isAccountUnlockedInSession(accA.id), isTrue);
+
+      // Switch to Vault B and create a different folder
+      await controller.connectProvider(cloudB, account: accB);
+      await controller.createVault(
+        'PassVaultB#2026!',
+        profile: Argon2Profile.interactive,
+      );
+      controller.confirmRecoveryKeySaved();
+      await controller.createFolder(name: 'Pro Contracts');
+      expect(controller.unlockedSessionCount, equals(2));
+
+      // Instant switch back to Vault A (NO password re-entry!)
+      final switched = controller.trySwitchToUnlockedAccount(accA);
+      expect(switched, isTrue);
+      expect(controller.activeAccount?.id, equals(accA.id));
+      expect(controller.stage, equals(AppStage.unlocked));
+      expect(
+        controller.currentIndex!.folders.map((f) => f.name),
+        equals(['Perso Docs']),
+      );
+
+      // Instant switch back to Vault B
+      expect(controller.trySwitchToUnlockedAccount(accB), isTrue);
+      expect(
+        controller.currentIndex!.folders.map((f) => f.name),
+        equals(['Pro Contracts']),
+      );
+
+      // Locking the app MUST zero & clear ALL cached vault sessions in RAM
+      await controller.lockVault();
+      expect(controller.unlockedSessionCount, equals(0));
+      expect(controller.isAccountUnlockedInSession(accA.id), isFalse);
+      expect(controller.isAccountUnlockedInSession(accB.id), isFalse);
+      expect(controller.trySwitchToUnlockedAccount(accA), isFalse);
+    });
+  });
 }

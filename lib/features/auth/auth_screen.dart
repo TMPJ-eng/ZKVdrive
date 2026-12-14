@@ -182,11 +182,27 @@ class AuthScreen extends StatelessWidget {
                                     color: scheme.onPrimaryContainer,
                                   ),
                                 ),
-                                title: Text(
-                                  account.label,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                                title: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        account.label,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                    if (controller.isAccountUnlockedInSession(
+                                      account.id,
+                                    )) ...[
+                                      const SizedBox(width: 6),
+                                      const Icon(
+                                        Icons.lock_open_rounded,
+                                        size: 16,
+                                        color: Colors.green,
+                                      ),
+                                    ],
+                                  ],
                                 ),
                                 subtitle: Text(
                                   account.providerType ==

@@ -153,6 +153,12 @@ class _ZKVdriveAppState extends State<ZKVdriveApp> with WidgetsBindingObserver {
     VaultAppController ctrl,
     AccountProfile account,
   ) async {
+    // Instant 1-click switch if this vault is already unlocked in RAM for the
+    // current session (zero password re-entry, zero network wait).
+    if (ctrl.trySwitchToUnlockedAccount(account)) {
+      return;
+    }
+
     if (account.providerType == AccountProviderType.localFolder) {
       final path = account.localFolderPath;
       if (path == null || path.isEmpty) return;
@@ -238,6 +244,8 @@ class _ZKVdriveAppState extends State<ZKVdriveApp> with WidgetsBindingObserver {
               AppStage.unlocked => ExplorerScreen(
                   controller: widget.controller,
                   enableDesktopDrop: widget.enableDesktopDrop,
+                  onSwitchToAccount: (account) =>
+                      _openAccount(context, widget.controller, account),
                 ),
             },
           );

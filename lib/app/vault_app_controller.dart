@@ -93,6 +93,7 @@ class VaultAppController extends ChangeNotifier {
   AccountProfile? _activeAccount;
   String? _savedGoogleClientId;
   String? _savedGoogleClientSecret;
+  final Map<String, _UnlockedVaultSession> _unlockedSessions = {};
   VaultConflictStrategy _conflictStrategy = VaultConflictStrategy.pullAndMerge;
   Duration? _autoLockDuration;
   DateTime? _lastActivityAt;
@@ -115,6 +116,64 @@ class VaultAppController extends ChangeNotifier {
   AccountProfile? get activeAccount => _activeAccount;
   String? get savedGoogleClientId => _savedGoogleClientId;
   String? get savedGoogleClientSecret => _savedGoogleClientSecret;
+  int get unlockedSessionCount => _unlockedSessions.length;
+
+  /// Returns `true` when [accountId] is already unlocked in RAM for the current
+  /// session and can be switched to instantaneously without re-entering its
+  /// master password.
+  bool isAccountUnlockedInSession(String accountId) {
+    final session = _unlockedSessions[accountId];
+    return session != null && session.vaultManager.isUnlocked;
+  }
+
+  /// Instantly switches to [account] if it is already unlocked in RAM during
+  /// the current session (zero password re-entry, zero network wait).
+  ///
+  /// Returns `true` if the instant switch succeeded, or `false` if [account]
+  /// has not been unlocked yet in this session.
+  bool trySwitchToUnlockedAccount(AccountProfile account) {
+    final session = _unlockedSessions[account.id];
+    if (session == null || !session.vaultManager.isUnlocked) {
+      return false;
+    }
+
+    _saveCurrentSessionIfUnlocked();
+
+    _activeAccount = account;
+    _storage = session.storage;
+    _vaultManager = session.vaultManager;
+    _remoteVaultId = session.remoteVaultId;
+    _lastSyncedAt = session.lastSyncedAt;
+    _pendingRecoveryKey = null;
+    _activeTransfer = null;
+    _errorMessage = null;
+    _errorCode = null;
+    _enterUnlockedStage();
+    _refreshBiometricState(_remoteVaultId).then((_) => notifyListeners());
+    return true;
+  }
+
+  void _saveCurrentSessionIfUnlocked() {
+    final acc = _activeAccount;
+    final storage = _storage;
+    final manager = _vaultManager;
+    if (acc != null && storage != null && manager != null && manager.isUnlocked) {
+      _unlockedSessions[acc.id] = _UnlockedVaultSession(
+        account: acc,
+        storage: storage,
+        vaultManager: manager,
+        remoteVaultId: _remoteVaultId,
+        lastSyncedAt: _lastSyncedAt,
+      );
+    }
+  }
+
+  void _lockAllCachedSessions() {
+    for (final session in _unlockedSessions.values) {
+      session.vaultManager.lock();
+    }
+    _unlockedSessions.clear();
+  }
   VaultConflictStrategy get conflictStrategy => _conflictStrategy;
   Duration? get autoLockDuration => _autoLockDuration;
   DateTime? get lastSyncedAt => _lastSyncedAt;
@@ -135,6 +194,7 @@ class VaultAppController extends ChangeNotifier {
   @override
   void dispose() {
     _cancelInactivityTimer();
+    _lockAllCachedSessions();
     _vaultManager?.lock();
     super.dispose();
   }
@@ -224,6 +284,8 @@ class VaultAppController extends ChangeNotifier {
 
   /// Removes a saved account profile from the registry.
   Future<void> removeAccount(String accountId) async {
+    final cached = _unlockedSessions.remove(accountId);
+    cached?.vaultManager.lock();
     if (_activeAccount?.id == accountId) {
       await disconnectCloud();
     }
@@ -232,19 +294,20 @@ class VaultAppController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Locks the active vault and returns to the multi-account home screen
-  /// without deleting saved accounts or OAuth tokens.
+  /// Returns to the multi-account home screen so the user can pick or add
+  /// another vault, while keeping already-unlocked vaults cached in RAM until
+  /// the user explicitly locks the app or the inactivity timer fires.
   Future<void> switchAccount() async {
-    _cancelInactivityTimer();
-    _lastActivityAt = null;
-    _vaultManager?.lock();
-    _vaultManager = null;
-    _storage = null;
-    _activeAccount = null;
+    _saveCurrentSessionIfUnlocked();
     _pendingRecoveryKey = null;
     _activeTransfer = null;
-    await tempCache.wipeAll();
+    _errorMessage = null;
+    _errorCode = null;
     _stage = AppStage.auth;
+    if (_unlockedSessions.isNotEmpty) {
+      _lastActivityAt = DateTime.now().toUtc();
+      _resetInactivityTimer();
+    }
     notifyListeners();
   }
 
@@ -483,11 +546,12 @@ class VaultAppController extends ChangeNotifier {
     }
   }
 
-  /// Locks the vault, cancels the inactivity timer, zeros the master key in
-  /// memory, and wipes any temporary preview files.
+  /// Locks ALL unlocked vaults in memory, cancels the inactivity timer, zeros
+  /// every master key in RAM, and wipes any temporary preview files.
   Future<void> lockVault() async {
     _cancelInactivityTimer();
     _lastActivityAt = null;
+    _lockAllCachedSessions();
     _vaultManager?.lock();
     _pendingRecoveryKey = null;
     _activeTransfer = null;
@@ -497,11 +561,13 @@ class VaultAppController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Locks the vault, clears any stored biometric key for this vault, and
-  /// disconnects from the cloud storage provider.
+  /// Locks the active vault, clears any stored biometric key for this vault,
+  /// and disconnects from the cloud storage provider.
   Future<void> disconnectCloud() async {
-    _cancelInactivityTimer();
-    _lastActivityAt = null;
+    final activeId = _activeAccount?.id;
+    if (activeId != null) {
+      _unlockedSessions.remove(activeId)?.vaultManager.lock();
+    }
     final vaultId = _vaultManager?.config?.vaultId ?? _remoteVaultId;
     if (vaultId != null) {
       await biometricService.disableForVault(vaultId);
@@ -511,12 +577,17 @@ class VaultAppController extends ChangeNotifier {
     _activeTransfer = null;
     _biometricEnabled = false;
     _remoteVaultId = null;
-    await tempCache.wipeAll();
+    if (_unlockedSessions.isEmpty) {
+      _cancelInactivityTimer();
+      _lastActivityAt = null;
+      await tempCache.wipeAll();
+    }
     try {
       await _storage?.disconnect();
     } catch (_) {}
     _vaultManager = null;
     _storage = null;
+    _activeAccount = null;
     _stage = AppStage.auth;
     notifyListeners();
   }
@@ -690,6 +761,7 @@ class VaultAppController extends ChangeNotifier {
 
   void _enterUnlockedStage() {
     _stage = AppStage.unlocked;
+    _saveCurrentSessionIfUnlocked();
     _lastActivityAt = DateTime.now().toUtc();
     _resetInactivityTimer();
     notifyListeners();
@@ -698,7 +770,8 @@ class VaultAppController extends ChangeNotifier {
   void _resetInactivityTimer() {
     _cancelInactivityTimer();
     final duration = _autoLockDuration;
-    if (duration == null || _stage != AppStage.unlocked) return;
+    if (duration == null) return;
+    if (_stage != AppStage.unlocked && _unlockedSessions.isEmpty) return;
     _inactivityTimer = Timer(duration, () {
       lockVault();
     });
@@ -720,4 +793,20 @@ class VaultAppController extends ChangeNotifier {
     _isBusy = value;
     notifyListeners();
   }
+}
+
+class _UnlockedVaultSession {
+  _UnlockedVaultSession({
+    required this.account,
+    required this.storage,
+    required this.vaultManager,
+    this.remoteVaultId,
+    this.lastSyncedAt,
+  });
+
+  final AccountProfile account;
+  final CloudStorageProvider storage;
+  final VaultManager vaultManager;
+  String? remoteVaultId;
+  DateTime? lastSyncedAt;
 }

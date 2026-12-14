@@ -2,6 +2,7 @@ import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/account_profile.dart';
 import '../../app/vault_app_controller.dart';
 import '../../core/vault/vault.dart';
 import '../../l10n/app_localizations.dart';
@@ -14,10 +15,12 @@ class ExplorerScreen extends StatefulWidget {
     super.key,
     required this.controller,
     this.enableDesktopDrop = true,
+    this.onSwitchToAccount,
   });
 
   final VaultAppController controller;
   final bool enableDesktopDrop;
+  final Future<void> Function(AccountProfile account)? onSwitchToAccount;
 
   @override
   State<ExplorerScreen> createState() => _ExplorerScreenState();
@@ -26,9 +29,47 @@ class ExplorerScreen extends StatefulWidget {
 class _ExplorerScreenState extends State<ExplorerScreen> {
   int _selectedNavIndex = 0; // 0 = My Vault, 1 = Recents, 2 = Settings
   String? _currentFolderId;
+  String? _lastActiveAccountId;
   String _searchQuery = '';
   bool _isDragging = false;
   final _searchController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _lastActiveAccountId = widget.controller.activeAccount?.id;
+  }
+
+  Future<void> _handleVaultMenuSelected(String value) async {
+    if (value == '__manage__') {
+      await widget.controller.switchAccount();
+      return;
+    }
+    final target = widget.controller.accounts.cast<AccountProfile?>().firstWhere(
+          (a) => a?.id == value,
+          orElse: () => null,
+        );
+    if (target == null || target.id == widget.controller.activeAccount?.id) {
+      return;
+    }
+    if (widget.controller.trySwitchToUnlockedAccount(target)) {
+      if (mounted) {
+        setState(() {
+          _currentFolderId = null;
+          _searchQuery = '';
+          _searchController.clear();
+          _lastActiveAccountId = target.id;
+        });
+      }
+      return;
+    }
+    final handler = widget.onSwitchToAccount;
+    if (handler != null) {
+      await handler(target);
+    } else {
+      await widget.controller.switchAccount();
+    }
+  }
 
   @override
   void dispose() {
@@ -253,6 +294,14 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final activeId = widget.controller.activeAccount?.id;
+    if (activeId != _lastActiveAccountId) {
+      _lastActiveAccountId = activeId;
+      _currentFolderId = null;
+      _searchQuery = '';
+      _searchController.clear();
+    }
+
     final index = widget.controller.currentIndex;
     if (index == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
@@ -358,7 +407,11 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
+              if (widget.controller.accounts.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                _buildQuickVaultSwitcher(context),
+              ],
+              const SizedBox(height: 16),
 
               FilledButton.icon(
                 key: const Key('desktop_upload_button'),
@@ -418,10 +471,126 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     );
   }
 
+  Widget _buildQuickVaultSwitcher(
+    BuildContext context, {
+    bool compact = false,
+  }) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
+    final active = widget.controller.activeAccount;
+    final accounts = widget.controller.accounts;
+
+    return PopupMenuButton<String>(
+      key: const Key('quick_vault_switcher'),
+      tooltip: l10n.switchAccountAction,
+      onSelected: _handleVaultMenuSelected,
+      itemBuilder: (ctx) => [
+        for (final acc in accounts)
+          PopupMenuItem<String>(
+            key: Key('quick_switch_account_${acc.id}'),
+            value: acc.id,
+            child: Row(
+              children: [
+                Icon(
+                  widget.controller.isAccountUnlockedInSession(acc.id)
+                      ? Icons.lock_open_rounded
+                      : Icons.lock_outline_rounded,
+                  size: 18,
+                  color: widget.controller.isAccountUnlockedInSession(acc.id)
+                      ? Colors.green
+                      : scheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    acc.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: acc.id == active?.id
+                          ? FontWeight.w700
+                          : FontWeight.w400,
+                    ),
+                  ),
+                ),
+                if (acc.id == active?.id) ...[
+                  const SizedBox(width: 6),
+                  Icon(Icons.check_rounded, size: 18, color: scheme.primary),
+                ],
+              ],
+            ),
+          ),
+        const PopupMenuDivider(),
+        PopupMenuItem<String>(
+          value: '__manage__',
+          child: Row(
+            children: [
+              const Icon(Icons.add_circle_outline_rounded, size: 18),
+              const SizedBox(width: 10),
+              Text(l10n.switchAccountAction),
+            ],
+          ),
+        ),
+      ],
+      child: compact
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    active?.label ?? l10n.appTitle,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                const Icon(Icons.expand_more_rounded, size: 20),
+              ],
+            )
+          : Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: scheme.outlineVariant),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    active?.providerType == AccountProviderType.googleDrive
+                        ? Icons.add_to_drive_rounded
+                        : Icons.folder_special_rounded,
+                    size: 18,
+                    color: scheme.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      active?.label ?? l10n.appTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    Icons.unfold_more_rounded,
+                    size: 18,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
+
   PreferredSizeWidget _buildMobileAppBar(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return AppBar(
-      title: Text(l10n.appTitle),
+      title: widget.controller.accounts.isNotEmpty
+          ? _buildQuickVaultSwitcher(context, compact: true)
+          : Text(l10n.appTitle),
       actions: [
         IconButton(
           tooltip: l10n.syncAction,
