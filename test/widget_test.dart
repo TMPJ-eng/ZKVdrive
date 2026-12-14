@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sodium/sodium_sumo.dart' as sodium_vm;
 import 'package:sodium_libs/sodium_libs_sumo.dart';
+import 'package:zkvdrive/app/account_profile.dart';
 import 'package:zkvdrive/app/biometric_vault_service.dart';
 import 'package:zkvdrive/app/locale_preferences.dart';
 import 'package:zkvdrive/app/vault_app_controller.dart';
@@ -69,12 +70,14 @@ void main() {
 
   VaultAppController createTestController({
     InMemoryLocalePreferenceStore? localeStore,
+    InMemoryAccountRegistryStore? accountStore,
   }) =>
       VaultAppController(
         sodium: sodium,
         crypto: crypto,
         autoLockDuration: null,
         localeStore: localeStore ?? InMemoryLocalePreferenceStore(),
+        accountStore: accountStore ?? InMemoryAccountRegistryStore(),
         biometricService: BiometricVaultService(
           authenticator: _NoOpBiometricAuth(),
           keyStore: _InMemoryKeyStore(),
@@ -102,10 +105,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // 1. Auth screen shows ZKVdrive, Google Drive active, others Coming Soon
+    // 1. Auth screen shows ZKVdrive, Updates/Info chip, Google Drive + Local Folder active, others Coming Soon
     expect(find.text('ZKVdrive'), findsOneWidget);
+    expect(find.byKey(const Key('auth_updates_settings_button')), findsOneWidget);
     expect(find.text('Google Drive'), findsOneWidget);
-    expect(find.text('Active'), findsOneWidget);
+    expect(find.text('Local Encrypted Folder'), findsOneWidget);
+    expect(find.text('Active'), findsNWidgets(2));
     expect(find.text('Coming Soon'), findsNWidgets(3));
     expect(find.byKey(const Key('onboarding_language_picker')), findsOneWidget);
 
@@ -328,5 +333,48 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('GNU GPLv3 Free Software License'), findsOneWidget);
     expect(find.byKey(const Key('about_github_url_text')), findsOneWidget);
+  });
+
+  testWidgets('Supports multiple Google Drive accounts + pre-login Updates & Info access', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final accountStore = InMemoryAccountRegistryStore();
+    final controller = createTestController(accountStore: accountStore);
+    addTearDown(controller.dispose);
+
+    await controller.addGoogleDriveAccount(
+      label: 'Google Drive Perso',
+      clientId: 'client-1.apps.googleusercontent.com',
+    );
+    await controller.addGoogleDriveAccount(
+      label: 'Google Drive Pro',
+      clientId: 'client-1.apps.googleusercontent.com',
+    );
+    await controller.addLocalFolderAccount(
+      label: 'SSD Backup Vault',
+      folderPath: '/tmp/zkv_ssd',
+    );
+
+    await tester.pumpWidget(
+      ZKVdriveApp(controller: controller, enableDesktopDrop: false),
+    );
+    await tester.pumpAndSettle();
+
+    // All 3 accounts visible simultaneously on the home screen
+    expect(find.text('Your vaults & accounts'), findsOneWidget);
+    expect(find.text('Google Drive Perso'), findsOneWidget);
+    expect(find.text('Google Drive Pro'), findsOneWidget);
+    expect(find.text('SSD Backup Vault'), findsOneWidget);
+
+    // User can open Updates & Info right from the start screen before signing in
+    await tester.tap(find.byKey(const Key('auth_updates_settings_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('About & Security'), findsOneWidget);
+    expect(find.byKey(const Key('about_check_updates_button')), findsOneWidget);
   });
 }

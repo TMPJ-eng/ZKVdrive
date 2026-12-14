@@ -472,4 +472,35 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get updateCheckError => '暂时无法检查更新，请检查网络连接。';
+
+  @override
+  String get aboutAndUpdatesChip => '更新与信息';
+
+  @override
+  String get savedAccountsHeading => '您的保险库与账户';
+
+  @override
+  String get addAnotherAccountHeading => '添加另一个云盘或保险库';
+
+  @override
+  String get localVaultTitle => '本地加密文件夹';
+
+  @override
+  String get localVaultSubtitle => '零配置 • 本地磁盘、外接 SSD、U 盘或 iCloud 文件夹';
+
+  @override
+  String get addGoogleDriveTitle => '连接 Google Drive 账户';
+
+  @override
+  String get accountNameLabel => '账户名称';
+
+  @override
+  String get googleClientIdHelper =>
+      '只需粘贴一次公开的 Google Desktop OAuth Client ID（本地保存，可供所有 Google Drive 账户复用），无需 client secret。';
+
+  @override
+  String get connectGoogleButton => '使用 Google 登录';
+
+  @override
+  String get switchAccountAction => '切换账户 / 保险库';
 }

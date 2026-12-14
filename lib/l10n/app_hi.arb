@@ -141,5 +141,15 @@
   "updateAvailableMessage": "GitHub Releases पर एक नया संस्करण ({version}) उपलब्ध है।",
   "downloadUpdateButton": "अपडेट डाउनलोड करें",
   "appUpToDateMessage": "ZKVdrive अप-टू-डेट है (v{version})।",
-  "updateCheckError": "अभी अपडेट की जाँच नहीं हो सकी। कृपया अपना कनेक्शन जांचें।"
+  "updateCheckError": "अभी अपडेट की जाँच नहीं हो सकी। कृपया अपना कनेक्शन जांचें।",
+  "aboutAndUpdatesChip": "अपडेट और जानकारी",
+  "savedAccountsHeading": "आपके वॉल्ट और खाते",
+  "addAnotherAccountHeading": "एक और Drive या वॉल्ट जोड़ें",
+  "localVaultTitle": "स्थानीय एन्क्रिप्टेड फ़ोल्डर",
+  "localVaultSubtitle": "बिना किसी सेटअप के • लोकल डिस्क, SSD, USB या iCloud फ़ोल्डर",
+  "addGoogleDriveTitle": "Google Drive खाता कनेक्ट करें",
+  "accountNameLabel": "खाते का नाम",
+  "googleClientIdHelper": "एक बार सार्वजनिक Google Desktop OAuth Client ID पेस्ट करें (आपके सभी Google Drive खातों के लिए स्थानीय रूप से सहेजा जाएगा)। किसी सीक्रेट की आवश्यकता नहीं है।",
+  "connectGoogleButton": "Google से साइन इन करें",
+  "switchAccountAction": "खाता / वॉल्ट बदलें"
 }

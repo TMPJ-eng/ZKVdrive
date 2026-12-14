@@ -141,5 +141,15 @@
   "updateAvailableMessage": "يتوفر إصدار أحدث ({version}) على GitHub Releases.",
   "downloadUpdateButton": "تنزيل التحديث",
   "appUpToDateMessage": "تطبيق ZKVdrive محدّث (v{version}).",
-  "updateCheckError": "تعذّر التحقق من التحديثات حاليًا. يرجى التحقق من اتصالك."
+  "updateCheckError": "تعذّر التحقق من التحديثات حاليًا. يرجى التحقق من اتصالك.",
+  "aboutAndUpdatesChip": "التحديثات والمعلومات",
+  "savedAccountsHeading": "خزناتك وحساباتك",
+  "addAnotherAccountHeading": "إضافة Drive أو خزنة أخرى",
+  "localVaultTitle": "مجلد محلي مشفّر",
+  "localVaultSubtitle": "بدون إعداد • قرص محلي أو SSD خارجي أو USB أو مجلد iCloud",
+  "addGoogleDriveTitle": "ربط حساب Google Drive",
+  "accountNameLabel": "اسم الحساب",
+  "googleClientIdHelper": "ألصق معرّف عميل Google OAuth العام مرة واحدة (يُحفظ محليًا لجميع حسابات Google Drive لديك). لا حاجة لأي سر عميل.",
+  "connectGoogleButton": "تسجيل الدخول عبر Google",
+  "switchAccountAction": "تبديل الحساب / الخزنة"
 }

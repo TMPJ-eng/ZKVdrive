@@ -141,5 +141,15 @@
   "updateAvailableMessage": "GitHub Releases 上有新版本 ({version}) 可用。",
   "downloadUpdateButton": "下载更新",
   "appUpToDateMessage": "ZKVdrive 已是最新版本 (v{version})。",
-  "updateCheckError": "暂时无法检查更新，请检查网络连接。"
+  "updateCheckError": "暂时无法检查更新，请检查网络连接。",
+  "aboutAndUpdatesChip": "更新与信息",
+  "savedAccountsHeading": "您的保险库与账户",
+  "addAnotherAccountHeading": "添加另一个云盘或保险库",
+  "localVaultTitle": "本地加密文件夹",
+  "localVaultSubtitle": "零配置 • 本地磁盘、外接 SSD、U 盘或 iCloud 文件夹",
+  "addGoogleDriveTitle": "连接 Google Drive 账户",
+  "accountNameLabel": "账户名称",
+  "googleClientIdHelper": "只需粘贴一次公开的 Google Desktop OAuth Client ID（本地保存，可供所有 Google Drive 账户复用），无需 client secret。",
+  "connectGoogleButton": "使用 Google 登录",
+  "switchAccountAction": "切换账户 / 保险库"
 }

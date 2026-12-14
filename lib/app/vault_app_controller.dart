@@ -7,6 +7,7 @@ import 'package:sodium_libs/sodium_libs_sumo.dart';
 import '../core/crypto/crypto.dart';
 import '../core/storage/storage.dart';
 import '../core/vault/vault.dart';
+import 'account_profile.dart';
 import 'biometric_vault_service.dart';
 import 'locale_preferences.dart';
 import 'secure_temp_cache.dart';
@@ -65,11 +66,13 @@ class VaultAppController extends ChangeNotifier {
     SecureTempCache? tempCache,
     BiometricVaultService? biometricService,
     LocalePreferenceStore? localeStore,
+    AccountRegistryStore? accountStore,
     Duration? autoLockDuration = const Duration(minutes: 5),
   })  : _storage = initialStorage,
         tempCache = tempCache ?? SecureTempCache(),
         biometricService = biometricService ?? BiometricVaultService(),
         _localeStore = localeStore ?? SharedPreferencesLocaleStore(),
+        _accountStore = accountStore ?? SharedPreferencesAccountRegistryStore(),
         // ignore: prefer_initializing_formals
         _autoLockDuration = autoLockDuration;
 
@@ -78,6 +81,7 @@ class VaultAppController extends ChangeNotifier {
   final SecureTempCache tempCache;
   final BiometricVaultService biometricService;
   final LocalePreferenceStore _localeStore;
+  final AccountRegistryStore _accountStore;
 
   CloudStorageProvider? _storage;
   VaultManager? _vaultManager;
@@ -85,6 +89,9 @@ class VaultAppController extends ChangeNotifier {
   AppStage _stage = AppStage.auth;
   ThemeMode _themeMode = ThemeMode.system;
   Locale? _locale;
+  List<AccountProfile> _accounts = const [];
+  AccountProfile? _activeAccount;
+  String? _savedGoogleClientId;
   VaultConflictStrategy _conflictStrategy = VaultConflictStrategy.pullAndMerge;
   Duration? _autoLockDuration;
   DateTime? _lastActivityAt;
@@ -103,6 +110,9 @@ class VaultAppController extends ChangeNotifier {
   AppStage get stage => _stage;
   ThemeMode get themeMode => _themeMode;
   Locale? get locale => _locale;
+  List<AccountProfile> get accounts => List.unmodifiable(_accounts);
+  AccountProfile? get activeAccount => _activeAccount;
+  String? get savedGoogleClientId => _savedGoogleClientId;
   VaultConflictStrategy get conflictStrategy => _conflictStrategy;
   Duration? get autoLockDuration => _autoLockDuration;
   DateTime? get lastSyncedAt => _lastSyncedAt;
@@ -132,6 +142,14 @@ class VaultAppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Loads saved locale, multi-account list, and optional saved Google Client ID.
+  Future<void> loadSavedPreferences() async {
+    await loadSavedLocale();
+    _accounts = await _accountStore.readAccounts();
+    _savedGoogleClientId = await _accountStore.readSavedGoogleClientId();
+    notifyListeners();
+  }
+
   /// Loads any previously saved user locale from [LocalePreferenceStore].
   Future<void> loadSavedLocale() async {
     final code = await _localeStore.readLanguageCode();
@@ -139,6 +157,79 @@ class VaultAppController extends ChangeNotifier {
       _locale = Locale(code);
       notifyListeners();
     }
+  }
+
+  /// Saves a default public Google OAuth PKCE Client ID so users only enter it
+  /// once (even when connecting 2+ Google Drive accounts).
+  Future<void> saveDefaultGoogleClientId(String? clientId) async {
+    final trimmed = clientId?.trim();
+    _savedGoogleClientId = (trimmed == null || trimmed.isEmpty) ? null : trimmed;
+    await _accountStore.writeSavedGoogleClientId(_savedGoogleClientId);
+    notifyListeners();
+  }
+
+  /// Registers a new Google Drive account profile (supports unlimited accounts).
+  Future<AccountProfile> addGoogleDriveAccount({
+    required String label,
+    String? clientId,
+  }) async {
+    final profile = AccountProfile(
+      id: 'gd_${DateTime.now().microsecondsSinceEpoch}',
+      label: label.trim().isEmpty
+          ? 'Google Drive ${_accounts.where((a) => a.providerType == AccountProviderType.googleDrive).length + 1}'
+          : label.trim(),
+      providerType: AccountProviderType.googleDrive,
+      createdAt: DateTime.now().toUtc(),
+      googleClientId: clientId?.trim(),
+    );
+    _accounts = [..._accounts, profile];
+    await _accountStore.writeAccounts(_accounts);
+    notifyListeners();
+    return profile;
+  }
+
+  /// Registers a new local encrypted folder vault profile.
+  Future<AccountProfile> addLocalFolderAccount({
+    required String label,
+    required String folderPath,
+  }) async {
+    final profile = AccountProfile(
+      id: 'local_${DateTime.now().microsecondsSinceEpoch}',
+      label: label.trim().isEmpty ? 'Local Vault' : label.trim(),
+      providerType: AccountProviderType.localFolder,
+      createdAt: DateTime.now().toUtc(),
+      localFolderPath: folderPath,
+    );
+    _accounts = [..._accounts, profile];
+    await _accountStore.writeAccounts(_accounts);
+    notifyListeners();
+    return profile;
+  }
+
+  /// Removes a saved account profile from the registry.
+  Future<void> removeAccount(String accountId) async {
+    if (_activeAccount?.id == accountId) {
+      await disconnectCloud();
+    }
+    _accounts = _accounts.where((a) => a.id != accountId).toList();
+    await _accountStore.writeAccounts(_accounts);
+    notifyListeners();
+  }
+
+  /// Locks the active vault and returns to the multi-account home screen
+  /// without deleting saved accounts or OAuth tokens.
+  Future<void> switchAccount() async {
+    _cancelInactivityTimer();
+    _lastActivityAt = null;
+    _vaultManager?.lock();
+    _vaultManager = null;
+    _storage = null;
+    _activeAccount = null;
+    _pendingRecoveryKey = null;
+    _activeTransfer = null;
+    await tempCache.wipeAll();
+    _stage = AppStage.auth;
+    notifyListeners();
   }
 
   /// Sets and persists the application locale (`null` uses system language with
@@ -201,12 +292,16 @@ class VaultAppController extends ChangeNotifier {
   }
 
   /// Connects to [provider] and inspects whether a `vault.json` already exists.
-  Future<void> connectProvider(CloudStorageProvider provider) async {
+  Future<void> connectProvider(
+    CloudStorageProvider provider, {
+    AccountProfile? account,
+  }) async {
     _setBusy(true);
     _errorMessage = null;
     try {
       await provider.connect();
       _storage = provider;
+      _activeAccount = account;
       _vaultManager = VaultManager(
         storage: provider,
         crypto: _crypto,
@@ -222,6 +317,7 @@ class VaultAppController extends ChangeNotifier {
       _stage = vaultId != null ? AppStage.unlockVault : AppStage.createVault;
     } catch (e) {
       _errorMessage = e.toString();
+      _activeAccount = null;
       _stage = AppStage.auth;
     } finally {
       _setBusy(false);

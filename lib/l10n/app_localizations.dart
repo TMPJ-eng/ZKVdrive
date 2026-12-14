@@ -962,6 +962,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unable to check for updates right now. Please check your connection.'**
   String get updateCheckError;
+
+  /// No description provided for @aboutAndUpdatesChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates & Info'**
+  String get aboutAndUpdatesChip;
+
+  /// No description provided for @savedAccountsHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Your vaults & accounts'**
+  String get savedAccountsHeading;
+
+  /// No description provided for @addAnotherAccountHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another Drive or vault'**
+  String get addAnotherAccountHeading;
+
+  /// No description provided for @localVaultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Local Encrypted Folder'**
+  String get localVaultTitle;
+
+  /// No description provided for @localVaultSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Zero setup • Local disk, external SSD, USB, or iCloud folder'**
+  String get localVaultSubtitle;
+
+  /// No description provided for @addGoogleDriveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a Google Drive account'**
+  String get addGoogleDriveTitle;
+
+  /// No description provided for @accountNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Account name'**
+  String get accountNameLabel;
+
+  /// No description provided for @googleClientIdHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a public Google Desktop OAuth Client ID once (saved locally for all your Google Drive accounts). No client secret is ever needed.'**
+  String get googleClientIdHelper;
+
+  /// No description provided for @connectGoogleButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Google'**
+  String get connectGoogleButton;
+
+  /// No description provided for @switchAccountAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch account / vault'**
+  String get switchAccountAction;
 }
 
 class _AppLocalizationsDelegate

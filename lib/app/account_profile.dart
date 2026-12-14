@@ -1,0 +1,159 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Supported storage provider types for saved vault accounts.
+enum AccountProviderType {
+  googleDrive,
+  localFolder,
+}
+
+/// Metadata for a saved cloud or local vault account.
+///
+/// Users can configure multiple accounts simultaneously (e.g., two separate
+/// Google Drive accounts + a local encrypted SSD vault). No passwords, master
+/// keys, or OAuth tokens are ever stored here.
+class AccountProfile {
+  const AccountProfile({
+    required this.id,
+    required this.label,
+    required this.providerType,
+    required this.createdAt,
+    this.googleClientId,
+    this.localFolderPath,
+  });
+
+  final String id;
+  final String label;
+  final AccountProviderType providerType;
+  final DateTime createdAt;
+
+  /// Optional custom public OAuth Client ID for Google Drive PKCE.
+  final String? googleClientId;
+
+  /// Root directory path for [AccountProviderType.localFolder].
+  final String? localFolderPath;
+
+  AccountProfile copyWith({
+    String? label,
+    String? googleClientId,
+    String? localFolderPath,
+  }) =>
+      AccountProfile(
+        id: id,
+        label: label ?? this.label,
+        providerType: providerType,
+        createdAt: createdAt,
+        googleClientId: googleClientId ?? this.googleClientId,
+        localFolderPath: localFolderPath ?? this.localFolderPath,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'label': label,
+        'providerType': providerType.name,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+        'googleClientId': googleClientId,
+        'localFolderPath': localFolderPath,
+      };
+
+  factory AccountProfile.fromJson(Map<String, dynamic> json) {
+    final typeName = json['providerType'] as String? ?? 'googleDrive';
+    final providerType = AccountProviderType.values.firstWhere(
+      (t) => t.name == typeName,
+      orElse: () => AccountProviderType.googleDrive,
+    );
+    return AccountProfile(
+      id: json['id'] as String,
+      label: json['label'] as String,
+      providerType: providerType,
+      createdAt: DateTime.parse(json['createdAt'] as String).toUtc(),
+      googleClientId: json['googleClientId'] as String?,
+      localFolderPath: json['localFolderPath'] as String?,
+    );
+  }
+}
+
+/// Persistence contract for saved [AccountProfile] entries and optional global
+/// Google OAuth Client ID.
+abstract interface class AccountRegistryStore {
+  Future<List<AccountProfile>> readAccounts();
+  Future<void> writeAccounts(List<AccountProfile> accounts);
+  Future<String?> readSavedGoogleClientId();
+  Future<void> writeSavedGoogleClientId(String? clientId);
+}
+
+/// Default [AccountRegistryStore] backed by `shared_preferences`.
+class SharedPreferencesAccountRegistryStore implements AccountRegistryStore {
+  static const String _accountsKey = 'zkvdrive_accounts_v1';
+  static const String _googleClientIdKey = 'zkvdrive_google_client_id';
+
+  @override
+  Future<List<AccountProfile>> readAccounts() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_accountsKey);
+      if (raw == null || raw.isEmpty) return const [];
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      return decoded
+          .cast<Map<String, dynamic>>()
+          .map(AccountProfile.fromJson)
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  @override
+  Future<void> writeAccounts(List<AccountProfile> accounts) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final encoded = jsonEncode(accounts.map((a) => a.toJson()).toList());
+      await prefs.setString(_accountsKey, encoded);
+    } catch (_) {}
+  }
+
+  @override
+  Future<String?> readSavedGoogleClientId() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(_googleClientIdKey);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> writeSavedGoogleClientId(String? clientId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (clientId == null || clientId.trim().isEmpty) {
+        await prefs.remove(_googleClientIdKey);
+      } else {
+        await prefs.setString(_googleClientIdKey, clientId.trim());
+      }
+    } catch (_) {}
+  }
+}
+
+/// In-memory [AccountRegistryStore] for unit & widget tests.
+class InMemoryAccountRegistryStore implements AccountRegistryStore {
+  List<AccountProfile> _accounts = const [];
+  String? _googleClientId;
+
+  @override
+  Future<List<AccountProfile>> readAccounts() async => List.of(_accounts);
+
+  @override
+  Future<void> writeAccounts(List<AccountProfile> accounts) async {
+    _accounts = List.of(accounts);
+  }
+
+  @override
+  Future<String?> readSavedGoogleClientId() async => _googleClientId;
+
+  @override
+  Future<void> writeSavedGoogleClientId(String? clientId) async {
+    _googleClientId = clientId;
+  }
+}

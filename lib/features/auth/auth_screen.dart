@@ -1,45 +1,83 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/account_profile.dart';
 import '../../app/locale_preferences.dart';
 import '../../app/vault_app_controller.dart';
 import '../../l10n/app_localizations.dart';
+import '../settings/about_security_screen.dart';
 
-/// Callback triggered when the user chooses Google Drive OAuth connection.
+/// Callback triggered when the user adds a new Google Drive account.
 typedef GoogleDriveConnectHandler = Future<void> Function(
   BuildContext context,
   VaultAppController controller,
 );
 
-/// Home / Cloud Provider Connection screen.
+/// Callback triggered when the user opens an already-saved [AccountProfile].
+typedef OpenAccountHandler = Future<void> Function(
+  BuildContext context,
+  VaultAppController controller,
+  AccountProfile account,
+);
+
+/// Callback triggered when the user adds a new local encrypted folder vault.
+typedef LocalFolderConnectHandler = Future<void> Function(
+  BuildContext context,
+  VaultAppController controller,
+);
+
+/// Home / Multi-Account Vault Switcher screen.
 ///
-/// Displays ZKVdrive's zero-knowledge positioning, a clean language selector
-/// for initial onboarding, and lets the user pick a cloud storage provider.
+/// Features:
+/// - Top bar right from startup with **Settings / Updates** (check latest release,
+///   theme, security info) and **Language** switcher.
+/// - Saved accounts list supporting multiple Google Drive accounts and local
+///   encrypted folder vaults simultaneously.
 class AuthScreen extends StatelessWidget {
   const AuthScreen({
     super.key,
     required this.controller,
     required this.onConnectGoogleDrive,
+    this.onOpenAccount,
+    this.onConnectLocalFolder,
   });
 
   final VaultAppController controller;
   final GoogleDriveConnectHandler onConnectGoogleDrive;
+  final OpenAccountHandler? onOpenAccount;
+  final LocalFolderConnectHandler? onConnectLocalFolder;
+
+  void _openPreLoginSettings(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AboutSecurityScreen(),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final l10n = AppLocalizations.of(context);
+    final savedAccounts = controller.accounts;
 
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
-            // Discreet onboarding language picker at the top-end
+            // Top bar available right from startup: Updates/About + Theme + Language
             Padding(
               padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 0),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
+                  ActionChip(
+                    key: const Key('auth_updates_settings_button'),
+                    avatar: const Icon(Icons.system_update_alt_rounded, size: 18),
+                    label: Text(l10n.aboutAndUpdatesChip),
+                    onPressed: () => _openPreLoginSettings(context),
+                  ),
+                  const SizedBox(width: 8),
                   _OnboardingLanguagePicker(controller: controller),
                 ],
               ),
@@ -49,7 +87,7 @@ class AuthScreen extends StatelessWidget {
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(24),
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 460),
+                    constraints: const BoxConstraints(maxWidth: 480),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -68,7 +106,7 @@ class AuthScreen extends StatelessWidget {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 18),
                         Text(
                           l10n.appTitle,
                           textAlign: TextAlign.center,
@@ -85,7 +123,7 @@ class AuthScreen extends StatelessWidget {
                             color: scheme.onSurfaceVariant,
                           ),
                         ),
-                        const SizedBox(height: 28),
+                        const SizedBox(height: 24),
 
                         if (controller.errorMessage != null) ...[
                           Container(
@@ -115,8 +153,76 @@ class AuthScreen extends StatelessWidget {
                           const SizedBox(height: 16),
                         ],
 
+                        // Saved accounts (multi-account support: 2+ Google Drives, Local Vaults, etc.)
+                        if (savedAccounts.isNotEmpty) ...[
+                          Text(
+                            l10n.savedAccountsHeading,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          for (final account in savedAccounts) ...[
+                            Card(
+                              clipBehavior: Clip.antiAlias,
+                              child: ListTile(
+                                leading: Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    color: scheme.primaryContainer,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Icon(
+                                    account.providerType ==
+                                            AccountProviderType.googleDrive
+                                        ? Icons.add_to_drive_rounded
+                                        : Icons.folder_special_rounded,
+                                    color: scheme.onPrimaryContainer,
+                                  ),
+                                ),
+                                title: Text(
+                                  account.label,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  account.providerType ==
+                                          AccountProviderType.googleDrive
+                                      ? 'Google Drive'
+                                      : (account.localFolderPath ??
+                                          l10n.localVaultTitle),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                trailing: IconButton(
+                                  tooltip: l10n.actionDelete,
+                                  icon: const Icon(Icons.delete_outline_rounded),
+                                  onPressed: controller.isBusy
+                                      ? null
+                                      : () =>
+                                          controller.removeAccount(account.id),
+                                ),
+                                onTap: controller.isBusy || onOpenAccount == null
+                                    ? null
+                                    : () => onOpenAccount!(
+                                          context,
+                                          controller,
+                                          account,
+                                        ),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                          ],
+                          const SizedBox(height: 14),
+                        ],
+
                         Text(
-                          l10n.chooseCloudStorage,
+                          savedAccounts.isEmpty
+                              ? l10n.chooseCloudStorage
+                              : l10n.addAnotherAccountHeading,
                           style: theme.textTheme.titleSmall?.copyWith(
                             color: scheme.onSurfaceVariant,
                             fontWeight: FontWeight.w600,
@@ -124,6 +230,7 @@ class AuthScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 12),
 
+                        // Active: Google Drive (can add multiple accounts!)
                         _ProviderCard(
                           title: 'Google Drive',
                           subtitle: l10n.googleDriveSubtitle,
@@ -134,6 +241,21 @@ class AuthScreen extends StatelessWidget {
                           onTap: () => onConnectGoogleDrive(context, controller),
                         ),
                         const SizedBox(height: 10),
+
+                        // Active: Local encrypted folder vault (zero setup!)
+                        if (onConnectLocalFolder != null) ...[
+                          _ProviderCard(
+                            key: const Key('local_vault_provider_card'),
+                            title: l10n.localVaultTitle,
+                            subtitle: l10n.localVaultSubtitle,
+                            icon: Icons.folder_special_rounded,
+                            enabled: !controller.isBusy,
+                            badge: l10n.activeBadge,
+                            onTap: () =>
+                                onConnectLocalFolder!(context, controller),
+                          ),
+                          const SizedBox(height: 10),
+                        ],
 
                         _ProviderCard(
                           title: 'Microsoft OneDrive',
@@ -243,6 +365,7 @@ class _OnboardingLanguagePicker extends StatelessWidget {
 
 class _ProviderCard extends StatelessWidget {
   const _ProviderCard({
+    super.key,
     required this.title,
     required this.subtitle,
     required this.icon,

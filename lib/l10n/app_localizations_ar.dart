@@ -489,4 +489,36 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get updateCheckError =>
       'تعذّر التحقق من التحديثات حاليًا. يرجى التحقق من اتصالك.';
+
+  @override
+  String get aboutAndUpdatesChip => 'التحديثات والمعلومات';
+
+  @override
+  String get savedAccountsHeading => 'خزناتك وحساباتك';
+
+  @override
+  String get addAnotherAccountHeading => 'إضافة Drive أو خزنة أخرى';
+
+  @override
+  String get localVaultTitle => 'مجلد محلي مشفّر';
+
+  @override
+  String get localVaultSubtitle =>
+      'بدون إعداد • قرص محلي أو SSD خارجي أو USB أو مجلد iCloud';
+
+  @override
+  String get addGoogleDriveTitle => 'ربط حساب Google Drive';
+
+  @override
+  String get accountNameLabel => 'اسم الحساب';
+
+  @override
+  String get googleClientIdHelper =>
+      'ألصق معرّف عميل Google OAuth العام مرة واحدة (يُحفظ محليًا لجميع حسابات Google Drive لديك). لا حاجة لأي سر عميل.';
+
+  @override
+  String get connectGoogleButton => 'تسجيل الدخول عبر Google';
+
+  @override
+  String get switchAccountAction => 'تبديل الحساب / الخزنة';
 }

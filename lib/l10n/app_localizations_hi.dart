@@ -492,4 +492,36 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get updateCheckError =>
       'अभी अपडेट की जाँच नहीं हो सकी। कृपया अपना कनेक्शन जांचें।';
+
+  @override
+  String get aboutAndUpdatesChip => 'अपडेट और जानकारी';
+
+  @override
+  String get savedAccountsHeading => 'आपके वॉल्ट और खाते';
+
+  @override
+  String get addAnotherAccountHeading => 'एक और Drive या वॉल्ट जोड़ें';
+
+  @override
+  String get localVaultTitle => 'स्थानीय एन्क्रिप्टेड फ़ोल्डर';
+
+  @override
+  String get localVaultSubtitle =>
+      'बिना किसी सेटअप के • लोकल डिस्क, SSD, USB या iCloud फ़ोल्डर';
+
+  @override
+  String get addGoogleDriveTitle => 'Google Drive खाता कनेक्ट करें';
+
+  @override
+  String get accountNameLabel => 'खाते का नाम';
+
+  @override
+  String get googleClientIdHelper =>
+      'एक बार सार्वजनिक Google Desktop OAuth Client ID पेस्ट करें (आपके सभी Google Drive खातों के लिए स्थानीय रूप से सहेजा जाएगा)। किसी सीक्रेट की आवश्यकता नहीं है।';
+
+  @override
+  String get connectGoogleButton => 'Google से साइन इन करें';
+
+  @override
+  String get switchAccountAction => 'खाता / वॉल्ट बदलें';
 }

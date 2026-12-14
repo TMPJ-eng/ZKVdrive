@@ -488,4 +488,36 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get updateCheckError =>
       'Unable to check for updates right now. Please check your connection.';
+
+  @override
+  String get aboutAndUpdatesChip => 'Updates & Info';
+
+  @override
+  String get savedAccountsHeading => 'Your vaults & accounts';
+
+  @override
+  String get addAnotherAccountHeading => 'Add another Drive or vault';
+
+  @override
+  String get localVaultTitle => 'Local Encrypted Folder';
+
+  @override
+  String get localVaultSubtitle =>
+      'Zero setup • Local disk, external SSD, USB, or iCloud folder';
+
+  @override
+  String get addGoogleDriveTitle => 'Connect a Google Drive account';
+
+  @override
+  String get accountNameLabel => 'Account name';
+
+  @override
+  String get googleClientIdHelper =>
+      'Paste a public Google Desktop OAuth Client ID once (saved locally for all your Google Drive accounts). No client secret is ever needed.';
+
+  @override
+  String get connectGoogleButton => 'Sign in with Google';
+
+  @override
+  String get switchAccountAction => 'Switch account / vault';
 }

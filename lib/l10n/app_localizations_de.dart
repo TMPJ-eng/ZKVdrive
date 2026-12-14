@@ -495,4 +495,37 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get updateCheckError =>
       'Updates konnten derzeit nicht geprüft werden. Bitte überprüfe deine Verbindung.';
+
+  @override
+  String get aboutAndUpdatesChip => 'Updates & Info';
+
+  @override
+  String get savedAccountsHeading => 'Deine Tresore & Konten';
+
+  @override
+  String get addAnotherAccountHeading =>
+      'Weiteres Drive oder Tresor hinzufügen';
+
+  @override
+  String get localVaultTitle => 'Lokaler verschlüsselter Ordner';
+
+  @override
+  String get localVaultSubtitle =>
+      'Ohne Einrichtung • Lokale Festplatte, externe SSD, USB oder iCloud-Ordner';
+
+  @override
+  String get addGoogleDriveTitle => 'Google-Drive-Konto verbinden';
+
+  @override
+  String get accountNameLabel => 'Kontoname';
+
+  @override
+  String get googleClientIdHelper =>
+      'Füge einmalig eine öffentliche Google OAuth Client-ID ein (lokal für alle deine Google-Drive-Konten gespeichert). Kein Client-Secret erforderlich.';
+
+  @override
+  String get connectGoogleButton => 'Mit Google anmelden';
+
+  @override
+  String get switchAccountAction => 'Konto / Tresor wechseln';
 }

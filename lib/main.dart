@@ -1,7 +1,11 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sodium_libs/sodium_libs_sumo.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import 'app/account_profile.dart';
 import 'app/app_theme.dart';
+import 'app/desktop_oauth_loopback.dart';
 import 'app/vault_app_controller.dart';
 import 'core/crypto/crypto.dart';
 import 'core/storage/storage.dart';
@@ -13,22 +17,22 @@ import 'l10n/app_localizations.dart';
 
 /// Optional Google OAuth Client ID injected at build time via:
 /// `--dart-define=GOOGLE_CLIENT_ID=<your-public-pkce-client-id>`
-const String _googleClientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
+const String _bundledGoogleClientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final sodium = await SodiumSumoInit.init();
   final crypto = VaultCryptoEngine(sodium);
   final controller = VaultAppController(sodium: sodium, crypto: crypto);
-  await controller.loadSavedLocale();
+  await controller.loadSavedPreferences();
   runApp(ZKVdriveApp(controller: controller));
 }
 
 /// Root widget of ZKVdrive supporting:
+/// - Multi-account vaults (multiple Google Drive accounts + local encrypted folders)
 /// - 8 languages (en, fr, ar with RTL, es, zh, pt, de, hi) with system auto-detection
 /// - Automatic light/dark theming
-/// - Inactivity auto-lock via root pointer/interaction listener
-/// - Automatic foreground refresh (`AppLifecycleState.resumed`)
+/// - Inactivity auto-lock & automatic foreground refresh
 class ZKVdriveApp extends StatefulWidget {
   const ZKVdriveApp({
     super.key,
@@ -65,28 +69,90 @@ class _ZKVdriveAppState extends State<ZKVdriveApp> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _defaultGoogleDriveConnect(
+  String _effectiveGoogleClientId(VaultAppController ctrl, [AccountProfile? acc]) {
+    if (acc?.googleClientId != null && acc!.googleClientId!.isNotEmpty) {
+      return acc.googleClientId!;
+    }
+    if (ctrl.savedGoogleClientId != null && ctrl.savedGoogleClientId!.isNotEmpty) {
+      return ctrl.savedGoogleClientId!;
+    }
+    return _bundledGoogleClientId;
+  }
+
+  Future<void> _defaultAddGoogleDriveAccount(
     BuildContext context,
     VaultAppController ctrl,
   ) async {
-    if (_googleClientId.isEmpty) {
-      final l10n = AppLocalizations.of(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.googleClientIdMissing)),
+    final existingClientId = _effectiveGoogleClientId(ctrl);
+    final nextIndex = ctrl.accounts
+            .where((a) => a.providerType == AccountProviderType.googleDrive)
+            .length +
+        1;
+
+    final result = await showDialog<({String label, String clientId})>(
+      context: context,
+      builder: (_) => _GoogleDriveSetupDialog(
+        defaultLabel: 'Google Drive $nextIndex',
+        initialClientId: existingClientId,
+        needsClientId: existingClientId.isEmpty,
+      ),
+    );
+    if (result == null || result.clientId.trim().isEmpty) return;
+
+    await ctrl.saveDefaultGoogleClientId(result.clientId.trim());
+    final profile = await ctrl.addGoogleDriveAccount(
+      label: result.label,
+      clientId: result.clientId.trim(),
+    );
+
+    if (!context.mounted) return;
+    await _openAccount(context, ctrl, profile);
+  }
+
+  Future<void> _defaultAddLocalFolderVault(
+    BuildContext context,
+    VaultAppController ctrl,
+  ) async {
+    final dirUri = await FilePicker.pickDirectory();
+    if (dirUri == null || dirUri.scheme != 'file') return;
+    final dirPath = dirUri.toFilePath();
+    if (dirPath.isEmpty) return;
+
+    final folderName = dirPath.split(RegExp(r'[/\\]')).where((s) => s.isNotEmpty).last;
+    final profile = await ctrl.addLocalFolderAccount(
+      label: folderName,
+      folderPath: dirPath,
+    );
+    if (!context.mounted) return;
+    await _openAccount(context, ctrl, profile);
+  }
+
+  Future<void> _openAccount(
+    BuildContext context,
+    VaultAppController ctrl,
+    AccountProfile account,
+  ) async {
+    if (account.providerType == AccountProviderType.localFolder) {
+      final path = account.localFolderPath;
+      if (path == null || path.isEmpty) return;
+      await ctrl.connectProvider(
+        LocalFolderStorageProvider(rootDirectoryPath: path),
+        account: account,
       );
       return;
     }
 
-    final oauth = GoogleOAuthPkceClient(
-      clientId: _googleClientId,
-      redirectUri: Uri.parse('http://127.0.0.1:8765/oauth2redirect'),
-      authorizer: (authUrl, redirectUri) async {
-        throw const StorageAuthException(
-          'OAuth browser callback not wired for this platform target yet.',
-        );
-      },
+    final clientId = _effectiveGoogleClientId(ctrl, account);
+    if (clientId.isEmpty) {
+      await _defaultAddGoogleDriveAccount(context, ctrl);
+      return;
+    }
+
+    final provider = await DesktopOAuthLoopback.createGoogleDriveProvider(
+      accountId: account.id,
+      clientId: clientId,
     );
-    await ctrl.connectProvider(GoogleDriveProvider(oauthClient: oauth));
+    await ctrl.connectProvider(provider, account: account);
   }
 
   @override
@@ -124,7 +190,9 @@ class _ZKVdriveAppState extends State<ZKVdriveApp> with WidgetsBindingObserver {
               AppStage.auth => AuthScreen(
                   controller: widget.controller,
                   onConnectGoogleDrive:
-                      widget.onConnectGoogleDrive ?? _defaultGoogleDriveConnect,
+                      widget.onConnectGoogleDrive ?? _defaultAddGoogleDriveAccount,
+                  onOpenAccount: _openAccount,
+                  onConnectLocalFolder: _defaultAddLocalFolderVault,
                 ),
               AppStage.checkingVault => Builder(
                   builder: (ctx) => Scaffold(
@@ -152,6 +220,112 @@ class _ZKVdriveAppState extends State<ZKVdriveApp> with WidgetsBindingObserver {
           );
         },
       ),
+    );
+  }
+}
+
+class _GoogleDriveSetupDialog extends StatefulWidget {
+  const _GoogleDriveSetupDialog({
+    required this.defaultLabel,
+    required this.initialClientId,
+    required this.needsClientId,
+  });
+
+  final String defaultLabel;
+  final String initialClientId;
+  final bool needsClientId;
+
+  @override
+  State<_GoogleDriveSetupDialog> createState() =>
+      _GoogleDriveSetupDialogState();
+}
+
+class _GoogleDriveSetupDialogState extends State<_GoogleDriveSetupDialog> {
+  late final TextEditingController _labelCtrl;
+  late final TextEditingController _clientIdCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _labelCtrl = TextEditingController(text: widget.defaultLabel);
+    _clientIdCtrl = TextEditingController(text: widget.initialClientId);
+  }
+
+  @override
+  void dispose() {
+    _labelCtrl.dispose();
+    _clientIdCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final canConnect = _clientIdCtrl.text.trim().isNotEmpty;
+
+    return AlertDialog(
+      title: Text(l10n.addGoogleDriveTitle),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: _labelCtrl,
+              decoration: InputDecoration(
+                labelText: l10n.accountNameLabel,
+                hintText: 'Google Drive Perso',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _clientIdCtrl,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                labelText: 'Google OAuth Client ID (PKCE)',
+                hintText: 'xxxx.apps.googleusercontent.com',
+              ),
+            ),
+            if (widget.needsClientId) ...[
+              const SizedBox(height: 10),
+              Text(
+                l10n.googleClientIdHelper,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+              ),
+              const SizedBox(height: 6),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: () => launchUrl(
+                    Uri.parse('https://console.cloud.google.com/apis/credentials'),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                  label: const Text('Google Cloud Console'),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancelAction),
+        ),
+        FilledButton.icon(
+          onPressed: canConnect
+              ? () => Navigator.of(context).pop((
+                    label: _labelCtrl.text.trim(),
+                    clientId: _clientIdCtrl.text.trim(),
+                  ))
+              : null,
+          icon: const Icon(Icons.login_rounded),
+          label: Text(l10n.connectGoogleButton),
+        ),
+      ],
     );
   }
 }

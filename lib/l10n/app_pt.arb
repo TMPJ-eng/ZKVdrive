@@ -141,5 +141,15 @@
   "updateAvailableMessage": "Uma nova versão ({version}) está disponível no GitHub Releases.",
   "downloadUpdateButton": "Baixar atualização",
   "appUpToDateMessage": "O ZKVdrive está atualizado (v{version}).",
-  "updateCheckError": "Não foi possível verificar atualizações agora. Verifique sua conexão."
+  "updateCheckError": "Não foi possível verificar atualizações agora. Verifique sua conexão.",
+  "aboutAndUpdatesChip": "Atualizações e info",
+  "savedAccountsHeading": "Seus cofres e contas",
+  "addAnotherAccountHeading": "Adicionar outro Drive ou cofre",
+  "localVaultTitle": "Pasta local criptografada",
+  "localVaultSubtitle": "Zero configuração • Disco local, SSD externo, USB ou pasta iCloud",
+  "addGoogleDriveTitle": "Conectar conta Google Drive",
+  "accountNameLabel": "Nome da conta",
+  "googleClientIdHelper": "Cole uma única vez um Client ID público do Google OAuth (salvo localmente para todas as suas contas Google Drive). Nenhum segredo é necessário.",
+  "connectGoogleButton": "Entrar com Google",
+  "switchAccountAction": "Trocar conta / cofre"
 }

@@ -1,0 +1,207 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../core/storage/storage.dart';
+
+/// Per-account OAuth token store backed by OS hardware secure storage
+/// (`flutter_secure_storage`), allowing multiple Google Drive accounts to stay
+/// connected independently without overwriting each other's tokens.
+class SecureOAuthTokenStore implements OAuthTokenStore {
+  SecureOAuthTokenStore({
+    required this.accountId,
+    FlutterSecureStorage? storage,
+  }) : _storage = storage ??
+            const FlutterSecureStorage(
+              iOptions: IOSOptions(
+                accessibility: KeychainAccessibility.unlocked_this_device,
+              ),
+              mOptions: MacOsOptions(
+                accessibility: KeychainAccessibility.unlocked_this_device,
+              ),
+            );
+
+  final String accountId;
+  final FlutterSecureStorage _storage;
+
+  String get _key => 'zkvdrive_oauth_tokens_$accountId';
+
+  @override
+  Future<OAuthTokens?> read() async {
+    try {
+      final raw = await _storage.read(key: _key);
+      if (raw == null || raw.isEmpty) return null;
+      final map = jsonDecode(raw) as Map<String, dynamic>;
+      return OAuthTokens(
+        accessToken: map['accessToken'] as String,
+        refreshToken: map['refreshToken'] as String?,
+        expiresAt: DateTime.parse(map['expiresAt'] as String).toUtc(),
+        scope: map['scope'] as String?,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> write(OAuthTokens tokens) async {
+    final payload = jsonEncode({
+      'accessToken': tokens.accessToken,
+      'refreshToken': tokens.refreshToken,
+      'expiresAt': tokens.expiresAt.toUtc().toIso8601String(),
+      'scope': tokens.scope,
+    });
+    await _storage.write(key: _key, value: payload);
+  }
+
+  @override
+  Future<void> clear() async {
+    await _storage.delete(key: _key);
+  }
+}
+
+/// Client-side Desktop OAuth 2.0 PKCE loopback server (`127.0.0.1:<ephemeral>`).
+///
+/// Opens the user's default system browser on Google's consent page, waits for
+/// the local redirect carrying `?code=...&state=...`, verifies `state`, returns
+/// the authorization code, and shuts down immediately.
+class DesktopOAuthLoopback {
+  /// Starts an ephemeral loopback HTTP server and returns a ready-to-use
+  /// [GoogleDriveProvider] wired to that loopback callback.
+  static Future<GoogleDriveProvider> createGoogleDriveProvider({
+    required String accountId,
+    required String clientId,
+    OAuthTokenStore? tokenStore,
+  }) async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final redirectUri =
+        Uri.parse('http://127.0.0.1:${server.port}/oauth2redirect');
+
+    final oauthClient = GoogleOAuthPkceClient(
+      clientId: clientId,
+      redirectUri: redirectUri,
+      tokenStore: tokenStore ?? SecureOAuthTokenStore(accountId: accountId),
+      authorizer: (authUrl, expectedRedirectUri) async {
+        try {
+          final expectedState = authUrl.queryParameters['state'];
+          final launched = await launchUrl(
+            authUrl,
+            mode: LaunchMode.externalApplication,
+          );
+          if (!launched) {
+            throw const StorageAuthException(
+              'Could not open the system browser for Google sign-in.',
+            );
+          }
+
+          final codeCompleter = Completer<String>();
+          final subscription = server.listen((request) async {
+            if (request.uri.path != expectedRedirectUri.path) {
+              request.response
+                ..statusCode = HttpStatus.notFound
+                ..write('Not found');
+              await request.response.close();
+              return;
+            }
+
+            final error = request.uri.queryParameters['error'];
+            final returnedState = request.uri.queryParameters['state'];
+            final code = request.uri.queryParameters['code'];
+
+            if (error != null) {
+              _writeHtmlResponse(
+                request.response,
+                title: 'ZKVdrive — Authorization Cancelled',
+                body:
+                    'Google sign-in was cancelled ($error). You can close this tab.',
+              );
+              if (!codeCompleter.isCompleted) {
+                codeCompleter.completeError(
+                  StorageAuthException('Google OAuth error: $error'),
+                );
+              }
+              return;
+            }
+
+            if (expectedState != null && returnedState != expectedState) {
+              _writeHtmlResponse(
+                request.response,
+                title: 'ZKVdrive — Security Check Failed',
+                body: 'Invalid OAuth state parameter. Please try again.',
+              );
+              if (!codeCompleter.isCompleted) {
+                codeCompleter.completeError(
+                  const StorageAuthException('OAuth state mismatch.'),
+                );
+              }
+              return;
+            }
+
+            if (code == null || code.isEmpty) {
+              _writeHtmlResponse(
+                request.response,
+                title: 'ZKVdrive — Missing Code',
+                body: 'No authorization code received. Please try again.',
+              );
+              if (!codeCompleter.isCompleted) {
+                codeCompleter.completeError(
+                  const StorageAuthException('Missing OAuth authorization code.'),
+                );
+              }
+              return;
+            }
+
+            _writeHtmlResponse(
+              request.response,
+              title: 'ZKVdrive — Connected',
+              body:
+                  'Google Drive connected! You can close this tab and return to ZKVdrive.',
+            );
+            if (!codeCompleter.isCompleted) {
+              codeCompleter.complete(code);
+            }
+          });
+
+          try {
+            return await codeCompleter.future.timeout(
+              const Duration(minutes: 3),
+              onTimeout: () => throw const StorageAuthException(
+                'Google sign-in timed out after 3 minutes.',
+              ),
+            );
+          } finally {
+            await subscription.cancel();
+          }
+        } finally {
+          await server.close(force: true);
+        }
+      },
+    );
+
+    return GoogleDriveProvider(oauthClient: oauthClient);
+  }
+
+  static Future<void> _writeHtmlResponse(
+    HttpResponse response, {
+    required String title,
+    required String body,
+  }) async {
+    response
+      ..statusCode = HttpStatus.ok
+      ..headers.contentType = ContentType.html
+      ..write('''
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>$title</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#0b1120;color:#f1f5f9;}
+.card{max-width:420px;padding:32px;border-radius:16px;background:#111c33;border:1px solid #1e293b;text-align:center;}
+h1{font-size:1.25rem;margin:0 0 12px;}p{color:#94a3b8;margin:0;line-height:1.5;}</style>
+</head>
+<body><div class="card"><h1>$title</h1><p>$body</p></div></body>
+</html>''');
+    await response.close();
+  }
+}

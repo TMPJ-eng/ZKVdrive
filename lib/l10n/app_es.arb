@@ -141,5 +141,15 @@
   "updateAvailableMessage": "Hay una nueva versión ({version}) disponible en GitHub Releases.",
   "downloadUpdateButton": "Descargar actualización",
   "appUpToDateMessage": "ZKVdrive está actualizado (v{version}).",
-  "updateCheckError": "No se pudieron comprobar las actualizaciones ahora. Revisa tu conexión."
+  "updateCheckError": "No se pudieron comprobar las actualizaciones ahora. Revisa tu conexión.",
+  "aboutAndUpdatesChip": "Actualizaciones e info",
+  "savedAccountsHeading": "Tus bóvedas y cuentas",
+  "addAnotherAccountHeading": "Añadir otro Drive o bóveda",
+  "localVaultTitle": "Carpeta local cifrada",
+  "localVaultSubtitle": "Sin configuración • Disco local, SSD externo, USB o carpeta iCloud",
+  "addGoogleDriveTitle": "Conectar una cuenta de Google Drive",
+  "accountNameLabel": "Nombre de la cuenta",
+  "googleClientIdHelper": "Pega una sola vez un Client ID público de Google OAuth (guardado localmente para todas tus cuentas de Google Drive). No se necesita ningún secreto.",
+  "connectGoogleButton": "Iniciar sesión con Google",
+  "switchAccountAction": "Cambiar de cuenta / bóveda"
 }

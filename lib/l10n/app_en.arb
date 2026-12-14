@@ -209,5 +209,15 @@
       "version": {"type": "String"}
     }
   },
-  "updateCheckError": "Unable to check for updates right now. Please check your connection."
+  "updateCheckError": "Unable to check for updates right now. Please check your connection.",
+  "aboutAndUpdatesChip": "Updates & Info",
+  "savedAccountsHeading": "Your vaults & accounts",
+  "addAnotherAccountHeading": "Add another Drive or vault",
+  "localVaultTitle": "Local Encrypted Folder",
+  "localVaultSubtitle": "Zero setup • Local disk, external SSD, USB, or iCloud folder",
+  "addGoogleDriveTitle": "Connect a Google Drive account",
+  "accountNameLabel": "Account name",
+  "googleClientIdHelper": "Paste a public Google Desktop OAuth Client ID once (saved locally for all your Google Drive accounts). No client secret is ever needed.",
+  "connectGoogleButton": "Sign in with Google",
+  "switchAccountAction": "Switch account / vault"
 }

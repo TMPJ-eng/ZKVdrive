@@ -300,6 +300,15 @@ class SettingsScreen extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         OutlinedButton.icon(
+          onPressed: () => controller.switchAccount(),
+          icon: const Icon(Icons.swap_horiz_rounded),
+          label: Text(l10n.switchAccountAction),
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+          ),
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
           onPressed: () => controller.disconnectCloud(),
           icon: Icon(Icons.logout_rounded, color: scheme.error),
           label: Text(

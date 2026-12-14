@@ -494,4 +494,36 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get updateCheckError =>
       'Não foi possível verificar atualizações agora. Verifique sua conexão.';
+
+  @override
+  String get aboutAndUpdatesChip => 'Atualizações e info';
+
+  @override
+  String get savedAccountsHeading => 'Seus cofres e contas';
+
+  @override
+  String get addAnotherAccountHeading => 'Adicionar outro Drive ou cofre';
+
+  @override
+  String get localVaultTitle => 'Pasta local criptografada';
+
+  @override
+  String get localVaultSubtitle =>
+      'Zero configuração • Disco local, SSD externo, USB ou pasta iCloud';
+
+  @override
+  String get addGoogleDriveTitle => 'Conectar conta Google Drive';
+
+  @override
+  String get accountNameLabel => 'Nome da conta';
+
+  @override
+  String get googleClientIdHelper =>
+      'Cole uma única vez um Client ID público do Google OAuth (salvo localmente para todas as suas contas Google Drive). Nenhum segredo é necessário.';
+
+  @override
+  String get connectGoogleButton => 'Entrar com Google';
+
+  @override
+  String get switchAccountAction => 'Trocar conta / cofre';
 }
