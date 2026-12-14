@@ -7,6 +7,23 @@ import 'dart:typed_data';
 class SecureTempCache {
   final Set<String> _trackedPaths = {};
 
+  /// Deletes any orphaned `zkvdrive_preview_*` temp directories left behind by
+  /// a previous crash or unexpected termination.
+  static Future<void> purgeOrphanedCaches([Directory? baseDir]) async {
+    final root = baseDir ?? Directory.systemTemp;
+    try {
+      if (!await root.exists()) return;
+      await for (final entity in root.list(followLinks: false)) {
+        final name = entity.path.split(Platform.pathSeparator).last;
+        if (entity is Directory && name.startsWith('zkvdrive_preview_')) {
+          try {
+            await entity.delete(recursive: true);
+          } catch (_) {}
+        }
+      }
+    } catch (_) {}
+  }
+
   /// Writes [bytes] into an isolated temporary file and tracks it for automatic
   /// wiping when [wipeFile] or [wipeAll] is called.
   Future<File> writeEphemeral(String filename, Uint8List bytes) async {

@@ -437,7 +437,7 @@ void main() {
         keyStore: deviceKeyStore,
       );
 
-      // Session 1: Create vault in Chill mode
+      // Session 1: New accounts default to Ultra-Secure, user opts into Chill mode
       final ctrl1 = VaultAppController(
         sodium: sodium,
         crypto: crypto,
@@ -446,7 +446,9 @@ void main() {
       addTearDown(ctrl1.dispose);
 
       final acc = await ctrl1.addGoogleDriveAccount(label: 'Mon Drive Chill');
+      expect(acc.securityMode, equals(VaultSecurityMode.ultraSecure));
       await ctrl1.connectProvider(sharedCloud, account: acc);
+      await ctrl1.setSecurityMode(VaultSecurityMode.chill);
       expect(ctrl1.securityMode, equals(VaultSecurityMode.chill));
       expect(ctrl1.autoLockDuration, isNull);
 
@@ -457,6 +459,8 @@ void main() {
       ctrl1.confirmRecoveryKeySaved();
       await ctrl1.createFolder(name: 'Perso');
 
+      final chillAcc = acc.copyWith(securityMode: VaultSecurityMode.chill);
+
       // Session 2 (simulated app restart): connects in Chill mode -> opens straight to unlocked!
       final ctrl2 = VaultAppController(
         sodium: sodium,
@@ -465,7 +469,7 @@ void main() {
       );
       addTearDown(ctrl2.dispose);
 
-      await ctrl2.connectProvider(sharedCloud, account: acc);
+      await ctrl2.connectProvider(sharedCloud, account: chillAcc);
       expect(ctrl2.stage, equals(AppStage.unlocked));
       expect(
         ctrl2.currentIndex!.folders.map((f) => f.name),
@@ -490,6 +494,46 @@ void main() {
         account: acc.copyWith(securityMode: VaultSecurityMode.ultraSecure),
       );
       expect(ctrl3.stage, equals(AppStage.unlockVault));
+    });
+
+    test('detects blob-swapping attack via authenticated ciphertextSha256 in index.enc', () async {
+      final cloud = MockCloudStorageProvider();
+      await cloud.connect();
+      final vault = VaultManager(storage: cloud, crypto: crypto);
+      addTearDown(vault.lock);
+
+      await vault.createVault('SwapTest#2026!', profile: Argon2Profile.interactive);
+      final bytesA = Uint8List.fromList(utf8.encode('document A'));
+      final bytesB = Uint8List.fromList(utf8.encode('document B'));
+
+      final fileA = await vault.uploadFile(
+        name: 'a.txt',
+        plaintextStream: Stream.value(bytesA),
+        plaintextSize: bytesA.length,
+      );
+      final fileB = await vault.uploadFile(
+        name: 'b.txt',
+        plaintextStream: Stream.value(bytesB),
+        plaintextSize: bytesB.length,
+      );
+      expect(fileA.ciphertextSha256, isNotNull);
+      expect(fileB.ciphertextSha256, isNotNull);
+
+      // Attacker with write access to cloud swaps blobs/<fileA.id>.enc with blobs/<fileB.id>.enc
+      final blobBBytes = await cloud.downloadStream(fileB.blobPath).fold<List<int>>(
+            <int>[],
+            (acc, chunk) => acc..addAll(chunk),
+          );
+      await cloud.uploadStream(
+        remotePath: fileA.blobPath,
+        dataStream: Stream.value(Uint8List.fromList(blobBBytes)),
+      );
+
+      // Downloading fileA MUST fail with CorruptedDataException!
+      await expectLater(
+        vault.downloadFile(fileA.id).toList(),
+        throwsA(isA<CorruptedDataException>()),
+      );
     });
   });
 }

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:sodium_libs/sodium_libs_sumo.dart';
 
 import '../crypto/crypto.dart';
@@ -43,6 +44,7 @@ class VaultManager {
   SecureKey? _masterKey;
   VaultIndex? _index;
   RemoteFileMetadata? _lastSyncedIndexMeta;
+  int _highestSeenRevision = 0;
 
   bool get isUnlocked => _masterKey != null && _config != null && _index != null;
   VaultConfig? get config => _config;
@@ -213,6 +215,13 @@ class VaultManager {
     );
 
     final index = VaultIndex.fromJson(decodedMap);
+    if (index.revision < _highestSeenRevision) {
+      throw VaultSyncConflictException(
+        'Remote index.enc rollback detected '
+        '(remote revision ${index.revision} < local watermark $_highestSeenRevision).',
+      );
+    }
+    _highestSeenRevision = index.revision;
     _index = index;
     _lastSyncedIndexMeta = remoteMeta;
     return index;
@@ -268,7 +277,9 @@ class VaultManager {
       modifiedAt: now,
     );
 
-    // 1. Stream-encrypt and upload the blob under its opaque UUID path first.
+    // 1. Stream-encrypt and upload the blob under its opaque UUID path first,
+    //    computing the ciphertext SHA-256 on the fly so index.enc binds this
+    //    fileId to its exact encrypted blob (prevents blob-swapping attacks).
     final trackedPlaintext = onProgress == null
         ? plaintextStream
         : _trackStreamProgress(plaintextStream, plaintextSize, onProgress);
@@ -277,9 +288,20 @@ class VaultManager {
       trackedPlaintext,
       masterKey: masterKey,
     );
+    final digestSink = _SingleDigestSink();
+    final hashInput = sha256.startChunkedConversion(digestSink);
+    final hashedEncryptedStream = _tapStream(
+      encryptedStream,
+      onData: hashInput.add,
+      onDone: hashInput.close,
+    );
+
     await _storage.uploadStream(
       remotePath: entry.blobPath,
-      dataStream: encryptedStream,
+      dataStream: hashedEncryptedStream,
+    );
+    final committedEntry = entry.copyWith(
+      ciphertextSha256: digestSink.digest.toString().toLowerCase(),
     );
 
     // 2. Atomically update index.enc with remote ETag/modifiedAt verification.
@@ -288,7 +310,7 @@ class VaultManager {
         return current.copyWith(
           revision: current.revision + 1,
           updatedAt: DateTime.now().toUtc(),
-          files: [...current.files, entry],
+          files: [...current.files, committedEntry],
         );
       });
     } catch (_) {
@@ -299,10 +321,12 @@ class VaultManager {
       rethrow;
     }
 
-    return entry;
+    return committedEntry;
   }
 
-  /// Streams and decrypts the file identified by [fileId] on the fly.
+  /// Streams and decrypts the file identified by [fileId] on the fly,
+  /// verifying the encrypted blob's SHA-256 against the authenticated hash
+  /// stored in `index.enc` when present (detects blob-swapping attacks).
   Stream<Uint8List> downloadFile(
     String fileId, {
     void Function(int bytesProcessed, int totalBytes)? onProgress,
@@ -316,11 +340,19 @@ class VaultManager {
     }
     final entry = index.files[idx];
 
-    final encryptedStream = _storage.downloadStream(
+    final rawEncrypted = _storage.downloadStream(
       VaultRemotePaths.blobPath(fileId),
     );
+    final expectedSha256 = entry.ciphertextSha256;
+    final verifiedEncrypted = expectedSha256 == null
+        ? rawEncrypted
+        : _verifyCiphertextSha256Stream(
+            rawEncrypted,
+            expectedSha256: expectedSha256,
+            fileId: fileId,
+          );
     final decrypted = _crypto.decryptStream(
-      encryptedStream,
+      verifiedEncrypted,
       masterKey: masterKey,
     );
     if (onProgress == null) {
@@ -547,6 +579,9 @@ class VaultManager {
           expectedEtag: _lastSyncedIndexMeta?.etag,
         );
         _index = nextIndex;
+        if (nextIndex.revision > _highestSeenRevision) {
+          _highestSeenRevision = nextIndex.revision;
+        }
         _lastSyncedIndexMeta = uploadedMeta;
         return nextIndex;
       } on StorageConflictException catch (e) {
@@ -659,4 +694,56 @@ class VaultManager {
 
     return '${hex(0, 4)}-${hex(4, 6)}-${hex(6, 8)}-${hex(8, 10)}-${hex(10, 16)}';
   }
+
+  Stream<Uint8List> _tapStream(
+    Stream<Uint8List> source, {
+    required void Function(List<int> chunk) onData,
+    required void Function() onDone,
+  }) async* {
+    await for (final chunk in source) {
+      onData(chunk);
+      yield chunk;
+    }
+    onDone();
+  }
+
+  Stream<List<int>> _verifyCiphertextSha256Stream(
+    Stream<List<int>> source, {
+    required String expectedSha256,
+    required String fileId,
+  }) async* {
+    final sink = _SingleDigestSink();
+    final hashInput = sha256.startChunkedConversion(sink);
+    await for (final chunk in source) {
+      hashInput.add(chunk);
+      yield chunk;
+    }
+    hashInput.close();
+    final actual = sink.digest.toString().toLowerCase();
+    if (actual != expectedSha256.toLowerCase()) {
+      throw CorruptedDataException(
+        'Encrypted blob integrity mismatch for $fileId (possible blob swap).',
+      );
+    }
+  }
+}
+
+class _SingleDigestSink implements Sink<Digest> {
+  Digest? _digest;
+
+  Digest get digest {
+    final d = _digest;
+    if (d == null) {
+      throw StateError('Digest has not been finalized yet.');
+    }
+    return d;
+  }
+
+  @override
+  void add(Digest data) {
+    _digest = data;
+  }
+
+  @override
+  void close() {}
 }

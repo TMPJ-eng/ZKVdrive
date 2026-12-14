@@ -157,6 +157,13 @@ class VaultAppController extends ChangeNotifier {
     _saveCurrentSessionIfUnlocked();
 
     _activeAccount = account;
+    _securityMode = account.securityMode;
+    if (_securityMode == VaultSecurityMode.chill) {
+      _autoLockDuration = null;
+      _cancelInactivityTimer();
+    } else {
+      _autoLockDuration ??= const Duration(minutes: 5);
+    }
     _storage = session.storage;
     _vaultManager = session.vaultManager;
     _remoteVaultId = session.remoteVaultId;

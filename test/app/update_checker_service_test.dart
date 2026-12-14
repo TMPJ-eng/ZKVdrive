@@ -373,6 +373,45 @@ $hashB *ZKVdrive-v0.1.7-linux-x64.tar.gz
       final remaining = await tempDir.list().toList();
       expect(remaining, isEmpty);
     });
+
+    test('downloadAndVerifyUpdate fails closed when SHA256SUMS.txt is missing', () async {
+      final tempDir = await Directory.systemTemp.createTemp('zkv_upd_nosum_');
+      addTearDown(() async {
+        if (await tempDir.exists()) await tempDir.delete(recursive: true);
+      });
+
+      final mockHttp = MockClient.streaming((request, bodyStream) async {
+        return http.StreamedResponse(
+          Stream.value(utf8.encode('unverified-binary')),
+          200,
+        );
+      });
+
+      final service = UpdateCheckerService(
+        httpClient: mockHttp,
+        platformOverride: 'macos',
+      );
+      final update = UpdateCheckResult(
+        currentVersion: '0.1.15',
+        latestVersion: 'v0.2.0',
+        hasUpdate: true,
+        releaseUrl: Uri.parse('https://example.com/release'),
+        downloadUrl: Uri.parse('https://example.com/ZKVdrive-v0.2.0-macos.dmg'),
+        assetName: 'ZKVdrive-v0.2.0-macos.dmg',
+        checksumsUrl: null,
+      );
+
+      await expectLater(
+        service.downloadAndVerifyUpdate(
+          update: update,
+          destinationDir: tempDir,
+        ),
+        throwsA(isA<UpdateCheckException>()),
+      );
+
+      final remaining = await tempDir.list().toList();
+      expect(remaining, isEmpty);
+    });
   });
 }
 

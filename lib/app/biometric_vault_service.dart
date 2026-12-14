@@ -181,19 +181,19 @@ class BiometricVaultService {
     await _keyStore.delete(_storageKey(vaultId));
   }
 
-  /// Prompts biometric authentication and, if approved, loads the 32-byte
-  /// master key from hardware secure storage into a native [SecureKey].
+  /// Prompts biometric authentication FIRST and, ONLY if approved, loads the
+  /// 32-byte master key from hardware secure storage into a native [SecureKey].
   Future<SecureKey?> unlockMasterKey({
     required SodiumSumo sodium,
     required String vaultId,
   }) async {
-    final stored = await _keyStore.read(_storageKey(vaultId));
-    if (stored == null || stored.isEmpty) return null;
-
     final authenticated = await _authenticator.authenticate(
       'Déverrouillez votre coffre chiffré ZKVdrive.',
     );
     if (!authenticated) return null;
+
+    final stored = await _keyStore.read(_storageKey(vaultId));
+    if (stored == null || stored.isEmpty) return null;
 
     final rawBytes = Uint8List.fromList(base64Decode(stored));
     try {

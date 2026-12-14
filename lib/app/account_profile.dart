@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Supported storage provider types for saved vault accounts.
@@ -38,7 +39,7 @@ class AccountProfile {
     this.googleClientSecret,
     this.localFolderPath,
     this.autoMirrorTargetIds = const [],
-    this.securityMode = VaultSecurityMode.chill,
+    this.securityMode = VaultSecurityMode.ultraSecure,
   });
 
   final String id;
@@ -90,7 +91,8 @@ class AccountProfile {
         'providerType': providerType.name,
         'createdAt': createdAt.toUtc().toIso8601String(),
         'googleClientId': googleClientId,
-        'googleClientSecret': googleClientSecret,
+        // Never serialize googleClientSecret into plaintext SharedPreferences;
+        // it is persisted separately in OS secure storage.
         'localFolderPath': localFolderPath,
         'autoMirrorTargetIds': autoMirrorTargetIds,
         'securityMode': securityMode.name,
@@ -109,7 +111,7 @@ class AccountProfile {
     final modeName = json['securityMode'] as String?;
     final securityMode = VaultSecurityMode.values.firstWhere(
       (m) => m.name == modeName,
-      orElse: () => VaultSecurityMode.chill,
+      orElse: () => VaultSecurityMode.ultraSecure,
     );
     return AccountProfile(
       id: json['id'] as String,
@@ -136,11 +138,26 @@ abstract interface class AccountRegistryStore {
   Future<void> writeSavedGoogleClientSecret(String? clientSecret);
 }
 
-/// Default [AccountRegistryStore] backed by `shared_preferences`.
+/// Default [AccountRegistryStore] backed by `shared_preferences` for
+/// non-sensitive metadata and `flutter_secure_storage` for OAuth secrets.
 class SharedPreferencesAccountRegistryStore implements AccountRegistryStore {
+  SharedPreferencesAccountRegistryStore({FlutterSecureStorage? secureStorage})
+      : _secureStorage = secureStorage ??
+            const FlutterSecureStorage(
+              iOptions: IOSOptions(
+                accessibility: KeychainAccessibility.unlocked_this_device,
+              ),
+              mOptions: MacOsOptions(
+                accessibility: KeychainAccessibility.unlocked_this_device,
+                usesDataProtectionKeychain: false,
+              ),
+            );
+
   static const String _accountsKey = 'zkvdrive_accounts_v1';
   static const String _googleClientIdKey = 'zkvdrive_google_client_id';
   static const String _googleClientSecretKey = 'zkvdrive_google_client_secret';
+
+  final FlutterSecureStorage _secureStorage;
 
   @override
   Future<List<AccountProfile>> readAccounts() async {
@@ -192,8 +209,18 @@ class SharedPreferencesAccountRegistryStore implements AccountRegistryStore {
   @override
   Future<String?> readSavedGoogleClientSecret() async {
     try {
+      final secure = await _secureStorage.read(key: _googleClientSecretKey);
+      if (secure != null && secure.isNotEmpty) return secure;
+
+      // One-time migration from legacy plaintext SharedPreferences if present.
       final prefs = await SharedPreferences.getInstance();
-      return prefs.getString(_googleClientSecretKey);
+      final legacy = prefs.getString(_googleClientSecretKey);
+      if (legacy != null && legacy.isNotEmpty) {
+        await _secureStorage.write(key: _googleClientSecretKey, value: legacy);
+        await prefs.remove(_googleClientSecretKey);
+        return legacy;
+      }
+      return null;
     } catch (_) {
       return null;
     }
@@ -202,11 +229,17 @@ class SharedPreferencesAccountRegistryStore implements AccountRegistryStore {
   @override
   Future<void> writeSavedGoogleClientSecret(String? clientSecret) async {
     try {
+      // Ensure no legacy plaintext copy remains in SharedPreferences.
       final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_googleClientSecretKey);
+
       if (clientSecret == null || clientSecret.trim().isEmpty) {
-        await prefs.remove(_googleClientSecretKey);
+        await _secureStorage.delete(key: _googleClientSecretKey);
       } else {
-        await prefs.setString(_googleClientSecretKey, clientSecret.trim());
+        await _secureStorage.write(
+          key: _googleClientSecretKey,
+          value: clientSecret.trim(),
+        );
       }
     } catch (_) {}
   }

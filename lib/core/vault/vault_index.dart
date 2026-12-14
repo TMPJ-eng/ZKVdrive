@@ -61,6 +61,7 @@ class VaultFileEntry {
     required this.createdAt,
     required this.modifiedAt,
     this.folderId,
+    this.ciphertextSha256,
   });
 
   /// Random UUID identifying both the index entry and `blobs/<id>.enc`.
@@ -81,6 +82,10 @@ class VaultFileEntry {
   final DateTime createdAt;
   final DateTime modifiedAt;
 
+  /// Lowercase hex SHA-256 of the encrypted `blobs/<id>.enc` ciphertext, stored
+  /// inside AEAD-authenticated `index.enc` to detect blob-swapping attacks.
+  final String? ciphertextSha256;
+
   /// Remote path on the [CloudStorageProvider] (`blobs/<id>.enc`).
   String get blobPath => VaultRemotePaths.blobPath(id);
 
@@ -90,6 +95,7 @@ class VaultFileEntry {
     int? size,
     String? mimeType,
     DateTime? modifiedAt,
+    String? ciphertextSha256,
   }) =>
       VaultFileEntry(
         id: id,
@@ -100,6 +106,7 @@ class VaultFileEntry {
         mimeType: mimeType ?? this.mimeType,
         createdAt: createdAt,
         modifiedAt: modifiedAt ?? this.modifiedAt,
+        ciphertextSha256: ciphertextSha256 ?? this.ciphertextSha256,
       );
 
   Map<String, dynamic> toJson() => {
@@ -110,6 +117,7 @@ class VaultFileEntry {
         'mimeType': mimeType,
         'createdAt': createdAt.toUtc().toIso8601String(),
         'modifiedAt': modifiedAt.toUtc().toIso8601String(),
+        if (ciphertextSha256 != null) 'ciphertextSha256': ciphertextSha256,
       };
 
   factory VaultFileEntry.fromJson(Map<String, dynamic> json) => VaultFileEntry(
@@ -120,6 +128,7 @@ class VaultFileEntry {
         mimeType: json['mimeType'] as String,
         createdAt: DateTime.parse(json['createdAt'] as String).toUtc(),
         modifiedAt: DateTime.parse(json['modifiedAt'] as String).toUtc(),
+        ciphertextSha256: json['ciphertextSha256'] as String?,
       );
 }
 

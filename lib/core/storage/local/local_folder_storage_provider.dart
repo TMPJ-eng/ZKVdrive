@@ -168,6 +168,17 @@ class LocalFolderStorageProvider implements CloudStorageProvider {
 
   File _resolveFile(String normalizedPath) {
     final segments = normalizedPath.split('/');
+    for (final seg in segments) {
+      if (seg.isEmpty ||
+          seg == '.' ||
+          seg == '..' ||
+          seg.contains(r'\') ||
+          seg.contains('\x00')) {
+        throw StorageNotFoundException(
+          'Invalid or unsafe vault path: $normalizedPath',
+        );
+      }
+    }
     if (segments.length == 1) {
       return File('${_vaultDir!.path}${Platform.pathSeparator}${segments.single}');
     }

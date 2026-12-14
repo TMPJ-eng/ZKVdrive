@@ -201,18 +201,21 @@ class DesktopOAuthLoopback {
     required String title,
     required String body,
   }) async {
+    const escape = HtmlEscape(HtmlEscapeMode.element);
+    final safeTitle = escape.convert(title);
+    final safeBody = escape.convert(body);
     response
       ..statusCode = HttpStatus.ok
       ..headers.contentType = ContentType.html
       ..write('''
 <!DOCTYPE html>
 <html>
-<head><meta charset="utf-8"><title>$title</title>
+<head><meta charset="utf-8"><title>$safeTitle</title>
 <style>body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#0b1120;color:#f1f5f9;}
 .card{max-width:420px;padding:32px;border-radius:16px;background:#111c33;border:1px solid #1e293b;text-align:center;}
 h1{font-size:1.25rem;margin:0 0 12px;}p{color:#94a3b8;margin:0;line-height:1.5;}</style>
 </head>
-<body><div class="card"><h1>$title</h1><p>$body</p></div></body>
+<body><div class="card"><h1>$safeTitle</h1><p>$safeBody</p></div></body>
 </html>''');
     await response.close();
   }

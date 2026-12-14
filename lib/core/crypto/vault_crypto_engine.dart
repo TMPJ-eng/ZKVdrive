@@ -581,6 +581,11 @@ class VaultCryptoEngine {
     };
   }
 
+  /// Defensive upper bounds on Argon2id parameters loaded from untrusted
+  /// remote `vault.json` files to prevent OOM / CPU freeze DoS attacks.
+  static const int maxAllowedOpsLimit = 10;
+  static const int maxAllowedMemLimit = 512 * 1024 * 1024; // 512 MiB
+
   void _validateKdfParams(KdfParams kdf) {
     final pwhash = _sodium.crypto.pwhash;
     if (kdf.salt.length != pwhash.saltBytes) {
@@ -590,10 +595,12 @@ class VaultCryptoEngine {
     }
     if (kdf.opsLimit < pwhash.opsLimitMin ||
         kdf.opsLimit > pwhash.opsLimitMax ||
+        kdf.opsLimit > maxAllowedOpsLimit ||
         kdf.memLimit < pwhash.memLimitMin ||
-        kdf.memLimit > pwhash.memLimitMax) {
+        kdf.memLimit > pwhash.memLimitMax ||
+        kdf.memLimit > maxAllowedMemLimit) {
       throw const CorruptedDataException(
-        'Argon2id cost parameters are outside valid libsodium bounds.',
+        'Argon2id cost parameters are outside safe bounds.',
       );
     }
   }

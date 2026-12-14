@@ -402,55 +402,61 @@ class UpdateCheckerService {
 
     final actualSha256 = digestSink.digest.toString().toLowerCase();
 
-    var checksumVerified = false;
+    // Fail-closed integrity check: SHA256SUMS.txt MUST be published and match
+    // the downloaded binary. Never accept an unverified update binary.
     final checksumsUrl = update.checksumsUrl;
-    if (checksumsUrl != null) {
-      onProgress?.call(
-        UpdateDownloadProgress(
-          phase: UpdateDownloadPhase.verifying,
-          receivedBytes: receivedBytes,
-          totalBytes: totalBytes,
-        ),
+    if (checksumsUrl == null) {
+      if (await partFile.exists()) await partFile.delete();
+      throw const UpdateCheckException(
+        'Release does not provide SHA256SUMS.txt; refusing unverified binary.',
       );
-
-      final http.Response sumsResponse;
-      try {
-        sumsResponse = await _httpClient.get(
-          checksumsUrl,
-          headers: const {'User-Agent': 'ZKVdrive'},
-        );
-      } catch (e) {
-        if (await partFile.exists()) await partFile.delete();
-        throw UpdateCheckException(
-          'Network error while fetching SHA256SUMS.txt.',
-          e,
-        );
-      }
-
-      if (sumsResponse.statusCode != 200) {
-        if (await partFile.exists()) await partFile.delete();
-        throw UpdateCheckException(
-          'Could not download SHA256SUMS.txt (HTTP ${sumsResponse.statusCode}).',
-        );
-      }
-
-      final expected = parseSha256Sums(sumsResponse.body, safeName);
-      if (expected == null) {
-        if (await partFile.exists()) await partFile.delete();
-        throw UpdateCheckException(
-          'SHA-256 entry for $safeName was not found in SHA256SUMS.txt.',
-        );
-      }
-
-      if (actualSha256 != expected) {
-        if (await partFile.exists()) await partFile.delete();
-        throw UpdateCheckException(
-          'SHA-256 checksum mismatch for $safeName! '
-          'Expected $expected but got $actualSha256.',
-        );
-      }
-      checksumVerified = true;
     }
+
+    onProgress?.call(
+      UpdateDownloadProgress(
+        phase: UpdateDownloadPhase.verifying,
+        receivedBytes: receivedBytes,
+        totalBytes: totalBytes,
+      ),
+    );
+
+    final http.Response sumsResponse;
+    try {
+      sumsResponse = await _httpClient.get(
+        checksumsUrl,
+        headers: const {'User-Agent': 'ZKVdrive'},
+      );
+    } catch (e) {
+      if (await partFile.exists()) await partFile.delete();
+      throw UpdateCheckException(
+        'Network error while fetching SHA256SUMS.txt.',
+        e,
+      );
+    }
+
+    if (sumsResponse.statusCode != 200) {
+      if (await partFile.exists()) await partFile.delete();
+      throw UpdateCheckException(
+        'Could not download SHA256SUMS.txt (HTTP ${sumsResponse.statusCode}).',
+      );
+    }
+
+    final expected = parseSha256Sums(sumsResponse.body, safeName);
+    if (expected == null) {
+      if (await partFile.exists()) await partFile.delete();
+      throw UpdateCheckException(
+        'SHA-256 entry for $safeName was not found in SHA256SUMS.txt.',
+      );
+    }
+
+    if (actualSha256 != expected) {
+      if (await partFile.exists()) await partFile.delete();
+      throw UpdateCheckException(
+        'SHA-256 checksum mismatch for $safeName! '
+        'Expected $expected but got $actualSha256.',
+      );
+    }
+    const checksumVerified = true;
 
     if (await finalFile.exists()) {
       await finalFile.delete();
@@ -567,8 +573,8 @@ class UpdateCheckerService {
   }
 
   /// Spawns a detached shell helper that waits for ZKVdrive to exit, replaces
-  /// the `.app` bundle with [staged], clears any quarantine attribute, and
-  /// automatically relaunches ZKVdrive on the new version.
+  /// the `.app` bundle with [staged], and relaunches ZKVdrive without stripping
+  /// macOS Gatekeeper quarantine attributes.
   Future<void> applyStagedMacOsUpdateAndRestart(
     StagedMacOsUpdate staged,
   ) async {
@@ -579,7 +585,6 @@ class UpdateCheckerService {
         'sleep 1; '
             'rm -rf "\$1" && '
             'ditto "\$2" "\$1" && '
-            '(xattr -dr com.apple.quarantine "\$1" 2>/dev/null || true) && '
             'rm -rf "\$3"; '
             'open -n "\$1"',
         '--',

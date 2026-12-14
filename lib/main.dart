@@ -5,6 +5,7 @@ import 'package:sodium_libs/sodium_libs_sumo.dart';
 import 'app/account_profile.dart';
 import 'app/app_theme.dart';
 import 'app/desktop_oauth_loopback.dart';
+import 'app/secure_temp_cache.dart';
 import 'app/vault_app_controller.dart';
 import 'core/crypto/crypto.dart';
 import 'core/storage/storage.dart';
@@ -21,6 +22,7 @@ const String _bundledGoogleClientId = String.fromEnvironment('GOOGLE_CLIENT_ID')
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SecureTempCache.purgeOrphanedCaches();
   final sodium = await SodiumSumoInit.init();
   final crypto = VaultCryptoEngine(sodium);
   final controller = VaultAppController(sodium: sodium, crypto: crypto);
