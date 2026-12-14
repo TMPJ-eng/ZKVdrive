@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:sodium/sodium_sumo.dart';
+import 'package:sodium_libs/sodium_libs_sumo.dart';
 
 import 'crypto_exceptions.dart';
 

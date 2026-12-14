@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:sodium/sodium_sumo.dart';
+import 'package:sodium_libs/sodium_libs_sumo.dart';
 
 import 'crypto_exceptions.dart';
 import 'recovery_key.dart';
@@ -285,6 +285,11 @@ class VaultCryptoEngine {
         'Encrypted file stream is corrupted, truncated, or uses the wrong key.',
         e,
       );
+    } on StreamClosedEarlyException catch (e) {
+      throw CorruptedDataException(
+        'Encrypted file stream was truncated before TAG_FINAL.',
+        e,
+      );
     } finally {
       fileKey.dispose();
     }
@@ -485,14 +490,19 @@ class VaultCryptoEngine {
     required int opsLimit,
     required int memLimit,
   }) {
-    return _sodium.crypto.pwhash.callStr(
-      outLen: _sodium.crypto.aeadXChaCha20Poly1305IETF.keyBytes,
-      password: password,
-      salt: salt,
-      opsLimit: opsLimit,
-      memLimit: memLimit,
-      alg: CryptoPwhashAlgorithm.argon2id13,
-    );
+    final passwordBytes = password.toCharArray();
+    try {
+      return _sodium.crypto.pwhash(
+        outLen: _sodium.crypto.aeadXChaCha20Poly1305IETF.keyBytes,
+        password: passwordBytes,
+        salt: salt,
+        opsLimit: opsLimit,
+        memLimit: memLimit,
+        alg: CryptoPwhashAlgorithm.argon2id13,
+      );
+    } finally {
+      passwordBytes.fillRange(0, passwordBytes.length, 0);
+    }
   }
 
   SecureKey _deriveFileSubkey(SecureKey masterKey) =>

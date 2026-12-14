@@ -1,9 +1,37 @@
 import 'dart:async';
+import 'dart:ffi' as ffi;
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sodium/sodium_sumo.dart';
+import 'package:sodium/sodium_sumo.dart' as sodium_vm;
+import 'package:sodium_libs/sodium_libs_sumo.dart';
 import 'package:zkvdrive/core/crypto/crypto.dart';
+
+ffi.DynamicLibrary _openTestLibsodium() {
+  if (Platform.isMacOS) {
+    for (final path in const [
+      '/opt/homebrew/lib/libsodium.dylib',
+      '/usr/local/lib/libsodium.dylib',
+      'libsodium.dylib',
+    ]) {
+      if (File(path).existsSync() || !path.startsWith('/')) {
+        return ffi.DynamicLibrary.open(path);
+      }
+    }
+  } else if (Platform.isLinux) {
+    for (final path in const ['libsodium.so.26', 'libsodium.so.23', 'libsodium.so']) {
+      try {
+        return ffi.DynamicLibrary.open(path);
+      } on ArgumentError {
+        continue;
+      }
+    }
+  } else if (Platform.isWindows) {
+    return ffi.DynamicLibrary.open('libsodium.dll');
+  }
+  throw UnsupportedError('Could not load libsodium for host test platform.');
+}
 
 /// Collects a byte stream into a single [Uint8List] for small/medium test assertions.
 Future<Uint8List> _collectStream(Stream<Uint8List> stream) async {
@@ -30,7 +58,7 @@ void main() {
   late VaultCryptoEngine engine;
 
   setUpAll(() async {
-    sodium = await SodiumSumoInit.init();
+    sodium = await sodium_vm.SodiumSumoInit.init(_openTestLibsodium);
     engine = VaultCryptoEngine(sodium);
   });
 
