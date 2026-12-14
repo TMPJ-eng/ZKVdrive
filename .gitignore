@@ -6,6 +6,7 @@
 !.env.example
 **/google-services.json
 **/GoogleService-Info.plist
+AGENTS.md
 **/client_secret*.json
 **/oauth*.json
 **/credentials*.json
@@ -19,7 +20,9 @@
 **/*.keystore
 android/key.properties
 ios/Runner/GoogleService-Info.plist
+AGENTS.md
 macos/Runner/GoogleService-Info.plist
+AGENTS.md
 android/app/google-services.json
 
 # ==============================================================================
