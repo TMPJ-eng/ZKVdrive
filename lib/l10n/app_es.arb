@@ -149,7 +149,7 @@
   "localVaultSubtitle": "Sin configuración • Disco local, SSD externo, USB o carpeta iCloud",
   "addGoogleDriveTitle": "Conectar una cuenta de Google Drive",
   "accountNameLabel": "Nombre de la cuenta",
-  "googleClientIdHelper": "Pega una sola vez un Client ID público de Google OAuth (guardado localmente para todas tus cuentas de Google Drive). No se necesita ningún secreto.",
+  "googleClientIdHelper": "Pega una sola vez tu Client ID y Client Secret de Google Desktop OAuth (guardados localmente para todas tus cuentas). Google exige ambos en aplicaciones de escritorio incluso con PKCE.",
   "connectGoogleButton": "Iniciar sesión con Google",
   "switchAccountAction": "Cambiar de cuenta / bóveda",
   "openSetupGuideButton": "Guía paso a paso (2 min)",
@@ -166,10 +166,10 @@
   "googleGuideOpenConsentScreen": "Abrir pantalla de consentimiento",
   "copyScopeTooltip": "Copiar scope",
   "googleGuideStep4Title": "Crear un ID de cliente OAuth (Aplicación de escritorio)",
-  "googleGuideStep4Body": "Ve a Credenciales → \"Crear credenciales\" → \"ID de cliente de OAuth\" → Tipo: \"Aplicación de escritorio\" (Desktop app). Copia SOLO el Client ID terminado en .apps.googleusercontent.com (no uses ningún secreto).",
+  "googleGuideStep4Body": "Ve a Credenciales → «Crear credenciales» → «ID de cliente de OAuth» → Tipo: «Aplicación de escritorio» (Desktop app). Copia TANTO el Client ID (.apps.googleusercontent.com) COMO el Client Secret (GOCSPX-...): Google exige ambos en escritorio incluso con PKCE.",
   "googleGuideOpenCredentials": "Abrir Credenciales",
-  "googleGuideStep5Title": "Pega tu Client ID una sola vez",
-  "googleGuideStep5Body": "Pega el Client ID abajo y pulsa Guardar y continuar. Se recordará localmente para todas tus cuentas de Google Drive.",
+  "googleGuideStep5Title": "Pega tu Client ID y Client Secret una sola vez",
+  "googleGuideStep5Body": "Pega ambos valores abajo y pulsa Guardar y continuar. Se guardarán localmente para todas tus cuentas de Google Drive.",
   "googleGuideSaveAndContinue": "Guardar y continuar",
   "downloadAndInstallButton": "Descargar e instalar",
   "openOnGithubButton": "Abrir en GitHub",
@@ -177,5 +177,7 @@
   "verifyingUpdateChecksum": "Verificando suma SHA-256...",
   "updateReadyInstalled": "Actualización verificada (SHA-256 OK) y abierta. Sigue el instalador para reemplazar ZKVdrive — tus bóvedas y ajustes permanecen intactos.",
   "updateOpenInstallerAgain": "Abrir instalador de nuevo",
-  "updateDownloadFailed": "Error al descargar o verificar SHA-256: {error}"
+  "updateDownloadFailed": "Error al descargar o verificar SHA-256: {error}",
+  "googleClientSecretLabel": "Client Secret de Google OAuth (Escritorio)",
+  "googleGuideTestUsersWarning": "Importante: en Audiencia → Usuarios de prueba (Test users), DEBES añadir cada dirección de Gmail que quieras conectar, de lo contrario Google bloqueará el inicio de sesión (Error 403)."
 }

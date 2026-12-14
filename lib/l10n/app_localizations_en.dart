@@ -513,7 +513,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get googleClientIdHelper =>
-      'Paste a public Google Desktop OAuth Client ID once (saved locally for all your Google Drive accounts). No client secret is ever needed.';
+      'Paste your Google Desktop OAuth Client ID & Client Secret once (saved locally for all your Google Drive accounts). Google requires both for Desktop apps even with PKCE.';
 
   @override
   String get connectGoogleButton => 'Sign in with Google';
@@ -569,17 +569,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get googleGuideStep4Body =>
-      'Go to Credentials → \"Create Credentials\" → \"OAuth client ID\" → Application type: \"Desktop app\". Copy ONLY the Client ID ending in .apps.googleusercontent.com (never copy or enter any Client Secret).';
+      'Go to Credentials → \"Create Credentials\" → \"OAuth client ID\" → Application type: \"Desktop app\". Copy BOTH the Client ID (ending in .apps.googleusercontent.com) AND the Client Secret (starting with GOCSPX-): Google requires both on Desktop apps even when using PKCE.';
 
   @override
   String get googleGuideOpenCredentials => 'Open Credentials page';
 
   @override
-  String get googleGuideStep5Title => 'Paste your Client ID once';
+  String get googleGuideStep5Title => 'Paste your Client ID & Secret once';
 
   @override
   String get googleGuideStep5Body =>
-      'Paste the Client ID below and tap Save & Continue. It will be remembered locally for all your Google Drive accounts.';
+      'Paste both values below and tap Save & Continue. They are stored locally on your device and reused for all your Google Drive accounts.';
 
   @override
   String get googleGuideSaveAndContinue => 'Save & Continue';
@@ -609,4 +609,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String updateDownloadFailed(String error) {
     return 'Update download or SHA-256 verification failed: $error';
   }
+
+  @override
+  String get googleClientSecretLabel => 'Google OAuth Client Secret (Desktop)';
+
+  @override
+  String get googleGuideTestUsersWarning =>
+      'Important: under Audience → Test users, you MUST add every Gmail address you want to connect, otherwise Google will block sign-in (Error 403: access_denied).';
 }

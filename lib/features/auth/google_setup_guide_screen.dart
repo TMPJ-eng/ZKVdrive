@@ -8,14 +8,17 @@ import '../../l10n/app_localizations.dart';
 /// Step-by-step interactive guide inside ZKVdrive explaining how to create a
 /// free public Google Desktop OAuth PKCE Client ID in ~2 minutes.
 ///
-/// Optionally returns the pasted Client ID via `Navigator.pop(context, id)`.
+/// Optionally returns `({String clientId, String clientSecret})` via
+/// `Navigator.pop(context, ...)`.
 class GoogleSetupGuideScreen extends StatefulWidget {
   const GoogleSetupGuideScreen({
     super.key,
     this.initialClientId = '',
+    this.initialClientSecret = '',
   });
 
   final String initialClientId;
+  final String initialClientSecret;
 
   @override
   State<GoogleSetupGuideScreen> createState() => _GoogleSetupGuideScreenState();
@@ -23,17 +26,20 @@ class GoogleSetupGuideScreen extends StatefulWidget {
 
 class _GoogleSetupGuideScreenState extends State<GoogleSetupGuideScreen> {
   late final TextEditingController _clientIdCtrl;
+  late final TextEditingController _clientSecretCtrl;
   bool _scopeCopied = false;
 
   @override
   void initState() {
     super.initState();
     _clientIdCtrl = TextEditingController(text: widget.initialClientId);
+    _clientSecretCtrl = TextEditingController(text: widget.initialClientSecret);
   }
 
   @override
   void dispose() {
     _clientIdCtrl.dispose();
+    _clientSecretCtrl.dispose();
     super.dispose();
   }
 
@@ -123,38 +129,73 @@ class _GoogleSetupGuideScreenState extends State<GoogleSetupGuideScreen> {
             ),
             extra: Padding(
               padding: const EdgeInsets.only(top: 10),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: scheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: SelectableText(
-                          GoogleOAuthPkceClient.driveFileScope,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            fontFamily: 'monospace',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: SelectableText(
+                              GoogleOAuthPkceClient.driveFileScope,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontFamily: 'monospace',
+                              ),
+                            ),
                           ),
                         ),
-                      ),
+                        const SizedBox(width: 8),
+                        IconButton(
+                          tooltip: l10n.copyScopeTooltip,
+                          onPressed: _copyScope,
+                          icon: Icon(
+                            _scopeCopied
+                                ? Icons.check_rounded
+                                : Icons.copy_rounded,
+                            size: 18,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 8),
-                    IconButton(
-                      tooltip: l10n.copyScopeTooltip,
-                      onPressed: _copyScope,
-                      icon: Icon(
-                        _scopeCopied
-                            ? Icons.check_rounded
-                            : Icons.copy_rounded,
-                        size: 18,
-                      ),
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: scheme.tertiaryContainer,
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                  ],
-                ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.warning_amber_rounded,
+                          size: 18,
+                          color: scheme.onTertiaryContainer,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            l10n.googleGuideTestUsersWarning,
+                            key: const Key('google_guide_test_users_warning'),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onTertiaryContainer,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -221,12 +262,24 @@ class _GoogleSetupGuideScreenState extends State<GoogleSetupGuideScreen> {
                       hintText: 'xxxx.apps.googleusercontent.com',
                     ),
                   ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    key: const Key('google_guide_client_secret_field'),
+                    controller: _clientSecretCtrl,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      labelText: l10n.googleClientSecretLabel,
+                      hintText: 'GOCSPX-...',
+                    ),
+                  ),
                   const SizedBox(height: 14),
                   FilledButton.icon(
                     key: const Key('google_guide_save_button'),
                     onPressed: canSave
-                        ? () => Navigator.of(context)
-                            .pop(_clientIdCtrl.text.trim())
+                        ? () => Navigator.of(context).pop((
+                              clientId: _clientIdCtrl.text.trim(),
+                              clientSecret: _clientSecretCtrl.text.trim(),
+                            ))
                         : null,
                     icon: const Icon(Icons.check_rounded),
                     label: Text(l10n.googleGuideSaveAndContinue),

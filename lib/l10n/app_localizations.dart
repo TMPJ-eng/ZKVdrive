@@ -1008,7 +1008,7 @@ abstract class AppLocalizations {
   /// No description provided for @googleClientIdHelper.
   ///
   /// In en, this message translates to:
-  /// **'Paste a public Google Desktop OAuth Client ID once (saved locally for all your Google Drive accounts). No client secret is ever needed.'**
+  /// **'Paste your Google Desktop OAuth Client ID & Client Secret once (saved locally for all your Google Drive accounts). Google requires both for Desktop apps even with PKCE.'**
   String get googleClientIdHelper;
 
   /// No description provided for @connectGoogleButton.
@@ -1110,7 +1110,7 @@ abstract class AppLocalizations {
   /// No description provided for @googleGuideStep4Body.
   ///
   /// In en, this message translates to:
-  /// **'Go to Credentials → \"Create Credentials\" → \"OAuth client ID\" → Application type: \"Desktop app\". Copy ONLY the Client ID ending in .apps.googleusercontent.com (never copy or enter any Client Secret).'**
+  /// **'Go to Credentials → \"Create Credentials\" → \"OAuth client ID\" → Application type: \"Desktop app\". Copy BOTH the Client ID (ending in .apps.googleusercontent.com) AND the Client Secret (starting with GOCSPX-): Google requires both on Desktop apps even when using PKCE.'**
   String get googleGuideStep4Body;
 
   /// No description provided for @googleGuideOpenCredentials.
@@ -1122,13 +1122,13 @@ abstract class AppLocalizations {
   /// No description provided for @googleGuideStep5Title.
   ///
   /// In en, this message translates to:
-  /// **'Paste your Client ID once'**
+  /// **'Paste your Client ID & Secret once'**
   String get googleGuideStep5Title;
 
   /// No description provided for @googleGuideStep5Body.
   ///
   /// In en, this message translates to:
-  /// **'Paste the Client ID below and tap Save & Continue. It will be remembered locally for all your Google Drive accounts.'**
+  /// **'Paste both values below and tap Save & Continue. They are stored locally on your device and reused for all your Google Drive accounts.'**
   String get googleGuideStep5Body;
 
   /// No description provided for @googleGuideSaveAndContinue.
@@ -1178,6 +1178,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Update download or SHA-256 verification failed: {error}'**
   String updateDownloadFailed(String error);
+
+  /// No description provided for @googleClientSecretLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Google OAuth Client Secret (Desktop)'**
+  String get googleClientSecretLabel;
+
+  /// No description provided for @googleGuideTestUsersWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Important: under Audience → Test users, you MUST add every Gmail address you want to connect, otherwise Google will block sign-in (Error 403: access_denied).'**
+  String get googleGuideTestUsersWarning;
 }
 
 class _AppLocalizationsDelegate

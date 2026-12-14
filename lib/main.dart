@@ -79,30 +79,51 @@ class _ZKVdriveAppState extends State<ZKVdriveApp> with WidgetsBindingObserver {
     return _bundledGoogleClientId;
   }
 
+  String _effectiveGoogleClientSecret(
+    VaultAppController ctrl, [
+    AccountProfile? acc,
+  ]) {
+    if (acc?.googleClientSecret != null && acc!.googleClientSecret!.isNotEmpty) {
+      return acc.googleClientSecret!;
+    }
+    if (ctrl.savedGoogleClientSecret != null &&
+        ctrl.savedGoogleClientSecret!.isNotEmpty) {
+      return ctrl.savedGoogleClientSecret!;
+    }
+    return '';
+  }
+
   Future<void> _defaultAddGoogleDriveAccount(
     BuildContext context,
     VaultAppController ctrl,
   ) async {
     final existingClientId = _effectiveGoogleClientId(ctrl);
+    final existingClientSecret = _effectiveGoogleClientSecret(ctrl);
     final nextIndex = ctrl.accounts
             .where((a) => a.providerType == AccountProviderType.googleDrive)
             .length +
         1;
 
-    final result = await showDialog<({String label, String clientId})>(
+    final result = await showDialog<
+        ({String label, String clientId, String clientSecret})>(
       context: context,
       builder: (_) => _GoogleDriveSetupDialog(
         defaultLabel: 'Google Drive $nextIndex',
         initialClientId: existingClientId,
+        initialClientSecret: existingClientSecret,
         needsClientId: existingClientId.isEmpty,
       ),
     );
     if (result == null || result.clientId.trim().isEmpty) return;
 
-    await ctrl.saveDefaultGoogleClientId(result.clientId.trim());
+    await ctrl.saveDefaultGoogleClientId(
+      result.clientId.trim(),
+      clientSecret: result.clientSecret.trim(),
+    );
     final profile = await ctrl.addGoogleDriveAccount(
       label: result.label,
       clientId: result.clientId.trim(),
+      clientSecret: result.clientSecret.trim(),
     );
 
     if (!context.mounted) return;
@@ -148,9 +169,11 @@ class _ZKVdriveAppState extends State<ZKVdriveApp> with WidgetsBindingObserver {
       return;
     }
 
+    final clientSecret = _effectiveGoogleClientSecret(ctrl, account);
     final provider = await DesktopOAuthLoopback.createGoogleDriveProvider(
       accountId: account.id,
       clientId: clientId,
+      clientSecret: clientSecret.isEmpty ? null : clientSecret,
     );
     await ctrl.connectProvider(provider, account: account);
   }
@@ -228,11 +251,13 @@ class _GoogleDriveSetupDialog extends StatefulWidget {
   const _GoogleDriveSetupDialog({
     required this.defaultLabel,
     required this.initialClientId,
+    required this.initialClientSecret,
     required this.needsClientId,
   });
 
   final String defaultLabel;
   final String initialClientId;
+  final String initialClientSecret;
   final bool needsClientId;
 
   @override
@@ -243,18 +268,21 @@ class _GoogleDriveSetupDialog extends StatefulWidget {
 class _GoogleDriveSetupDialogState extends State<_GoogleDriveSetupDialog> {
   late final TextEditingController _labelCtrl;
   late final TextEditingController _clientIdCtrl;
+  late final TextEditingController _clientSecretCtrl;
 
   @override
   void initState() {
     super.initState();
     _labelCtrl = TextEditingController(text: widget.defaultLabel);
     _clientIdCtrl = TextEditingController(text: widget.initialClientId);
+    _clientSecretCtrl = TextEditingController(text: widget.initialClientSecret);
   }
 
   @override
   void dispose() {
     _labelCtrl.dispose();
     _clientIdCtrl.dispose();
+    _clientSecretCtrl.dispose();
     super.dispose();
   }
 
@@ -281,9 +309,18 @@ class _GoogleDriveSetupDialogState extends State<_GoogleDriveSetupDialog> {
             TextField(
               controller: _clientIdCtrl,
               onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
+              decoration: const InputDecoration(
                 labelText: 'Google OAuth Client ID (PKCE)',
                 hintText: 'xxxx.apps.googleusercontent.com',
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _clientSecretCtrl,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                labelText: l10n.googleClientSecretLabel,
+                hintText: 'GOCSPX-...',
               ),
             ),
             if (widget.needsClientId) ...[
@@ -301,15 +338,24 @@ class _GoogleDriveSetupDialogState extends State<_GoogleDriveSetupDialog> {
               child: TextButton.icon(
                 key: const Key('open_google_setup_guide_button'),
                 onPressed: () async {
-                  final returnedId = await Navigator.of(context).push<String>(
-                    MaterialPageRoute<String>(
+                  final returned = await Navigator.of(context)
+                      .push<({String clientId, String clientSecret})>(
+                    MaterialPageRoute<({String clientId, String clientSecret})>(
                       builder: (_) => GoogleSetupGuideScreen(
                         initialClientId: _clientIdCtrl.text.trim(),
+                        initialClientSecret: _clientSecretCtrl.text.trim(),
                       ),
                     ),
                   );
-                  if (returnedId != null && returnedId.isNotEmpty && mounted) {
-                    setState(() => _clientIdCtrl.text = returnedId);
+                  if (returned != null &&
+                      returned.clientId.isNotEmpty &&
+                      mounted) {
+                    setState(() {
+                      _clientIdCtrl.text = returned.clientId;
+                      if (returned.clientSecret.isNotEmpty) {
+                        _clientSecretCtrl.text = returned.clientSecret;
+                      }
+                    });
                   }
                 },
                 icon: const Icon(Icons.menu_book_rounded, size: 18),
@@ -329,6 +375,7 @@ class _GoogleDriveSetupDialogState extends State<_GoogleDriveSetupDialog> {
               ? () => Navigator.of(context).pop((
                     label: _labelCtrl.text.trim(),
                     clientId: _clientIdCtrl.text.trim(),
+                    clientSecret: _clientSecretCtrl.text.trim(),
                   ))
               : null,
           icon: const Icon(Icons.login_rounded),

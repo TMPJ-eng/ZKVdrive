@@ -517,7 +517,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get googleClientIdHelper =>
-      'एक बार सार्वजनिक Google Desktop OAuth Client ID पेस्ट करें (आपके सभी Google Drive खातों के लिए स्थानीय रूप से सहेजा जाएगा)। किसी सीक्रेट की आवश्यकता नहीं है।';
+      'अपना Google Desktop OAuth Client ID और Client Secret एक बार पेस्ट करें (आपके सभी Google Drive खातों के लिए स्थानीय रूप से सहेजा जाएगा)। PKCE के साथ भी Google डेस्कटॉप ऐप्स के लिए दोनों की मांग करता है।';
 
   @override
   String get connectGoogleButton => 'Google से साइन इन करें';
@@ -573,17 +573,18 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get googleGuideStep4Body =>
-      'Credentials → \"Create Credentials\" → \"OAuth client ID\" → प्रकार: \"Desktop app\" चुनें। केवल .apps.googleusercontent.com से समाप्त होने वाली Client ID कॉपी करें (किसी सीक्रेट की आवश्यकता नहीं)।';
+      'Credentials → «Create Credentials» → «OAuth client ID» → Application type: «Desktop app» पर जाएं। Client ID (.apps.googleusercontent.com) और Client Secret (GOCSPX-...) दोनों कॉपी करें: डेस्कटॉप ऐप्स पर Google दोनों की मांग करता है।';
 
   @override
   String get googleGuideOpenCredentials => 'Credentials पेज खोलें';
 
   @override
-  String get googleGuideStep5Title => 'अपनी Client ID एक बार पेस्ट करें';
+  String get googleGuideStep5Title =>
+      'अपना Client ID और Secret एक बार पेस्ट करें';
 
   @override
   String get googleGuideStep5Body =>
-      'नीचे Client ID पेस्ट करें और सहेजें और जारी रखें पर क्लिक करें। यह आपके सभी Google Drive खातों के लिए स्थानीय रूप से याद रखी जाएगी।';
+      'नीचे दोनों मान पेस्ट करें और सहेजें और आगे बढ़ें पर टैप करें। ये आपके सभी Google Drive खातों के लिए स्थानीय रूप से सहेजे जाएंगे।';
 
   @override
   String get googleGuideSaveAndContinue => 'सहेजें और जारी रखें';
@@ -613,4 +614,11 @@ class AppLocalizationsHi extends AppLocalizations {
   String updateDownloadFailed(String error) {
     return 'अपडेट डाउनलोड या SHA-256 सत्यापन विफल: $error';
   }
+
+  @override
+  String get googleClientSecretLabel => 'Google OAuth Client Secret (डेस्कटॉप)';
+
+  @override
+  String get googleGuideTestUsersWarning =>
+      'महत्वपूर्ण: Audience → Test users के अंतर्गत आपको हर वह Gmail पता जोड़ना होगा जिसे आप कनेक्ट करना चाहते हैं, वरना Google साइन-इन ब्लॉक कर देगा (त्रुटि 403)।';
 }

@@ -514,7 +514,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get googleClientIdHelper =>
-      'ألصق معرّف عميل Google OAuth العام مرة واحدة (يُحفظ محليًا لجميع حسابات Google Drive لديك). لا حاجة لأي سر عميل.';
+      'ألصق معرّف العميل (Client ID) وسرّ العميل (Client Secret) لتطبيق سطح المكتب من Google مرة واحدة (يُحفظان محليًا لجميع حسابات Google Drive لديك). تتطلب Google كليهما لتطبيقات سطح المكتب حتى مع PKCE.';
 
   @override
   String get connectGoogleButton => 'تسجيل الدخول عبر Google';
@@ -570,17 +570,17 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get googleGuideStep4Body =>
-      'انتقل إلى Credentials → Create Credentials → OAuth client ID → النوع: Desktop app. انسخ فقط Client ID الذي ينتهي بـ .apps.googleusercontent.com (لا حاجة لأي Client Secret).';
+      'انتقل إلى بيانات الاعتماد ← إنشاء بيانات اعتماد ← معرّف عميل OAuth ← نوع التطبيق: «تطبيق سطح مكتب» (Desktop app). انسخ كلاً من Client ID (.apps.googleusercontent.com) وClient Secret (GOCSPX-...) لأن Google تتطلب كليهما على سطح المكتب.';
 
   @override
   String get googleGuideOpenCredentials => 'فتح صفحة Credentials';
 
   @override
-  String get googleGuideStep5Title => 'ألصق Client ID مرة واحدة';
+  String get googleGuideStep5Title => 'ألصق Client ID وClient Secret مرة واحدة';
 
   @override
   String get googleGuideStep5Body =>
-      'ألصق المعرّف أدناه ثم اضغط حفظ ومتابعة. سيُحفظ محليًا لجميع حسابات Google Drive لديك.';
+      'ألصق القيمتين أدناه واضغط حفظ ومتابعة. سيتم حفظهما محليًا لجميع حسابات Google Drive لديك.';
 
   @override
   String get googleGuideSaveAndContinue => 'حفظ ومتابعة';
@@ -610,4 +610,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String updateDownloadFailed(String error) {
     return 'فشل تنزيل التحديث أو التحقق من SHA-256: $error';
   }
+
+  @override
+  String get googleClientSecretLabel => 'سرّ عميل Google OAuth (سطح المكتب)';
+
+  @override
+  String get googleGuideTestUsersWarning =>
+      'مهم: في قسم الجمهور (Audience) ← المستخدمون التجريبيون (Test users)، يجب إضافة كل عنوان Gmail تريد ربطه، وإلا ستحظر Google تسجيل الدخول (خطأ 403).';
 }

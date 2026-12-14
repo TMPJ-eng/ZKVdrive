@@ -518,7 +518,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get googleClientIdHelper =>
-      'Collez une seule fois un Client ID OAuth public Google (enregistré localement pour tous vos comptes Google Drive). Aucun secret client n\'est requis.';
+      'Collez une seule fois votre Client ID et votre Client Secret Google Desktop OAuth (enregistrés localement pour tous vos comptes Google Drive). Google exige les deux sur ordinateur, même avec PKCE.';
 
   @override
   String get connectGoogleButton => 'Se connecter avec Google';
@@ -576,17 +576,18 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get googleGuideStep4Body =>
-      'Allez dans Identifiants → « Créer des identifiants » → « ID client OAuth » → Type : « Application de bureau » (Desktop app). Copiez UNIQUEMENT l\'ID client se terminant par .apps.googleusercontent.com (aucun secret client n\'est nécessaire).';
+      'Allez dans Identifiants → « Créer des identifiants » → « ID client OAuth » → Type : « Application de bureau » (Desktop app). Copiez à la fois l\'ID client (.apps.googleusercontent.com) ET le Code secret du client (GOCSPX-...) : Google exige les deux sur ordinateur même avec PKCE.';
 
   @override
   String get googleGuideOpenCredentials => 'Ouvrir la page Identifiants';
 
   @override
-  String get googleGuideStep5Title => 'Coller votre Client ID une seule fois';
+  String get googleGuideStep5Title =>
+      'Coller votre Client ID et Client Secret une seule fois';
 
   @override
   String get googleGuideStep5Body =>
-      'Collez l\'ID client ci-dessous puis cliquez sur Enregistrer & continuer. Il sera mémorisé localement pour tous vos comptes Google Drive.';
+      'Collez les deux valeurs ci-dessous puis cliquez sur Enregistrer & continuer. Elles sont enregistrées localement pour tous vos comptes Google Drive.';
 
   @override
   String get googleGuideSaveAndContinue => 'Enregistrer & continuer';
@@ -617,4 +618,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String updateDownloadFailed(String error) {
     return 'Échec du téléchargement ou de la vérification SHA-256 : $error';
   }
+
+  @override
+  String get googleClientSecretLabel => 'Client Secret Google OAuth (Bureau)';
+
+  @override
+  String get googleGuideTestUsersWarning =>
+      'Important : dans Audience → Utilisateurs tests (Test users), vous DEVEZ ajouter chaque adresse Gmail que vous voulez connecter, sinon Google bloquera la connexion (Erreur 403).';
 }

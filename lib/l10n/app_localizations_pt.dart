@@ -519,7 +519,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get googleClientIdHelper =>
-      'Cole uma única vez um Client ID público do Google OAuth (salvo localmente para todas as suas contas Google Drive). Nenhum segredo é necessário.';
+      'Cole uma única vez seu Client ID e Client Secret do Google Desktop OAuth (salvos localmente para todas as suas contas). O Google exige ambos em apps desktop mesmo com PKCE.';
 
   @override
   String get connectGoogleButton => 'Entrar com Google';
@@ -577,17 +577,18 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get googleGuideStep4Body =>
-      'Vá em Credenciais → \"Criar credenciais\" → \"ID do cliente OAuth\" → Tipo: \"App para computador\" (Desktop app). Copie APENAS o Client ID terminado em .apps.googleusercontent.com (nenhum segredo é necessário).';
+      'Vá em Credenciais → «Criar credenciais» → «ID do cliente OAuth» → Tipo: «App para computador» (Desktop app). Copie TANTO o Client ID (.apps.googleusercontent.com) QUANTO o Client Secret (GOCSPX-...): o Google exige ambos no desktop mesmo com PKCE.';
 
   @override
   String get googleGuideOpenCredentials => 'Abrir página de Credenciais';
 
   @override
-  String get googleGuideStep5Title => 'Cole seu Client ID uma única vez';
+  String get googleGuideStep5Title =>
+      'Cole seu Client ID e Client Secret uma única vez';
 
   @override
   String get googleGuideStep5Body =>
-      'Cole o Client ID abaixo e toque em Salvar e continuar. Ele ficará salvo localmente para todas as suas contas Google Drive.';
+      'Cole os dois valores abaixo e clique em Salvar e continuar. Eles serão lembrados localmente para todas as suas contas Google Drive.';
 
   @override
   String get googleGuideSaveAndContinue => 'Salvar e continuar';
@@ -617,4 +618,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String updateDownloadFailed(String error) {
     return 'Falha ao baixar ou verificar SHA-256: $error';
   }
+
+  @override
+  String get googleClientSecretLabel =>
+      'Client Secret do Google OAuth (Desktop)';
+
+  @override
+  String get googleGuideTestUsersWarning =>
+      'Importante: em Público-alvo → Usuários de teste (Test users), você DEVE adicionar cada endereço Gmail que deseja conectar, caso contrário o Google bloqueará o login (Erro 403).';
 }

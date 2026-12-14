@@ -149,7 +149,7 @@
   "localVaultSubtitle": "Ohne Einrichtung • Lokale Festplatte, externe SSD, USB oder iCloud-Ordner",
   "addGoogleDriveTitle": "Google-Drive-Konto verbinden",
   "accountNameLabel": "Kontoname",
-  "googleClientIdHelper": "Füge einmalig eine öffentliche Google OAuth Client-ID ein (lokal für alle deine Google-Drive-Konten gespeichert). Kein Client-Secret erforderlich.",
+  "googleClientIdHelper": "Füge einmalig deine Google Desktop OAuth Client-ID und das Client-Secret ein (lokal für alle deine Google-Drive-Konten gespeichert). Google verlangt für Desktop-Apps beides, auch mit PKCE.",
   "connectGoogleButton": "Mit Google anmelden",
   "switchAccountAction": "Konto / Tresor wechseln",
   "openSetupGuideButton": "Schritt-für-Schritt-Anleitung (2 Min.)",
@@ -166,10 +166,10 @@
   "googleGuideOpenConsentScreen": "Zustimmungsbildschirm öffnen",
   "copyScopeTooltip": "Scope kopieren",
   "googleGuideStep4Title": "Desktop-OAuth-Client-ID erstellen",
-  "googleGuideStep4Body": "Gehe zu Anmeldedaten → „Anmeldedaten erstellen“ → „OAuth-Client-ID“ → Typ: „Desktop-App“. Kopiere NUR die Client-ID mit Endung .apps.googleusercontent.com (kein Client-Secret nötig).",
+  "googleGuideStep4Body": "Gehe zu Anmeldedaten → «Anmeldedaten erstellen» → «OAuth-Client-ID» → Anwendungstyp: «Desktop-App». Kopiere SOWOHL die Client-ID (.apps.googleusercontent.com) ALS AUCH das Client-Secret (GOCSPX-...): Google verlangt bei Desktop-Apps beides.",
   "googleGuideOpenCredentials": "Anmeldedaten öffnen",
-  "googleGuideStep5Title": "Client-ID einmalig einfügen",
-  "googleGuideStep5Body": "Füge die Client-ID unten ein und klicke auf Speichern & weiter. Sie wird lokal für alle deine Google-Drive-Konten gespeichert.",
+  "googleGuideStep5Title": "Client-ID & Secret einmalig einfügen",
+  "googleGuideStep5Body": "Füge beide Werte unten ein und tippe auf Speichern & weiter. Sie werden lokal für alle deine Google-Drive-Konten gespeichert.",
   "googleGuideSaveAndContinue": "Speichern & weiter",
   "downloadAndInstallButton": "Herunterladen & installieren",
   "openOnGithubButton": "Auf GitHub öffnen",
@@ -177,5 +177,7 @@
   "verifyingUpdateChecksum": "SHA-256-Prüfsumme wird geprüft...",
   "updateReadyInstalled": "Update geprüft (SHA-256 OK) und geöffnet. Folge dem Installer, um ZKVdrive zu ersetzen — deine Tresore und Einstellungen bleiben erhalten.",
   "updateOpenInstallerAgain": "Installer erneut öffnen",
-  "updateDownloadFailed": "Download oder SHA-256-Prüfung fehlgeschlagen: {error}"
+  "updateDownloadFailed": "Download oder SHA-256-Prüfung fehlgeschlagen: {error}",
+  "googleClientSecretLabel": "Google OAuth Client-Secret (Desktop)",
+  "googleGuideTestUsersWarning": "Wichtig: Unter Zielgruppe → Testnutzer (Test users) MUSST du jede Gmail-Adresse hinzufügen, die du verbinden möchtest – sonst blockiert Google die Anmeldung (Fehler 403)."
 }

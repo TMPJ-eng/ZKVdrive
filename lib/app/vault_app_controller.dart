@@ -92,6 +92,7 @@ class VaultAppController extends ChangeNotifier {
   List<AccountProfile> _accounts = const [];
   AccountProfile? _activeAccount;
   String? _savedGoogleClientId;
+  String? _savedGoogleClientSecret;
   VaultConflictStrategy _conflictStrategy = VaultConflictStrategy.pullAndMerge;
   Duration? _autoLockDuration;
   DateTime? _lastActivityAt;
@@ -113,6 +114,7 @@ class VaultAppController extends ChangeNotifier {
   List<AccountProfile> get accounts => List.unmodifiable(_accounts);
   AccountProfile? get activeAccount => _activeAccount;
   String? get savedGoogleClientId => _savedGoogleClientId;
+  String? get savedGoogleClientSecret => _savedGoogleClientSecret;
   VaultConflictStrategy get conflictStrategy => _conflictStrategy;
   Duration? get autoLockDuration => _autoLockDuration;
   DateTime? get lastSyncedAt => _lastSyncedAt;
@@ -147,6 +149,8 @@ class VaultAppController extends ChangeNotifier {
     await loadSavedLocale();
     _accounts = await _accountStore.readAccounts();
     _savedGoogleClientId = await _accountStore.readSavedGoogleClientId();
+    _savedGoogleClientSecret =
+        await _accountStore.readSavedGoogleClientSecret();
     notifyListeners();
   }
 
@@ -159,12 +163,22 @@ class VaultAppController extends ChangeNotifier {
     }
   }
 
-  /// Saves a default public Google OAuth PKCE Client ID so users only enter it
-  /// once (even when connecting 2+ Google Drive accounts).
-  Future<void> saveDefaultGoogleClientId(String? clientId) async {
+  /// Saves a default Google OAuth PKCE Client ID (and optional Desktop Client
+  /// Secret) so users only enter them once (even when connecting 2+ accounts).
+  Future<void> saveDefaultGoogleClientId(
+    String? clientId, {
+    String? clientSecret,
+  }) async {
     final trimmed = clientId?.trim();
     _savedGoogleClientId = (trimmed == null || trimmed.isEmpty) ? null : trimmed;
     await _accountStore.writeSavedGoogleClientId(_savedGoogleClientId);
+    if (clientSecret != null) {
+      final trimmedSecret = clientSecret.trim();
+      _savedGoogleClientSecret =
+          trimmedSecret.isEmpty ? null : trimmedSecret;
+      await _accountStore
+          .writeSavedGoogleClientSecret(_savedGoogleClientSecret);
+    }
     notifyListeners();
   }
 
@@ -172,6 +186,7 @@ class VaultAppController extends ChangeNotifier {
   Future<AccountProfile> addGoogleDriveAccount({
     required String label,
     String? clientId,
+    String? clientSecret,
   }) async {
     final profile = AccountProfile(
       id: 'gd_${DateTime.now().microsecondsSinceEpoch}',
@@ -181,6 +196,7 @@ class VaultAppController extends ChangeNotifier {
       providerType: AccountProviderType.googleDrive,
       createdAt: DateTime.now().toUtc(),
       googleClientId: clientId?.trim(),
+      googleClientSecret: clientSecret?.trim(),
     );
     _accounts = [..._accounts, profile];
     await _accountStore.writeAccounts(_accounts);

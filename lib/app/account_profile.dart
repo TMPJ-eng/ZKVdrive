@@ -20,6 +20,7 @@ class AccountProfile {
     required this.providerType,
     required this.createdAt,
     this.googleClientId,
+    this.googleClientSecret,
     this.localFolderPath,
   });
 
@@ -31,12 +32,17 @@ class AccountProfile {
   /// Optional custom public OAuth Client ID for Google Drive PKCE.
   final String? googleClientId;
 
+  /// Optional OAuth Client Secret (required by Google for Desktop app OAuth
+  /// clients on the token endpoint, even with PKCE).
+  final String? googleClientSecret;
+
   /// Root directory path for [AccountProviderType.localFolder].
   final String? localFolderPath;
 
   AccountProfile copyWith({
     String? label,
     String? googleClientId,
+    String? googleClientSecret,
     String? localFolderPath,
   }) =>
       AccountProfile(
@@ -45,6 +51,7 @@ class AccountProfile {
         providerType: providerType,
         createdAt: createdAt,
         googleClientId: googleClientId ?? this.googleClientId,
+        googleClientSecret: googleClientSecret ?? this.googleClientSecret,
         localFolderPath: localFolderPath ?? this.localFolderPath,
       );
 
@@ -54,6 +61,7 @@ class AccountProfile {
         'providerType': providerType.name,
         'createdAt': createdAt.toUtc().toIso8601String(),
         'googleClientId': googleClientId,
+        'googleClientSecret': googleClientSecret,
         'localFolderPath': localFolderPath,
       };
 
@@ -69,24 +77,28 @@ class AccountProfile {
       providerType: providerType,
       createdAt: DateTime.parse(json['createdAt'] as String).toUtc(),
       googleClientId: json['googleClientId'] as String?,
+      googleClientSecret: json['googleClientSecret'] as String?,
       localFolderPath: json['localFolderPath'] as String?,
     );
   }
 }
 
 /// Persistence contract for saved [AccountProfile] entries and optional global
-/// Google OAuth Client ID.
+/// Google OAuth Client ID / Desktop Client Secret.
 abstract interface class AccountRegistryStore {
   Future<List<AccountProfile>> readAccounts();
   Future<void> writeAccounts(List<AccountProfile> accounts);
   Future<String?> readSavedGoogleClientId();
   Future<void> writeSavedGoogleClientId(String? clientId);
+  Future<String?> readSavedGoogleClientSecret();
+  Future<void> writeSavedGoogleClientSecret(String? clientSecret);
 }
 
 /// Default [AccountRegistryStore] backed by `shared_preferences`.
 class SharedPreferencesAccountRegistryStore implements AccountRegistryStore {
   static const String _accountsKey = 'zkvdrive_accounts_v1';
   static const String _googleClientIdKey = 'zkvdrive_google_client_id';
+  static const String _googleClientSecretKey = 'zkvdrive_google_client_secret';
 
   @override
   Future<List<AccountProfile>> readAccounts() async {
@@ -134,12 +146,35 @@ class SharedPreferencesAccountRegistryStore implements AccountRegistryStore {
       }
     } catch (_) {}
   }
+
+  @override
+  Future<String?> readSavedGoogleClientSecret() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(_googleClientSecretKey);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> writeSavedGoogleClientSecret(String? clientSecret) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (clientSecret == null || clientSecret.trim().isEmpty) {
+        await prefs.remove(_googleClientSecretKey);
+      } else {
+        await prefs.setString(_googleClientSecretKey, clientSecret.trim());
+      }
+    } catch (_) {}
+  }
 }
 
 /// In-memory [AccountRegistryStore] for unit & widget tests.
 class InMemoryAccountRegistryStore implements AccountRegistryStore {
   List<AccountProfile> _accounts = const [];
   String? _googleClientId;
+  String? _googleClientSecret;
 
   @override
   Future<List<AccountProfile>> readAccounts() async => List.of(_accounts);
@@ -155,5 +190,13 @@ class InMemoryAccountRegistryStore implements AccountRegistryStore {
   @override
   Future<void> writeSavedGoogleClientId(String? clientId) async {
     _googleClientId = clientId;
+  }
+
+  @override
+  Future<String?> readSavedGoogleClientSecret() async => _googleClientSecret;
+
+  @override
+  Future<void> writeSavedGoogleClientSecret(String? clientSecret) async {
+    _googleClientSecret = clientSecret;
   }
 }

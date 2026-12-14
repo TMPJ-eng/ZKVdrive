@@ -521,7 +521,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get googleClientIdHelper =>
-      'Füge einmalig eine öffentliche Google OAuth Client-ID ein (lokal für alle deine Google-Drive-Konten gespeichert). Kein Client-Secret erforderlich.';
+      'Füge einmalig deine Google Desktop OAuth Client-ID und das Client-Secret ein (lokal für alle deine Google-Drive-Konten gespeichert). Google verlangt für Desktop-Apps beides, auch mit PKCE.';
 
   @override
   String get connectGoogleButton => 'Mit Google anmelden';
@@ -578,17 +578,17 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get googleGuideStep4Body =>
-      'Gehe zu Anmeldedaten → „Anmeldedaten erstellen“ → „OAuth-Client-ID“ → Typ: „Desktop-App“. Kopiere NUR die Client-ID mit Endung .apps.googleusercontent.com (kein Client-Secret nötig).';
+      'Gehe zu Anmeldedaten → «Anmeldedaten erstellen» → «OAuth-Client-ID» → Anwendungstyp: «Desktop-App». Kopiere SOWOHL die Client-ID (.apps.googleusercontent.com) ALS AUCH das Client-Secret (GOCSPX-...): Google verlangt bei Desktop-Apps beides.';
 
   @override
   String get googleGuideOpenCredentials => 'Anmeldedaten öffnen';
 
   @override
-  String get googleGuideStep5Title => 'Client-ID einmalig einfügen';
+  String get googleGuideStep5Title => 'Client-ID & Secret einmalig einfügen';
 
   @override
   String get googleGuideStep5Body =>
-      'Füge die Client-ID unten ein und klicke auf Speichern & weiter. Sie wird lokal für alle deine Google-Drive-Konten gespeichert.';
+      'Füge beide Werte unten ein und tippe auf Speichern & weiter. Sie werden lokal für alle deine Google-Drive-Konten gespeichert.';
 
   @override
   String get googleGuideSaveAndContinue => 'Speichern & weiter';
@@ -618,4 +618,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String updateDownloadFailed(String error) {
     return 'Download oder SHA-256-Prüfung fehlgeschlagen: $error';
   }
+
+  @override
+  String get googleClientSecretLabel => 'Google OAuth Client-Secret (Desktop)';
+
+  @override
+  String get googleGuideTestUsersWarning =>
+      'Wichtig: Unter Zielgruppe → Testnutzer (Test users) MUSST du jede Gmail-Adresse hinzufügen, die du verbinden möchtest – sonst blockiert Google die Anmeldung (Fehler 403).';
 }

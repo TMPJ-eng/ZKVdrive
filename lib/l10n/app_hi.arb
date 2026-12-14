@@ -149,7 +149,7 @@
   "localVaultSubtitle": "बिना किसी सेटअप के • लोकल डिस्क, SSD, USB या iCloud फ़ोल्डर",
   "addGoogleDriveTitle": "Google Drive खाता कनेक्ट करें",
   "accountNameLabel": "खाते का नाम",
-  "googleClientIdHelper": "एक बार सार्वजनिक Google Desktop OAuth Client ID पेस्ट करें (आपके सभी Google Drive खातों के लिए स्थानीय रूप से सहेजा जाएगा)। किसी सीक्रेट की आवश्यकता नहीं है।",
+  "googleClientIdHelper": "अपना Google Desktop OAuth Client ID और Client Secret एक बार पेस्ट करें (आपके सभी Google Drive खातों के लिए स्थानीय रूप से सहेजा जाएगा)। PKCE के साथ भी Google डेस्कटॉप ऐप्स के लिए दोनों की मांग करता है।",
   "connectGoogleButton": "Google से साइन इन करें",
   "switchAccountAction": "खाता / वॉल्ट बदलें",
   "openSetupGuideButton": "चरण-दर-चरण सेटअप गाइड (2 मिनट)",
@@ -166,10 +166,10 @@
   "googleGuideOpenConsentScreen": "OAuth सहमति स्क्रीन खोलें",
   "copyScopeTooltip": "स्कोप कॉपी करें",
   "googleGuideStep4Title": "डेस्कटॉप OAuth Client ID बनाएँ",
-  "googleGuideStep4Body": "Credentials → \"Create Credentials\" → \"OAuth client ID\" → प्रकार: \"Desktop app\" चुनें। केवल .apps.googleusercontent.com से समाप्त होने वाली Client ID कॉपी करें (किसी सीक्रेट की आवश्यकता नहीं)।",
+  "googleGuideStep4Body": "Credentials → «Create Credentials» → «OAuth client ID» → Application type: «Desktop app» पर जाएं। Client ID (.apps.googleusercontent.com) और Client Secret (GOCSPX-...) दोनों कॉपी करें: डेस्कटॉप ऐप्स पर Google दोनों की मांग करता है।",
   "googleGuideOpenCredentials": "Credentials पेज खोलें",
-  "googleGuideStep5Title": "अपनी Client ID एक बार पेस्ट करें",
-  "googleGuideStep5Body": "नीचे Client ID पेस्ट करें और सहेजें और जारी रखें पर क्लिक करें। यह आपके सभी Google Drive खातों के लिए स्थानीय रूप से याद रखी जाएगी।",
+  "googleGuideStep5Title": "अपना Client ID और Secret एक बार पेस्ट करें",
+  "googleGuideStep5Body": "नीचे दोनों मान पेस्ट करें और सहेजें और आगे बढ़ें पर टैप करें। ये आपके सभी Google Drive खातों के लिए स्थानीय रूप से सहेजे जाएंगे।",
   "googleGuideSaveAndContinue": "सहेजें और जारी रखें",
   "downloadAndInstallButton": "डाउनलोड और इंस्टॉल करें",
   "openOnGithubButton": "GitHub पर खोलें",
@@ -177,5 +177,7 @@
   "verifyingUpdateChecksum": "SHA-256 चेकसम सत्यापित हो रहा है...",
   "updateReadyInstalled": "अपडेट सत्यापित (SHA-256 OK) होकर खुल गया है। ZKVdrive को बदलने के लिए इंस्टॉलर का पालन करें — आपके वॉल्ट और सेटिंग्स सुरक्षित रहेंगे।",
   "updateOpenInstallerAgain": "इंस्टॉलर फिर से खोलें",
-  "updateDownloadFailed": "अपडेट डाउनलोड या SHA-256 सत्यापन विफल: {error}"
+  "updateDownloadFailed": "अपडेट डाउनलोड या SHA-256 सत्यापन विफल: {error}",
+  "googleClientSecretLabel": "Google OAuth Client Secret (डेस्कटॉप)",
+  "googleGuideTestUsersWarning": "महत्वपूर्ण: Audience → Test users के अंतर्गत आपको हर वह Gmail पता जोड़ना होगा जिसे आप कनेक्ट करना चाहते हैं, वरना Google साइन-इन ब्लॉक कर देगा (त्रुटि 403)।"
 }

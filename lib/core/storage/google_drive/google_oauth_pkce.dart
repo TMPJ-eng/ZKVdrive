@@ -69,6 +69,7 @@ class GoogleOAuthPkceClient {
     required this.clientId,
     required this.redirectUri,
     required this.authorizer,
+    this.clientSecret,
     OAuthTokenStore? tokenStore,
     http.Client? httpClient,
   })  : _tokenStore = tokenStore ?? InMemoryOAuthTokenStore(),
@@ -87,6 +88,9 @@ class GoogleOAuthPkceClient {
       Uri.parse('https://oauth2.googleapis.com/revoke');
 
   final String clientId;
+  /// Optional OAuth Client Secret (required by Google's token endpoint for
+  /// "Desktop app" OAuth clients even when using PKCE; never embedded in code).
+  final String? clientSecret;
   final Uri redirectUri;
   final OAuthAuthorizer authorizer;
   final OAuthTokenStore _tokenStore;
@@ -163,22 +167,32 @@ class GoogleOAuthPkceClient {
       throw const StorageAuthException('Empty OAuth authorization code.');
     }
 
-    // Exchange authorization code + PKCE code_verifier (NO client_secret).
+    // Exchange authorization code + PKCE code_verifier.
+    // Google's "Desktop app" OAuth clients also require client_secret on the
+    // token endpoint (per Google's Installed App OAuth 2.0 specification).
+    final tokenBody = <String, String>{
+      'client_id': clientId,
+      'redirect_uri': redirectUri.toString(),
+      'grant_type': 'authorization_code',
+      'code': authCode,
+      'code_verifier': codeVerifier,
+    };
+    final secret = clientSecret?.trim();
+    if (secret != null && secret.isNotEmpty) {
+      tokenBody['client_secret'] = secret;
+    }
+
     final response = await _httpClient.post(
       _tokenEndpoint,
       headers: const {'Content-Type': 'application/x-www-form-urlencoded'},
-      body: {
-        'client_id': clientId,
-        'redirect_uri': redirectUri.toString(),
-        'grant_type': 'authorization_code',
-        'code': authCode,
-        'code_verifier': codeVerifier,
-      },
+      body: tokenBody,
     );
 
     if (response.statusCode != 200) {
+      final detail = _extractOAuthErrorDetail(response.body);
       throw StorageAuthException(
-        'OAuth token exchange failed with HTTP ${response.statusCode}.',
+        'OAuth token exchange failed with HTTP ${response.statusCode}'
+        '${detail != null ? ' ($detail)' : ''}.',
       );
     }
 
@@ -233,21 +247,29 @@ class GoogleOAuthPkceClient {
   }
 
   Future<OAuthTokens> _refreshTokens(String refreshToken) async {
+    final refreshBody = <String, String>{
+      'client_id': clientId,
+      'grant_type': 'refresh_token',
+      'refresh_token': refreshToken,
+    };
+    final secret = clientSecret?.trim();
+    if (secret != null && secret.isNotEmpty) {
+      refreshBody['client_secret'] = secret;
+    }
+
     final response = await _httpClient.post(
       _tokenEndpoint,
       headers: const {'Content-Type': 'application/x-www-form-urlencoded'},
-      body: {
-        'client_id': clientId,
-        'grant_type': 'refresh_token',
-        'refresh_token': refreshToken,
-      },
+      body: refreshBody,
     );
 
     if (response.statusCode != 200) {
       _cachedTokens = null;
       await _tokenStore.clear();
+      final detail = _extractOAuthErrorDetail(response.body);
       throw StorageAuthException(
-        'OAuth token refresh failed with HTTP ${response.statusCode}.',
+        'OAuth token refresh failed with HTTP ${response.statusCode}'
+        '${detail != null ? ' ($detail)' : ''}.',
       );
     }
 
@@ -258,6 +280,22 @@ class GoogleOAuthPkceClient {
     _cachedTokens = refreshed;
     await _tokenStore.write(refreshed);
     return refreshed;
+  }
+
+  static String? _extractOAuthErrorDetail(String body) {
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is Map<String, dynamic>) {
+        final err = decoded['error'] as String?;
+        final desc = decoded['error_description'] as String?;
+        if (err != null && desc != null && desc.isNotEmpty) {
+          return '$err: $desc';
+        }
+        if (err != null && err.isNotEmpty) return err;
+        if (desc != null && desc.isNotEmpty) return desc;
+      }
+    } catch (_) {}
+    return null;
   }
 
   OAuthTokens _parseTokenResponse(

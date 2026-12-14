@@ -496,7 +496,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get googleClientIdHelper =>
-      '只需粘贴一次公开的 Google Desktop OAuth Client ID（本地保存，可供所有 Google Drive 账户复用），无需 client secret。';
+      '只需粘贴一次您的 Google 桌面应用 OAuth Client ID 和 Client Secret（保存在本地，可供所有 Google Drive 账户复用）。即使使用 PKCE，Google 仍要求桌面应用同时提供两者。';
 
   @override
   String get connectGoogleButton => '使用 Google 登录';
@@ -552,17 +552,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get googleGuideStep4Body =>
-      '前往凭据 →“创建凭据”→“OAuth 客户端 ID”→ 应用类型选择“桌面应用 (Desktop app)”。仅复制以 .apps.googleusercontent.com 结尾的客户端 ID（无需任何密钥）。';
+      '进入「凭据」→「创建凭据」→「OAuth 客户端 ID」→ 应用类型选择「桌面应用」(Desktop app)。请同时复制 Client ID（以 .apps.googleusercontent.com 结尾）和 Client Secret（以 GOCSPX- 开头）：Google 要求桌面应用同时提供两者。';
 
   @override
   String get googleGuideOpenCredentials => '打开凭据页面';
 
   @override
-  String get googleGuideStep5Title => '粘贴一次您的 Client ID';
+  String get googleGuideStep5Title => '一次性粘贴 Client ID 和 Client Secret';
 
   @override
   String get googleGuideStep5Body =>
-      '将 Client ID 粘贴到下方并点击保存并继续。它将在本地记住，供您所有 Google Drive 账户使用。';
+      '将两者粘贴到下方并点击「保存并继续」。它们会保存在本地，供您的所有 Google Drive 账户使用。';
 
   @override
   String get googleGuideSaveAndContinue => '保存并继续';
@@ -592,4 +592,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String updateDownloadFailed(String error) {
     return '更新下载或 SHA-256 校验失败：$error';
   }
+
+  @override
+  String get googleClientSecretLabel => 'Google OAuth Client Secret（桌面端）';
+
+  @override
+  String get googleGuideTestUsersWarning =>
+      '重要：在「目标群体 (Audience) → 测试用户 (Test users)」中，您必须添加每一个要连接的 Gmail 邮箱地址，否则 Google 会拦截登录（403 错误）。';
 }

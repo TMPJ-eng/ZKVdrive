@@ -249,7 +249,7 @@
   "localVaultSubtitle": "Zero setup • Local disk, external SSD, USB, or iCloud folder",
   "addGoogleDriveTitle": "Connect a Google Drive account",
   "accountNameLabel": "Account name",
-  "googleClientIdHelper": "Paste a public Google Desktop OAuth Client ID once (saved locally for all your Google Drive accounts). No client secret is ever needed.",
+  "googleClientIdHelper": "Paste your Google Desktop OAuth Client ID & Client Secret once (saved locally for all your Google Drive accounts). Google requires both for Desktop apps even with PKCE.",
   "connectGoogleButton": "Sign in with Google",
   "switchAccountAction": "Switch account / vault",
   "openSetupGuideButton": "Step-by-step setup guide (2 min)",
@@ -266,10 +266,10 @@
   "googleGuideOpenConsentScreen": "Open OAuth Consent Screen",
   "copyScopeTooltip": "Copy scope URL",
   "googleGuideStep4Title": "Create a Desktop OAuth Client ID",
-  "googleGuideStep4Body": "Go to Credentials → \"Create Credentials\" → \"OAuth client ID\" → Application type: \"Desktop app\". Copy ONLY the Client ID ending in .apps.googleusercontent.com (never copy or enter any Client Secret).",
+  "googleGuideStep4Body": "Go to Credentials → \"Create Credentials\" → \"OAuth client ID\" → Application type: \"Desktop app\". Copy BOTH the Client ID (ending in .apps.googleusercontent.com) AND the Client Secret (starting with GOCSPX-): Google requires both on Desktop apps even when using PKCE.",
   "googleGuideOpenCredentials": "Open Credentials page",
-  "googleGuideStep5Title": "Paste your Client ID once",
-  "googleGuideStep5Body": "Paste the Client ID below and tap Save & Continue. It will be remembered locally for all your Google Drive accounts.",
+  "googleGuideStep5Title": "Paste your Client ID & Secret once",
+  "googleGuideStep5Body": "Paste both values below and tap Save & Continue. They are stored locally on your device and reused for all your Google Drive accounts.",
   "googleGuideSaveAndContinue": "Save & Continue",
   "downloadAndInstallButton": "Download & install",
   "openOnGithubButton": "Open on GitHub",
@@ -291,5 +291,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "googleClientSecretLabel": "Google OAuth Client Secret (Desktop)",
+  "googleGuideTestUsersWarning": "Important: under Audience → Test users, you MUST add every Gmail address you want to connect, otherwise Google will block sign-in (Error 403: access_denied)."
 }

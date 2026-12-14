@@ -74,6 +74,7 @@ class DesktopOAuthLoopback {
   static Future<GoogleDriveProvider> createGoogleDriveProvider({
     required String accountId,
     required String clientId,
+    String? clientSecret,
     OAuthTokenStore? tokenStore,
   }) async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -82,6 +83,7 @@ class DesktopOAuthLoopback {
 
     final oauthClient = GoogleOAuthPkceClient(
       clientId: clientId,
+      clientSecret: clientSecret,
       redirectUri: redirectUri,
       tokenStore: tokenStore ?? SecureOAuthTokenStore(accountId: accountId),
       authorizer: (authUrl, expectedRedirectUri) async {

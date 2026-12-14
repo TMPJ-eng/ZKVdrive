@@ -391,16 +391,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Google Drive Setup Guide'), findsOneWidget);
 
-    await tester.drag(find.byType(ListView), const Offset(0, -1200));
+    await tester.drag(find.byType(ListView), const Offset(0, -1500));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('google_guide_client_id_field')),
       'my-test-id.apps.googleusercontent.com',
     );
+    await tester.enterText(
+      find.byKey(const Key('google_guide_client_secret_field')),
+      'GOCSPX-test-desktop-secret',
+    );
     await tester.pump();
+    await tester.ensureVisible(
+      find.byKey(const Key('google_guide_save_button')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('google_guide_save_button')));
     await tester.pumpAndSettle();
 
     expect(find.text('my-test-id.apps.googleusercontent.com'), findsOneWidget);
+    expect(find.text('GOCSPX-test-desktop-secret'), findsOneWidget);
   });
 }

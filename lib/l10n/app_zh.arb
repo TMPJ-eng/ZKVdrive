@@ -149,7 +149,7 @@
   "localVaultSubtitle": "零配置 • 本地磁盘、外接 SSD、U 盘或 iCloud 文件夹",
   "addGoogleDriveTitle": "连接 Google Drive 账户",
   "accountNameLabel": "账户名称",
-  "googleClientIdHelper": "只需粘贴一次公开的 Google Desktop OAuth Client ID（本地保存，可供所有 Google Drive 账户复用），无需 client secret。",
+  "googleClientIdHelper": "只需粘贴一次您的 Google 桌面应用 OAuth Client ID 和 Client Secret（保存在本地，可供所有 Google Drive 账户复用）。即使使用 PKCE，Google 仍要求桌面应用同时提供两者。",
   "connectGoogleButton": "使用 Google 登录",
   "switchAccountAction": "切换账户 / 保险库",
   "openSetupGuideButton": "分步配置教程（2 分钟）",
@@ -166,10 +166,10 @@
   "googleGuideOpenConsentScreen": "打开 OAuth 同意屏幕",
   "copyScopeTooltip": "复制权限范围",
   "googleGuideStep4Title": "创建桌面端 OAuth 客户端 ID",
-  "googleGuideStep4Body": "前往凭据 →“创建凭据”→“OAuth 客户端 ID”→ 应用类型选择“桌面应用 (Desktop app)”。仅复制以 .apps.googleusercontent.com 结尾的客户端 ID（无需任何密钥）。",
+  "googleGuideStep4Body": "进入「凭据」→「创建凭据」→「OAuth 客户端 ID」→ 应用类型选择「桌面应用」(Desktop app)。请同时复制 Client ID（以 .apps.googleusercontent.com 结尾）和 Client Secret（以 GOCSPX- 开头）：Google 要求桌面应用同时提供两者。",
   "googleGuideOpenCredentials": "打开凭据页面",
-  "googleGuideStep5Title": "粘贴一次您的 Client ID",
-  "googleGuideStep5Body": "将 Client ID 粘贴到下方并点击保存并继续。它将在本地记住，供您所有 Google Drive 账户使用。",
+  "googleGuideStep5Title": "一次性粘贴 Client ID 和 Client Secret",
+  "googleGuideStep5Body": "将两者粘贴到下方并点击「保存并继续」。它们会保存在本地，供您的所有 Google Drive 账户使用。",
   "googleGuideSaveAndContinue": "保存并继续",
   "downloadAndInstallButton": "下载并安装",
   "openOnGithubButton": "在 GitHub 上打开",
@@ -177,5 +177,7 @@
   "verifyingUpdateChecksum": "正在校验 SHA-256 哈希...",
   "updateReadyInstalled": "更新已通过 SHA-256 校验并打开。请按安装程序替换 ZKVdrive —— 您的保险库和设置会完整保留。",
   "updateOpenInstallerAgain": "重新打开安装程序",
-  "updateDownloadFailed": "更新下载或 SHA-256 校验失败：{error}"
+  "updateDownloadFailed": "更新下载或 SHA-256 校验失败：{error}",
+  "googleClientSecretLabel": "Google OAuth Client Secret（桌面端）",
+  "googleGuideTestUsersWarning": "重要：在「目标群体 (Audience) → 测试用户 (Test users)」中，您必须添加每一个要连接的 Gmail 邮箱地址，否则 Google 会拦截登录（403 错误）。"
 }

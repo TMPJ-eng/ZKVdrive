@@ -149,7 +149,7 @@
   "localVaultSubtitle": "بدون إعداد • قرص محلي أو SSD خارجي أو USB أو مجلد iCloud",
   "addGoogleDriveTitle": "ربط حساب Google Drive",
   "accountNameLabel": "اسم الحساب",
-  "googleClientIdHelper": "ألصق معرّف عميل Google OAuth العام مرة واحدة (يُحفظ محليًا لجميع حسابات Google Drive لديك). لا حاجة لأي سر عميل.",
+  "googleClientIdHelper": "ألصق معرّف العميل (Client ID) وسرّ العميل (Client Secret) لتطبيق سطح المكتب من Google مرة واحدة (يُحفظان محليًا لجميع حسابات Google Drive لديك). تتطلب Google كليهما لتطبيقات سطح المكتب حتى مع PKCE.",
   "connectGoogleButton": "تسجيل الدخول عبر Google",
   "switchAccountAction": "تبديل الحساب / الخزنة",
   "openSetupGuideButton": "دليل الإعداد خطوة بخطوة (دقيقتان)",
@@ -166,10 +166,10 @@
   "googleGuideOpenConsentScreen": "فتح شاشة موافقة OAuth",
   "copyScopeTooltip": "نسخ النطاق",
   "googleGuideStep4Title": "إنشاء معرّف عميل OAuth لسطح المكتب",
-  "googleGuideStep4Body": "انتقل إلى Credentials → Create Credentials → OAuth client ID → النوع: Desktop app. انسخ فقط Client ID الذي ينتهي بـ .apps.googleusercontent.com (لا حاجة لأي Client Secret).",
+  "googleGuideStep4Body": "انتقل إلى بيانات الاعتماد ← إنشاء بيانات اعتماد ← معرّف عميل OAuth ← نوع التطبيق: «تطبيق سطح مكتب» (Desktop app). انسخ كلاً من Client ID (.apps.googleusercontent.com) وClient Secret (GOCSPX-...) لأن Google تتطلب كليهما على سطح المكتب.",
   "googleGuideOpenCredentials": "فتح صفحة Credentials",
-  "googleGuideStep5Title": "ألصق Client ID مرة واحدة",
-  "googleGuideStep5Body": "ألصق المعرّف أدناه ثم اضغط حفظ ومتابعة. سيُحفظ محليًا لجميع حسابات Google Drive لديك.",
+  "googleGuideStep5Title": "ألصق Client ID وClient Secret مرة واحدة",
+  "googleGuideStep5Body": "ألصق القيمتين أدناه واضغط حفظ ومتابعة. سيتم حفظهما محليًا لجميع حسابات Google Drive لديك.",
   "googleGuideSaveAndContinue": "حفظ ومتابعة",
   "downloadAndInstallButton": "تنزيل وتثبيت",
   "openOnGithubButton": "فتح على GitHub",
@@ -177,5 +177,7 @@
   "verifyingUpdateChecksum": "جارٍ التحقق من بصمة SHA-256...",
   "updateReadyInstalled": "تم التحقق من التحديث (SHA-256 سليم) وفتحه. اتبع المثبّت لاستبدال ZKVdrive — ستبقى خزائنك وإعداداتك محفوظة.",
   "updateOpenInstallerAgain": "فتح المثبّت مرة أخرى",
-  "updateDownloadFailed": "فشل تنزيل التحديث أو التحقق من SHA-256: {error}"
+  "updateDownloadFailed": "فشل تنزيل التحديث أو التحقق من SHA-256: {error}",
+  "googleClientSecretLabel": "سرّ عميل Google OAuth (سطح المكتب)",
+  "googleGuideTestUsersWarning": "مهم: في قسم الجمهور (Audience) ← المستخدمون التجريبيون (Test users)، يجب إضافة كل عنوان Gmail تريد ربطه، وإلا ستحظر Google تسجيل الدخول (خطأ 403)."
 }
