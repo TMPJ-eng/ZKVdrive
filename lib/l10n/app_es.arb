@@ -132,5 +132,14 @@
   "aboutGithubHeading": "Código fuente y reporte de vulnerabilidades",
   "aboutOpenGithub": "Abrir repositorio en GitHub",
   "aboutGithubCopied": "Enlace de GitHub copiado: https://github.com/TMPJ-eng/ZKVdrive",
-  "googleClientIdMissing": "Configura GOOGLE_CLIENT_ID mediante --dart-define=GOOGLE_CLIENT_ID=... para activar Google Drive OAuth PKCE."
+  "googleClientIdMissing": "Configura GOOGLE_CLIENT_ID mediante --dart-define=GOOGLE_CLIENT_ID=... para activar Google Drive OAuth PKCE.",
+  "currentVersionLabel": "Versión {version}",
+  "updatesSectionTitle": "Actualizaciones",
+  "updatesManualOnlyNote": "ZKVdrive nunca busca actualizaciones automáticamente. Pulsa abajo para consultar GitHub Releases bajo demanda.",
+  "checkForUpdatesButton": "Buscar actualizaciones",
+  "checkingForUpdates": "Consultando GitHub Releases...",
+  "updateAvailableMessage": "Hay una nueva versión ({version}) disponible en GitHub Releases.",
+  "downloadUpdateButton": "Descargar actualización",
+  "appUpToDateMessage": "ZKVdrive está actualizado (v{version}).",
+  "updateCheckError": "No se pudieron comprobar las actualizaciones ahora. Revisa tu conexión."
 }

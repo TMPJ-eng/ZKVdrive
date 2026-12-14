@@ -1,25 +1,94 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../app/update_checker_service.dart';
 import '../../l10n/app_localizations.dart';
 
 /// "About & Security" screen explaining ZKVdrive's 100% zero-knowledge design,
-/// GNU GPLv3 license, and direct link to the GitHub repository.
-class AboutSecurityScreen extends StatelessWidget {
-  const AboutSecurityScreen({super.key});
+/// GNU GPLv3 license, current local app version, 100% manual update check, and
+/// direct link to the GitHub repository.
+class AboutSecurityScreen extends StatefulWidget {
+  const AboutSecurityScreen({
+    super.key,
+    this.updateChecker,
+    this.currentVersionOverride,
+  });
+
+  final UpdateCheckerService? updateChecker;
+  final String? currentVersionOverride;
 
   static final Uri githubRepoUri =
       Uri.parse('https://github.com/TMPJ-eng/ZKVdrive');
 
-  Future<void> _openGithub(BuildContext context) async {
+  @override
+  State<AboutSecurityScreen> createState() => _AboutSecurityScreenState();
+}
+
+class _AboutSecurityScreenState extends State<AboutSecurityScreen> {
+  late final UpdateCheckerService _checker;
+  String? _localVersion;
+  bool _checkingUpdate = false;
+  UpdateCheckResult? _updateResult;
+  String? _updateError;
+
+  @override
+  void initState() {
+    super.initState();
+    _checker = widget.updateChecker ?? UpdateCheckerService();
+    if (widget.currentVersionOverride != null) {
+      _localVersion = widget.currentVersionOverride;
+    } else {
+      _loadLocalVersion();
+    }
+  }
+
+  Future<void> _loadLocalVersion() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      if (mounted) {
+        setState(() => _localVersion = info.version);
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _localVersion = '0.1.0');
+      }
+    }
+  }
+
+  Future<void> _checkForUpdates() async {
+    if (_checkingUpdate) return;
+    setState(() {
+      _checkingUpdate = true;
+      _updateError = null;
+      _updateResult = null;
+    });
+
+    try {
+      final result = await _checker.checkForUpdates(
+        currentVersion: _localVersion ?? '0.1.0',
+      );
+      if (!mounted) return;
+      setState(() => _updateResult = result);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _updateError = e.toString());
+    } finally {
+      if (mounted) {
+        setState(() => _checkingUpdate = false);
+      }
+    }
+  }
+
+  Future<void> _openUri(BuildContext context, Uri uri) async {
     final l10n = AppLocalizations.of(context);
     final launched = await launchUrl(
-      githubRepoUri,
+      uri,
       mode: LaunchMode.externalApplication,
     );
     if (!launched && context.mounted) {
-      await Clipboard.setData(ClipboardData(text: githubRepoUri.toString()));
+      await Clipboard.setData(ClipboardData(text: uri.toString()));
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(l10n.aboutGithubCopied)),
@@ -33,6 +102,7 @@ class AboutSecurityScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final l10n = AppLocalizations.of(context);
+    final versionText = _localVersion ?? '…';
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.aboutSecurityTitle)),
@@ -70,7 +140,133 @@ class AboutSecurityScreen extends StatelessWidget {
               color: scheme.onSurfaceVariant,
             ),
           ),
+          const SizedBox(height: 6),
+          Text(
+            l10n.currentVersionLabel(versionText),
+            key: const Key('about_current_version_text'),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: scheme.primary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           const SizedBox(height: 20),
+
+          // Manual opt-in update checker card (zero unsolicited traffic)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.system_update_alt_rounded, color: scheme.primary),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          l10n.updatesSectionTitle,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    l10n.updatesManualOnlyNote,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  FilledButton.tonalIcon(
+                    key: const Key('about_check_updates_button'),
+                    onPressed: _checkingUpdate ? null : _checkForUpdates,
+                    icon: _checkingUpdate
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.refresh_rounded),
+                    label: Text(
+                      _checkingUpdate
+                          ? l10n.checkingForUpdates
+                          : l10n.checkForUpdatesButton,
+                    ),
+                  ),
+
+                  if (_updateError != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      l10n.updateCheckError,
+                      style: TextStyle(color: scheme.error),
+                    ),
+                  ],
+
+                  if (_updateResult != null) ...[
+                    const SizedBox(height: 12),
+                    if (_updateResult!.hasUpdate) ...[
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: scheme.primaryContainer,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              l10n.updateAvailableMessage(
+                                _updateResult!.latestVersion,
+                              ),
+                              key: const Key('about_update_available_text'),
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: scheme.onPrimaryContainer,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            FilledButton.icon(
+                              key: const Key('about_download_update_button'),
+                              onPressed: () =>
+                                  _openUri(context, _updateResult!.targetUri),
+                              icon: const Icon(Icons.download_rounded),
+                              label: Text(l10n.downloadUpdateButton),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ] else ...[
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.check_circle_rounded,
+                            color: Colors.green,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              l10n.appUpToDateMessage(versionText),
+                              key: const Key('about_up_to_date_text'),
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
 
           _InfoSectionCard(
             icon: Icons.enhanced_encryption_rounded,
@@ -130,7 +326,8 @@ class AboutSecurityScreen extends StatelessWidget {
                   const SizedBox(height: 14),
                   FilledButton.icon(
                     key: const Key('about_open_github_button'),
-                    onPressed: () => _openGithub(context),
+                    onPressed: () =>
+                        _openUri(context, AboutSecurityScreen.githubRepoUri),
                     icon: const Icon(Icons.open_in_new_rounded),
                     label: Text(l10n.aboutOpenGithub),
                   ),

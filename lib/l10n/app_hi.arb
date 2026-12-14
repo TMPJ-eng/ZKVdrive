@@ -132,5 +132,14 @@
   "aboutGithubHeading": "सोर्स कोड और सुरक्षा त्रुटि रिपोर्टिंग",
   "aboutOpenGithub": "GitHub रिपॉजिटरी खोलें",
   "aboutGithubCopied": "GitHub लिंक कॉपी किया गया: https://github.com/TMPJ-eng/ZKVdrive",
-  "googleClientIdMissing": "Google Drive OAuth PKCE सक्षम करने के लिए --dart-define=GOOGLE_CLIENT_ID=... के माध्यम से GOOGLE_CLIENT_ID कॉन्फ़िगर करें।"
+  "googleClientIdMissing": "Google Drive OAuth PKCE सक्षम करने के लिए --dart-define=GOOGLE_CLIENT_ID=... के माध्यम से GOOGLE_CLIENT_ID कॉन्फ़िगर करें।",
+  "currentVersionLabel": "संस्करण {version}",
+  "updatesSectionTitle": "अपडेट",
+  "updatesManualOnlyNote": "ZKVdrive कभी भी अपने आप अपडेट की जाँच नहीं करता। मांग पर GitHub Releases जांचने के लिए नीचे क्लिक करें।",
+  "checkForUpdatesButton": "अपडेट जांचें",
+  "checkingForUpdates": "GitHub Releases की जाँच हो रही है...",
+  "updateAvailableMessage": "GitHub Releases पर एक नया संस्करण ({version}) उपलब्ध है।",
+  "downloadUpdateButton": "अपडेट डाउनलोड करें",
+  "appUpToDateMessage": "ZKVdrive अप-टू-डेट है (v{version})।",
+  "updateCheckError": "अभी अपडेट की जाँच नहीं हो सकी। कृपया अपना कनेक्शन जांचें।"
 }

@@ -459,4 +459,39 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get googleClientIdMissing =>
       'Configura GOOGLE_CLIENT_ID mediante --dart-define=GOOGLE_CLIENT_ID=... para activar Google Drive OAuth PKCE.';
+
+  @override
+  String currentVersionLabel(String version) {
+    return 'Versión $version';
+  }
+
+  @override
+  String get updatesSectionTitle => 'Actualizaciones';
+
+  @override
+  String get updatesManualOnlyNote =>
+      'ZKVdrive nunca busca actualizaciones automáticamente. Pulsa abajo para consultar GitHub Releases bajo demanda.';
+
+  @override
+  String get checkForUpdatesButton => 'Buscar actualizaciones';
+
+  @override
+  String get checkingForUpdates => 'Consultando GitHub Releases...';
+
+  @override
+  String updateAvailableMessage(String version) {
+    return 'Hay una nueva versión ($version) disponible en GitHub Releases.';
+  }
+
+  @override
+  String get downloadUpdateButton => 'Descargar actualización';
+
+  @override
+  String appUpToDateMessage(String version) {
+    return 'ZKVdrive está actualizado (v$version).';
+  }
+
+  @override
+  String get updateCheckError =>
+      'No se pudieron comprobar las actualizaciones ahora. Revisa tu conexión.';
 }

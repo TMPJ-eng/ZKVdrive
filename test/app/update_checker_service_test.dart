@@ -1,0 +1,141 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zkvdrive/app/update_checker_service.dart';
+import 'package:zkvdrive/features/settings/about_security_screen.dart';
+import 'package:zkvdrive/l10n/app_localizations.dart';
+
+void main() {
+  group('UpdateCheckerService.compareSemver', () {
+    test('compares major, minor, patch and ignores v prefix or build metadata', () {
+      expect(UpdateCheckerService.compareSemver('v0.1.1', '0.1.0'), greaterThan(0));
+      expect(UpdateCheckerService.compareSemver('v0.1.1', '0.1.1+2'), equals(0));
+      expect(UpdateCheckerService.compareSemver('v0.1.0', '0.2.0'), lessThan(0));
+      expect(UpdateCheckerService.compareSemver('1.0.0', 'v0.9.9'), greaterThan(0));
+    });
+  });
+
+  group('UpdateCheckerService.checkForUpdates', () {
+    test('detects newer release and selects OS-matching binary asset', () async {
+      final mockHttp = MockClient((request) async {
+        expect(
+          request.url.toString(),
+          equals('https://api.github.com/repos/TMPJ-eng/ZKVdrive/releases/latest'),
+        );
+        return http.Response(
+          jsonEncode({
+            'tag_name': 'v0.2.0',
+            'html_url': 'https://github.com/TMPJ-eng/ZKVdrive/releases/tag/v0.2.0',
+            'assets': [
+              {
+                'name': 'ZKVdrive-v0.2.0-macos.dmg',
+                'browser_download_url':
+                    'https://github.com/TMPJ-eng/ZKVdrive/releases/download/v0.2.0/ZKVdrive-v0.2.0-macos.dmg',
+              },
+              {
+                'name': 'ZKVdrive-v0.2.0-android.apk',
+                'browser_download_url':
+                    'https://github.com/TMPJ-eng/ZKVdrive/releases/download/v0.2.0/ZKVdrive-v0.2.0-android.apk',
+              },
+            ],
+          }),
+          200,
+        );
+      });
+
+      final service = UpdateCheckerService(
+        httpClient: mockHttp,
+        platformOverride: 'macos',
+      );
+      final result = await service.checkForUpdates(currentVersion: '0.1.1');
+
+      expect(result.hasUpdate, isTrue);
+      expect(result.latestVersion, equals('v0.2.0'));
+      expect(
+        result.targetUri.toString(),
+        endsWith('ZKVdrive-v0.2.0-macos.dmg'),
+      );
+    });
+
+    test('reports up to date when local version matches latest release', () async {
+      final mockHttp = MockClient(
+        (_) async => http.Response(
+          jsonEncode({
+            'tag_name': 'v0.1.1',
+            'html_url': 'https://github.com/TMPJ-eng/ZKVdrive/releases/tag/v0.1.1',
+            'assets': [],
+          }),
+          200,
+        ),
+      );
+
+      final service = UpdateCheckerService(httpClient: mockHttp);
+      final result = await service.checkForUpdates(currentVersion: '0.1.1');
+
+      expect(result.hasUpdate, isFalse);
+      expect(result.latestVersion, equals('v0.1.1'));
+    });
+
+    test('throws UpdateCheckException on HTTP error', () async {
+      final mockHttp = MockClient((_) async => http.Response('rate limited', 403));
+      final service = UpdateCheckerService(httpClient: mockHttp);
+
+      await expectLater(
+        service.checkForUpdates(currentVersion: '0.1.1'),
+        throwsA(isA<UpdateCheckException>()),
+      );
+    });
+  });
+
+  group('AboutSecurityScreen manual update checker UI', () {
+    testWidgets('makes zero HTTP calls on mount and checks only when user taps button', (
+      WidgetTester tester,
+    ) async {
+      var httpCallCount = 0;
+      final mockHttp = MockClient((_) async {
+        httpCallCount++;
+        return http.Response(
+          jsonEncode({
+            'tag_name': 'v0.2.5',
+            'html_url': 'https://github.com/TMPJ-eng/ZKVdrive/releases/tag/v0.2.5',
+            'assets': [],
+          }),
+          200,
+        );
+      });
+
+      final service = UpdateCheckerService(httpClient: mockHttp);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: AboutSecurityScreen(
+            updateChecker: service,
+            currentVersionOverride: '0.1.1',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Zero unsolicited traffic on screen open
+      expect(httpCallCount, equals(0));
+      expect(find.text('Version 0.1.1'), findsOneWidget);
+
+      // User manually clicks "Check for updates"
+      await tester.tap(find.byKey(const Key('about_check_updates_button')));
+      await tester.pumpAndSettle();
+
+      expect(httpCallCount, equals(1));
+      expect(find.byKey(const Key('about_update_available_text')), findsOneWidget);
+      expect(find.byKey(const Key('about_download_update_button')), findsOneWidget);
+    });
+  });
+}

@@ -132,5 +132,14 @@
   "aboutGithubHeading": "الشيفرة المصدرية والإبلاغ عن الثغرات",
   "aboutOpenGithub": "فتح مستودع GitHub",
   "aboutGithubCopied": "تم نسخ رابط GitHub: https://github.com/TMPJ-eng/ZKVdrive",
-  "googleClientIdMissing": "قم بتعيين GOOGLE_CLIENT_ID عبر --dart-define=GOOGLE_CLIENT_ID=... لتفعيل Google Drive OAuth PKCE."
+  "googleClientIdMissing": "قم بتعيين GOOGLE_CLIENT_ID عبر --dart-define=GOOGLE_CLIENT_ID=... لتفعيل Google Drive OAuth PKCE.",
+  "currentVersionLabel": "الإصدار {version}",
+  "updatesSectionTitle": "التحديثات",
+  "updatesManualOnlyNote": "لا يتحقق ZKVdrive من التحديثات تلقائيًا أبدًا. انقر أدناه للتحقق يدويًا من GitHub Releases.",
+  "checkForUpdatesButton": "التحقق من التحديثات",
+  "checkingForUpdates": "جاري التحقق من GitHub Releases...",
+  "updateAvailableMessage": "يتوفر إصدار أحدث ({version}) على GitHub Releases.",
+  "downloadUpdateButton": "تنزيل التحديث",
+  "appUpToDateMessage": "تطبيق ZKVdrive محدّث (v{version}).",
+  "updateCheckError": "تعذّر التحقق من التحديثات حاليًا. يرجى التحقق من اتصالك."
 }

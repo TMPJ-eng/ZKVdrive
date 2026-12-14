@@ -438,4 +438,38 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get googleClientIdMissing =>
       '请通过 --dart-define=GOOGLE_CLIENT_ID=... 配置 GOOGLE_CLIENT_ID 以启用 Google Drive OAuth PKCE。';
+
+  @override
+  String currentVersionLabel(String version) {
+    return '版本 $version';
+  }
+
+  @override
+  String get updatesSectionTitle => '更新';
+
+  @override
+  String get updatesManualOnlyNote =>
+      'ZKVdrive 绝不会自动检查更新。点击下方按钮按需查询 GitHub Releases。';
+
+  @override
+  String get checkForUpdatesButton => '检查更新';
+
+  @override
+  String get checkingForUpdates => '正在查询 GitHub Releases...';
+
+  @override
+  String updateAvailableMessage(String version) {
+    return 'GitHub Releases 上有新版本 ($version) 可用。';
+  }
+
+  @override
+  String get downloadUpdateButton => '下载更新';
+
+  @override
+  String appUpToDateMessage(String version) {
+    return 'ZKVdrive 已是最新版本 (v$version)。';
+  }
+
+  @override
+  String get updateCheckError => '暂时无法检查更新，请检查网络连接。';
 }

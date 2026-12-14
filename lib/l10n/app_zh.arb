@@ -132,5 +132,14 @@
   "aboutGithubHeading": "源代码与安全漏洞报告",
   "aboutOpenGithub": "打开 GitHub 仓库",
   "aboutGithubCopied": "GitHub 链接已复制：https://github.com/TMPJ-eng/ZKVdrive",
-  "googleClientIdMissing": "请通过 --dart-define=GOOGLE_CLIENT_ID=... 配置 GOOGLE_CLIENT_ID 以启用 Google Drive OAuth PKCE。"
+  "googleClientIdMissing": "请通过 --dart-define=GOOGLE_CLIENT_ID=... 配置 GOOGLE_CLIENT_ID 以启用 Google Drive OAuth PKCE。",
+  "currentVersionLabel": "版本 {version}",
+  "updatesSectionTitle": "更新",
+  "updatesManualOnlyNote": "ZKVdrive 绝不会自动检查更新。点击下方按钮按需查询 GitHub Releases。",
+  "checkForUpdatesButton": "检查更新",
+  "checkingForUpdates": "正在查询 GitHub Releases...",
+  "updateAvailableMessage": "GitHub Releases 上有新版本 ({version}) 可用。",
+  "downloadUpdateButton": "下载更新",
+  "appUpToDateMessage": "ZKVdrive 已是最新版本 (v{version})。",
+  "updateCheckError": "暂时无法检查更新，请检查网络连接。"
 }

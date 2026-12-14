@@ -908,6 +908,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Configure GOOGLE_CLIENT_ID via --dart-define=GOOGLE_CLIENT_ID=... to enable Google Drive OAuth PKCE.'**
   String get googleClientIdMissing;
+
+  /// No description provided for @currentVersionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String currentVersionLabel(String version);
+
+  /// No description provided for @updatesSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates'**
+  String get updatesSectionTitle;
+
+  /// No description provided for @updatesManualOnlyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'ZKVdrive never checks for updates automatically. Click below to query GitHub Releases on demand.'**
+  String get updatesManualOnlyNote;
+
+  /// No description provided for @checkForUpdatesButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get checkForUpdatesButton;
+
+  /// No description provided for @checkingForUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking GitHub Releases...'**
+  String get checkingForUpdates;
+
+  /// No description provided for @updateAvailableMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'A newer version ({version}) is available on GitHub Releases.'**
+  String updateAvailableMessage(String version);
+
+  /// No description provided for @downloadUpdateButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Download update'**
+  String get downloadUpdateButton;
+
+  /// No description provided for @appUpToDateMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'ZKVdrive is up to date (v{version}).'**
+  String appUpToDateMessage(String version);
+
+  /// No description provided for @updateCheckError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to check for updates right now. Please check your connection.'**
+  String get updateCheckError;
 }
 
 class _AppLocalizationsDelegate
