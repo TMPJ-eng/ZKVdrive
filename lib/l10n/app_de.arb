@@ -183,5 +183,17 @@
   "uploadFolderAction": "Ordner hochladen",
   "restartToUpdateButton": "Zum Aktualisieren neu starten",
   "updateReadyToRestart": "Update {version} wurde geprüft (SHA-256 OK) und ist bereit. Klicke auf Neu starten, um es automatisch anzuwenden — deine Tresore und Einstellungen bleiben erhalten.",
-  "preparingUpdateInstall": "Update wird vorbereitet..."
+  "preparingUpdateInstall": "Update wird vorbereitet...",
+  "foldersSectionLabel": "Ordner",
+  "filesSectionLabel": "Dateien",
+  "gridViewTooltip": "Rasteransicht",
+  "listViewTooltip": "Listenansicht",
+  "storageUsedLabel": "{count} verschlüsselte Dateien • {size}",
+  "multiSyncAction": "Mit anderen Tresoren synchronisieren",
+  "multiSyncDialogTitle": "In andere Tresore spiegeln",
+  "multiSyncDialogSubtitle": "Wähle einen oder mehrere Tresore (Google Drive, lokaler Ordner, SSD…), um diesen Inhalt zu kopieren und neu zu verschlüsseln. Identische Dateien werden übersprungen.",
+  "multiSyncNoOtherVaults": "Füge zuerst ein weiteres Google Drive oder einen lokalen Tresor hinzu, um über mehrere Speicher zu synchronisieren.",
+  "multiSyncLockedHint": "Entsperre diesen Tresor einmal in dieser Sitzung, um ihn auszuwählen",
+  "multiSyncStartButton": "Jetzt synchronisieren ({count})",
+  "multiSyncDoneSnackbar": "{copied} Datei(en) in {vaults} Tresor(e) gespiegelt ({skipped} bereits aktuell)."
 }

@@ -641,4 +641,49 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get preparingUpdateInstall => 'Preparando actualización...';
+
+  @override
+  String get foldersSectionLabel => 'Carpetas';
+
+  @override
+  String get filesSectionLabel => 'Archivos';
+
+  @override
+  String get gridViewTooltip => 'Vista de cuadrícula';
+
+  @override
+  String get listViewTooltip => 'Vista de lista';
+
+  @override
+  String storageUsedLabel(int count, String size) {
+    return '$count archivos cifrados • $size';
+  }
+
+  @override
+  String get multiSyncAction => 'Sincronizar a otras bóvedas';
+
+  @override
+  String get multiSyncDialogTitle => 'Copiar a otras bóvedas';
+
+  @override
+  String get multiSyncDialogSubtitle =>
+      'Selecciona una o más bóvedas (Google Drive, carpeta local, SSD…) para copiar y volver a cifrar este contenido. Los archivos idénticos se omiten.';
+
+  @override
+  String get multiSyncNoOtherVaults =>
+      'Añade primero otra cuenta de Google Drive o bóveda local para sincronizar entre varias unidades.';
+
+  @override
+  String get multiSyncLockedHint =>
+      'Desbloquea esta bóveda una vez en esta sesión para seleccionarla';
+
+  @override
+  String multiSyncStartButton(int count) {
+    return 'Sincronizar ($count)';
+  }
+
+  @override
+  String multiSyncDoneSnackbar(int copied, int vaults, int skipped) {
+    return '$copied archivo(s) copiado(s) a $vaults bóveda(s) ($skipped ya actualizados).';
+  }
 }

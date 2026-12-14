@@ -630,4 +630,49 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get preparingUpdateInstall => 'Preparing update...';
+
+  @override
+  String get foldersSectionLabel => 'Folders';
+
+  @override
+  String get filesSectionLabel => 'Files';
+
+  @override
+  String get gridViewTooltip => 'Grid view';
+
+  @override
+  String get listViewTooltip => 'List view';
+
+  @override
+  String storageUsedLabel(int count, String size) {
+    return '$count encrypted files • $size';
+  }
+
+  @override
+  String get multiSyncAction => 'Sync to other vaults';
+
+  @override
+  String get multiSyncDialogTitle => 'Mirror to other vaults';
+
+  @override
+  String get multiSyncDialogSubtitle =>
+      'Select one or more vaults (Google Drive, Local SSD, etc.) to copy and re-encrypt this content into. Already-identical files are skipped.';
+
+  @override
+  String get multiSyncNoOtherVaults =>
+      'Add another Google Drive or Local Vault first to mirror folders across multiple drives.';
+
+  @override
+  String get multiSyncLockedHint =>
+      'Unlock this vault once in this session to select it';
+
+  @override
+  String multiSyncStartButton(int count) {
+    return 'Sync now ($count)';
+  }
+
+  @override
+  String multiSyncDoneSnackbar(int copied, int vaults, int skipped) {
+    return 'Mirrored $copied file(s) to $vaults vault(s) ($skipped already up to date).';
+  }
 }

@@ -183,5 +183,17 @@
   "uploadFolderAction": "Subir carpeta",
   "restartToUpdateButton": "Reiniciar para actualizar",
   "updateReadyToRestart": "La actualización {version} está verificada (SHA-256 OK) y lista. Pulsa Reiniciar para aplicarla automáticamente — tus bóvedas y ajustes permanecen intactos.",
-  "preparingUpdateInstall": "Preparando actualización..."
+  "preparingUpdateInstall": "Preparando actualización...",
+  "foldersSectionLabel": "Carpetas",
+  "filesSectionLabel": "Archivos",
+  "gridViewTooltip": "Vista de cuadrícula",
+  "listViewTooltip": "Vista de lista",
+  "storageUsedLabel": "{count} archivos cifrados • {size}",
+  "multiSyncAction": "Sincronizar a otras bóvedas",
+  "multiSyncDialogTitle": "Copiar a otras bóvedas",
+  "multiSyncDialogSubtitle": "Selecciona una o más bóvedas (Google Drive, carpeta local, SSD…) para copiar y volver a cifrar este contenido. Los archivos idénticos se omiten.",
+  "multiSyncNoOtherVaults": "Añade primero otra cuenta de Google Drive o bóveda local para sincronizar entre varias unidades.",
+  "multiSyncLockedHint": "Desbloquea esta bóveda una vez en esta sesión para seleccionarla",
+  "multiSyncStartButton": "Sincronizar ({count})",
+  "multiSyncDoneSnackbar": "{copied} archivo(s) copiado(s) a {vaults} bóveda(s) ({skipped} ya actualizados)."
 }

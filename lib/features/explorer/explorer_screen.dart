@@ -34,6 +34,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
   String? _lastActiveAccountId;
   String _searchQuery = '';
   bool _isDragging = false;
+  bool _isGridView = true;
   final _searchController = TextEditingController();
 
   @override
@@ -344,6 +345,46 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     }
   }
 
+  Future<void> _promptMultiVaultSync({
+    String? folderId,
+    VaultFileEntry? file,
+  }) async {
+    final l10n = AppLocalizations.of(context);
+    final activeId = widget.controller.activeAccount?.id;
+    final otherAccounts = widget.controller.accounts
+        .where((a) => a.id != activeId)
+        .toList();
+
+    final selectedIds = await showDialog<List<String>>(
+      context: context,
+      builder: (_) => _MultiVaultSyncDialog(
+        controller: widget.controller,
+        otherAccounts: otherAccounts,
+      ),
+    );
+    if (selectedIds == null || selectedIds.isEmpty) return;
+
+    final summary = file != null
+        ? await widget.controller.syncFileToVaults(
+            file: file,
+            targetAccountIds: selectedIds,
+          )
+        : await widget.controller.syncFolderToVaults(
+            sourceFolderId: folderId,
+            targetAccountIds: selectedIds,
+          );
+
+    if (!mounted) return;
+    final msg = summary.errors.isNotEmpty
+        ? '${l10n.multiSyncDoneSnackbar(summary.copiedFiles, summary.targetVaultCount, summary.skippedFiles)} (${summary.errors.first})'
+        : l10n.multiSyncDoneSnackbar(
+            summary.copiedFiles,
+            summary.targetVaultCount,
+            summary.skippedFiles,
+          );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
   void _openViewer(VaultFileEntry file) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -483,12 +524,18 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final l10n = AppLocalizations.of(context);
+    final index = widget.controller.currentIndex;
+    final totalFiles = index?.files.length ?? 0;
+    final totalBytes =
+        index?.files.fold<int>(0, (sum, f) => sum + f.size) ?? 0;
 
-    return SizedBox(
-      width: 248,
-      child: SafeArea(
+    return Material(
+      color: scheme.surfaceContainerLowest,
+      child: SizedBox(
+        width: 256,
+        child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -512,38 +559,119 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                 const SizedBox(height: 12),
                 _buildQuickVaultSwitcher(context),
               ],
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
 
-              FilledButton.icon(
-                key: const Key('desktop_upload_button'),
-                onPressed: _pickAndUploadFiles,
-                icon: const Icon(Icons.upload_file_rounded),
-                label: Text(l10n.uploadAction),
-                style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
+              // Google Drive-style elevated "+ New" pill button
+              PopupMenuButton<String>(
+                key: const Key('drive_new_menu_button'),
+                onSelected: (action) {
+                  if (action == 'folder') {
+                    _promptCreateFolder();
+                  } else if (action == 'file') {
+                    _pickAndUploadFiles();
+                  } else if (action == 'upload_folder') {
+                    _pickAndUploadFolder();
+                  }
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'folder',
+                    child: Row(
+                      children: [
+                        const Icon(Icons.create_new_folder_outlined, size: 18),
+                        const SizedBox(width: 10),
+                        Text(l10n.newFolderAction),
+                      ],
+                    ),
+                  ),
+                  const PopupMenuDivider(),
+                  PopupMenuItem(
+                    value: 'file',
+                    child: Row(
+                      children: [
+                        const Icon(Icons.upload_file_rounded, size: 18),
+                        const SizedBox(width: 10),
+                        Text(l10n.uploadAction),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'upload_folder',
+                    child: Row(
+                      children: [
+                        const Icon(Icons.drive_folder_upload_rounded, size: 18),
+                        const SizedBox(width: 10),
+                        Text(l10n.uploadFolderAction),
+                      ],
+                    ),
+                  ),
+                ],
+                child: Material(
+                  elevation: 2,
+                  shadowColor: Colors.black26,
+                  color: scheme.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(16),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 14,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.add_rounded, color: scheme.primary, size: 22),
+                        const SizedBox(width: 10),
+                        Text(
+                          l10n.newAction,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                key: const Key('desktop_upload_folder_button'),
-                onPressed: _pickAndUploadFolder,
-                icon: const Icon(Icons.drive_folder_upload_rounded),
-                label: Text(l10n.uploadFolderAction),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
+              const SizedBox(height: 10),
+
+              // 1-click quick action buttons (Upload file / Upload folder / New folder)
+              Row(
+                children: [
+                  Expanded(
+                    child: IconButton.filledTonal(
+                      key: const Key('desktop_upload_button'),
+                      tooltip: l10n.uploadAction,
+                      onPressed: _pickAndUploadFiles,
+                      icon: const Icon(Icons.upload_file_rounded, size: 19),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: IconButton.filledTonal(
+                      key: const Key('desktop_upload_folder_button'),
+                      tooltip: l10n.uploadFolderAction,
+                      onPressed: _pickAndUploadFolder,
+                      icon: const Icon(
+                        Icons.drive_folder_upload_rounded,
+                        size: 19,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: IconButton.filledTonal(
+                      key: const Key('desktop_new_folder_button'),
+                      tooltip: l10n.newFolderAction,
+                      onPressed: _promptCreateFolder,
+                      icon: const Icon(
+                        Icons.create_new_folder_outlined,
+                        size: 19,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                key: const Key('desktop_new_folder_button'),
-                onPressed: _promptCreateFolder,
-                icon: const Icon(Icons.create_new_folder_outlined),
-                label: Text(l10n.newFolderAction),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-              ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 14),
 
               _SidebarNavTile(
                 icon: Icons.folder_rounded,
@@ -566,18 +694,43 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
 
               const Spacer(),
               const Divider(),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.cloud_done_outlined,
+                      size: 16,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n.storageUsedLabel(
+                          totalFiles,
+                          _formatBytes(totalBytes),
+                        ),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               ListTile(
                 dense: true,
                 leading: const Icon(Icons.lock_outline_rounded),
                 title: Text(l10n.lockAction),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(24),
                 ),
                 onTap: () => widget.controller.lockVault(),
               ),
             ],
           ),
         ),
+      ),
       ),
     );
   }
@@ -720,9 +873,10 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
   }
 
   Widget _buildTopBar(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context);
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(20, 14, 20, 10),
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 20, 8),
       child: Row(
         children: [
           Expanded(
@@ -733,6 +887,20 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
               decoration: InputDecoration(
                 hintText: l10n.searchPlaceholder,
                 prefixIcon: const Icon(Icons.search_rounded),
+                filled: true,
+                fillColor: scheme.surfaceContainerHigh,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(28),
+                  borderSide: BorderSide.none,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(28),
+                  borderSide: BorderSide.none,
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(28),
+                  borderSide: BorderSide(color: scheme.primary, width: 1.5),
+                ),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
                         icon: const Icon(Icons.clear_rounded),
@@ -742,11 +910,28 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                         },
                       )
                     : null,
-                contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                contentPadding: const EdgeInsets.symmetric(vertical: 12),
               ),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 8),
+          IconButton(
+            key: const Key('explorer_view_mode_toggle'),
+            tooltip: _isGridView ? l10n.listViewTooltip : l10n.gridViewTooltip,
+            onPressed: () => setState(() => _isGridView = !_isGridView),
+            icon: Icon(
+              _isGridView ? Icons.view_list_rounded : Icons.grid_view_rounded,
+            ),
+          ),
+          IconButton(
+            key: const Key('explorer_multi_sync_button'),
+            tooltip: l10n.multiSyncAction,
+            onPressed: widget.controller.isBusy
+                ? null
+                : () => _promptMultiVaultSync(folderId: _currentFolderId),
+            icon: const Icon(Icons.cloud_sync_rounded),
+          ),
+          const SizedBox(width: 4),
           FilledButton.tonalIcon(
             key: const Key('explorer_sync_button'),
             onPressed: widget.controller.isBusy
@@ -852,137 +1037,61 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                   ? _buildEmptyState(context, isSearch: query.isNotEmpty)
                   : ListView(
                       padding: const EdgeInsetsDirectional.fromSTEB(
-                        16,
-                        4,
-                        16,
+                        20,
+                        6,
+                        20,
                         88,
                       ),
                       children: [
-                        for (final folder in visibleFolders)
-                          Card(
-                            margin: const EdgeInsets.only(bottom: 8),
-                            child: ListTile(
-                              leading: Icon(
-                                Icons.folder_rounded,
-                                color: scheme.primary,
-                                size: 32,
-                              ),
-                              title: Text(
-                                folder.name,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              subtitle: Text(
-                                '${l10n.folderLabel} • ${_formatDate(folder.modifiedAt)}',
-                              ),
-                              onTap: () => setState(() {
-                                _searchQuery = '';
-                                _searchController.clear();
-                                _selectedNavIndex = 0;
-                                _currentFolderId = folder.id;
-                              }),
-                              trailing: PopupMenuButton<String>(
-                                onSelected: (action) {
-                                  if (action == 'rename') {
-                                    _promptRename(
-                                      initialName: folder.name,
-                                      onConfirm: (n) => widget.controller
-                                          .renameFolder(
-                                        folderId: folder.id,
-                                        newName: n,
-                                      ),
-                                    );
-                                  } else if (action == 'delete') {
-                                    _confirmDelete(
-                                      label: folder.name,
-                                      onDelete: () => widget.controller
-                                          .deleteFolder(folder.id),
-                                    );
-                                  }
-                                },
-                                itemBuilder: (_) => [
-                                  PopupMenuItem(
-                                    value: 'rename',
-                                    child: Text(l10n.actionRename),
-                                  ),
-                                  PopupMenuItem(
-                                    value: 'delete',
-                                    child: Text(l10n.actionDelete),
-                                  ),
-                                ],
+                        if (visibleFolders.isNotEmpty) ...[
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Text(
+                              l10n.foldersSectionLabel,
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
-                        for (final file in visibleFiles)
-                          Card(
-                            margin: const EdgeInsets.only(bottom: 8),
-                            child: ListTile(
-                              leading: Icon(
-                                _iconForFile(file),
-                                color: scheme.secondary,
-                                size: 30,
-                              ),
-                              title: Text(
-                                file.name,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                              subtitle: Text(
-                                '${_formatBytes(file.size)} • ${_formatDate(file.modifiedAt)}',
-                              ),
-                              onTap: () => _openViewer(file),
-                              trailing: PopupMenuButton<String>(
-                                onSelected: (action) {
-                                  if (action == 'preview') {
-                                    _openViewer(file);
-                                  } else if (action == 'download') {
-                                    _downloadAndSaveFile(file);
-                                  } else if (action == 'rename') {
-                                    _promptRename(
-                                      initialName: file.name,
-                                      onConfirm: (n) =>
-                                          widget.controller.renameFile(
-                                        fileId: file.id,
-                                        newName: n,
-                                      ),
-                                    );
-                                  } else if (action == 'move') {
-                                    _promptMoveFile(file, index);
-                                  } else if (action == 'delete') {
-                                    _confirmDelete(
-                                      label: file.name,
-                                      onDelete: () =>
-                                          widget.controller.deleteFile(file.id),
-                                    );
-                                  }
-                                },
-                                itemBuilder: (_) => [
-                                  PopupMenuItem(
-                                    value: 'preview',
-                                    child: Text(l10n.actionPreview),
-                                  ),
-                                  PopupMenuItem(
-                                    value: 'download',
-                                    child: Text(l10n.actionDownload),
-                                  ),
-                                  PopupMenuItem(
-                                    value: 'rename',
-                                    child: Text(l10n.actionRename),
-                                  ),
-                                  PopupMenuItem(
-                                    value: 'move',
-                                    child: Text(l10n.actionMove),
-                                  ),
-                                  PopupMenuItem(
-                                    value: 'delete',
-                                    child: Text(l10n.actionDelete),
-                                  ),
-                                ],
+                          if (_isGridView)
+                            Wrap(
+                              spacing: 12,
+                              runSpacing: 12,
+                              children: [
+                                for (final folder in visibleFolders)
+                                  _buildDriveFolderCard(context, folder),
+                              ],
+                            )
+                          else
+                            for (final folder in visibleFolders)
+                              _buildDriveFolderListTile(context, folder),
+                          const SizedBox(height: 20),
+                        ],
+                        if (visibleFiles.isNotEmpty) ...[
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Text(
+                              l10n.filesSectionLabel,
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
+                          if (_isGridView)
+                            Wrap(
+                              spacing: 12,
+                              runSpacing: 12,
+                              children: [
+                                for (final file in visibleFiles)
+                                  _buildDriveFileCard(context, file, index),
+                              ],
+                            )
+                          else
+                            for (final file in visibleFiles)
+                              _buildDriveFileListTile(context, file, index),
+                        ],
                       ],
                     ),
             ),
@@ -1036,6 +1145,285 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
       onDragDone: _handleDroppedFiles,
       child: driveContent,
     );
+  }
+
+  Widget _buildFolderMenu(BuildContext context, VaultFolderEntry folder) {
+    final l10n = AppLocalizations.of(context);
+    return PopupMenuButton<String>(
+      iconSize: 20,
+      onSelected: (action) {
+        if (action == 'multi_sync') {
+          _promptMultiVaultSync(folderId: folder.id);
+        } else if (action == 'rename') {
+          _promptRename(
+            initialName: folder.name,
+            onConfirm: (n) => widget.controller.renameFolder(
+              folderId: folder.id,
+              newName: n,
+            ),
+          );
+        } else if (action == 'delete') {
+          _confirmDelete(
+            label: folder.name,
+            onDelete: () => widget.controller.deleteFolder(folder.id),
+          );
+        }
+      },
+      itemBuilder: (_) => [
+        PopupMenuItem(
+          value: 'multi_sync',
+          child: Row(
+            children: [
+              const Icon(Icons.cloud_sync_rounded, size: 18),
+              const SizedBox(width: 8),
+              Text(l10n.multiSyncAction),
+            ],
+          ),
+        ),
+        const PopupMenuDivider(),
+        PopupMenuItem(value: 'rename', child: Text(l10n.actionRename)),
+        PopupMenuItem(value: 'delete', child: Text(l10n.actionDelete)),
+      ],
+    );
+  }
+
+  Widget _buildFileMenu(
+    BuildContext context,
+    VaultFileEntry file,
+    VaultIndex index,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    return PopupMenuButton<String>(
+      iconSize: 20,
+      onSelected: (action) {
+        if (action == 'preview') {
+          _openViewer(file);
+        } else if (action == 'download') {
+          _downloadAndSaveFile(file);
+        } else if (action == 'multi_sync') {
+          _promptMultiVaultSync(file: file);
+        } else if (action == 'rename') {
+          _promptRename(
+            initialName: file.name,
+            onConfirm: (n) => widget.controller.renameFile(
+              fileId: file.id,
+              newName: n,
+            ),
+          );
+        } else if (action == 'move') {
+          _promptMoveFile(file, index);
+        } else if (action == 'delete') {
+          _confirmDelete(
+            label: file.name,
+            onDelete: () => widget.controller.deleteFile(file.id),
+          );
+        }
+      },
+      itemBuilder: (_) => [
+        PopupMenuItem(value: 'preview', child: Text(l10n.actionPreview)),
+        PopupMenuItem(value: 'download', child: Text(l10n.actionDownload)),
+        PopupMenuItem(
+          value: 'multi_sync',
+          child: Row(
+            children: [
+              const Icon(Icons.cloud_sync_rounded, size: 18),
+              const SizedBox(width: 8),
+              Text(l10n.multiSyncAction),
+            ],
+          ),
+        ),
+        const PopupMenuDivider(),
+        PopupMenuItem(value: 'rename', child: Text(l10n.actionRename)),
+        PopupMenuItem(value: 'move', child: Text(l10n.actionMove)),
+        PopupMenuItem(value: 'delete', child: Text(l10n.actionDelete)),
+      ],
+    );
+  }
+
+  Widget _buildDriveFolderCard(BuildContext context, VaultFolderEntry folder) {
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      width: 224,
+      child: Material(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => setState(() {
+            _searchQuery = '';
+            _searchController.clear();
+            _selectedNavIndex = 0;
+            _currentFolderId = folder.id;
+          }),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(14, 6, 4, 6),
+            child: Row(
+              children: [
+                Icon(Icons.folder_rounded, color: scheme.primary, size: 24),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    folder.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                _buildFolderMenu(context, folder),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDriveFolderListTile(
+    BuildContext context,
+    VaultFolderEntry folder,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 6),
+      child: ListTile(
+        leading: Icon(Icons.folder_rounded, color: scheme.primary, size: 28),
+        title: Text(
+          folder.name,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        subtitle: Text('${l10n.folderLabel} • ${_formatDate(folder.modifiedAt)}'),
+        onTap: () => setState(() {
+          _searchQuery = '';
+          _searchController.clear();
+          _selectedNavIndex = 0;
+          _currentFolderId = folder.id;
+        }),
+        trailing: _buildFolderMenu(context, folder),
+      ),
+    );
+  }
+
+  Widget _buildDriveFileCard(
+    BuildContext context,
+    VaultFileEntry file,
+    VaultIndex index,
+  ) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final accent = _accentColorForFile(file, scheme);
+
+    return SizedBox(
+      width: 224,
+      height: 176,
+      child: Material(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => _openViewer(file),
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Icon(_iconForFile(file), color: accent, size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        file.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 28,
+                      height: 28,
+                      child: _buildFileMenu(context, file, index),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerLowest,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Center(
+                      child: Icon(
+                        _iconForFile(file),
+                        size: 44,
+                        color: accent.withValues(alpha: 0.85),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '${_formatBytes(file.size)} • ${_formatDate(file.modifiedAt)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDriveFileListTile(
+    BuildContext context,
+    VaultFileEntry file,
+    VaultIndex index,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
+    final accent = _accentColorForFile(file, scheme);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 6),
+      child: ListTile(
+        leading: Icon(_iconForFile(file), color: accent, size: 26),
+        title: Text(
+          file.name,
+          style: const TextStyle(fontWeight: FontWeight.w500),
+        ),
+        subtitle: Text(
+          '${_formatBytes(file.size)} • ${_formatDate(file.modifiedAt)}',
+        ),
+        onTap: () => _openViewer(file),
+        trailing: _buildFileMenu(context, file, index),
+      ),
+    );
+  }
+
+  Color _accentColorForFile(VaultFileEntry file, ColorScheme scheme) {
+    final lower = file.name.toLowerCase();
+    if (file.mimeType == 'application/pdf' || lower.endsWith('.pdf')) {
+      return Colors.redAccent;
+    }
+    if (file.mimeType.startsWith('image/') ||
+        lower.endsWith('.png') ||
+        lower.endsWith('.jpg') ||
+        lower.endsWith('.jpeg') ||
+        lower.endsWith('.webp')) {
+      return Colors.teal;
+    }
+    if (file.mimeType.startsWith('text/') ||
+        lower.endsWith('.txt') ||
+        lower.endsWith('.md') ||
+        lower.endsWith('.json')) {
+      return Colors.blueAccent;
+    }
+    return scheme.secondary;
   }
 
   Widget _buildEmptyState(BuildContext context, {required bool isSearch}) {
@@ -1146,7 +1534,7 @@ class _SidebarNavTile extends StatelessWidget {
       dense: true,
       selected: selected,
       selectedTileColor: scheme.secondaryContainer,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       leading: Icon(icon),
       title: Text(label),
       onTap: onTap,
@@ -1273,4 +1661,113 @@ class _TextPromptDialogState extends State<_TextPromptDialog> {
 class _RootSentinel {
   const _RootSentinel._();
   static const instance = _RootSentinel._();
+}
+
+class _MultiVaultSyncDialog extends StatefulWidget {
+  const _MultiVaultSyncDialog({
+    required this.controller,
+    required this.otherAccounts,
+  });
+
+  final VaultAppController controller;
+  final List<AccountProfile> otherAccounts;
+
+  @override
+  State<_MultiVaultSyncDialog> createState() => _MultiVaultSyncDialogState();
+}
+
+class _MultiVaultSyncDialogState extends State<_MultiVaultSyncDialog> {
+  final Set<String> _selected = {};
+
+  @override
+  void initState() {
+    super.initState();
+    for (final acc in widget.otherAccounts) {
+      if (widget.controller.isAccountUnlockedInSession(acc.id)) {
+        _selected.add(acc.id);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+
+    return AlertDialog(
+      title: Text(l10n.multiSyncDialogTitle),
+      content: SizedBox(
+        width: 420,
+        child: widget.otherAccounts.isEmpty
+            ? Text(l10n.multiSyncNoOtherVaults)
+            : SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      l10n.multiSyncDialogSubtitle,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                    ),
+                    const SizedBox(height: 12),
+                    for (final acc in widget.otherAccounts) ...[
+                      Builder(
+                        builder: (_) {
+                          final unlocked = widget.controller
+                              .isAccountUnlockedInSession(acc.id);
+                          return CheckboxListTile(
+                            value: unlocked && _selected.contains(acc.id),
+                            onChanged: unlocked
+                                ? (checked) => setState(() {
+                                      if (checked == true) {
+                                        _selected.add(acc.id);
+                                      } else {
+                                        _selected.remove(acc.id);
+                                      }
+                                    })
+                                : null,
+                            secondary: Icon(
+                              unlocked
+                                  ? Icons.lock_open_rounded
+                                  : Icons.lock_outline_rounded,
+                              color: unlocked
+                                  ? Colors.green
+                                  : scheme.onSurfaceVariant,
+                            ),
+                            title: Text(acc.label),
+                            subtitle: Text(
+                              unlocked
+                                  ? (acc.providerType ==
+                                          AccountProviderType.googleDrive
+                                      ? 'Google Drive'
+                                      : l10n.localVaultTitle)
+                                  : l10n.multiSyncLockedHint,
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancelAction),
+        ),
+        if (widget.otherAccounts.isNotEmpty)
+          FilledButton.icon(
+            key: const Key('confirm_multi_sync_button'),
+            onPressed: _selected.isEmpty
+                ? null
+                : () => Navigator.of(context).pop(_selected.toList()),
+            icon: const Icon(Icons.cloud_sync_rounded, size: 18),
+            label: Text(l10n.multiSyncStartButton(_selected.length)),
+          ),
+      ],
+    );
+  }
 }

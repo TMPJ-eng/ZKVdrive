@@ -304,5 +304,47 @@
       }
     }
   },
-  "preparingUpdateInstall": "Preparing update..."
+  "preparingUpdateInstall": "Preparing update...",
+  "foldersSectionLabel": "Folders",
+  "filesSectionLabel": "Files",
+  "gridViewTooltip": "Grid view",
+  "listViewTooltip": "List view",
+  "storageUsedLabel": "{count} encrypted files • {size}",
+  "@storageUsedLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "multiSyncAction": "Sync to other vaults",
+  "multiSyncDialogTitle": "Mirror to other vaults",
+  "multiSyncDialogSubtitle": "Select one or more vaults (Google Drive, Local SSD, etc.) to copy and re-encrypt this content into. Already-identical files are skipped.",
+  "multiSyncNoOtherVaults": "Add another Google Drive or Local Vault first to mirror folders across multiple drives.",
+  "multiSyncLockedHint": "Unlock this vault once in this session to select it",
+  "multiSyncStartButton": "Sync now ({count})",
+  "@multiSyncStartButton": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "multiSyncDoneSnackbar": "Mirrored {copied} file(s) to {vaults} vault(s) ({skipped} already up to date).",
+  "@multiSyncDoneSnackbar": {
+    "placeholders": {
+      "copied": {
+        "type": "int"
+      },
+      "vaults": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -613,4 +613,48 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get preparingUpdateInstall => '正在准备更新...';
+
+  @override
+  String get foldersSectionLabel => '文件夹';
+
+  @override
+  String get filesSectionLabel => '文件';
+
+  @override
+  String get gridViewTooltip => '网格视图';
+
+  @override
+  String get listViewTooltip => '列表视图';
+
+  @override
+  String storageUsedLabel(int count, String size) {
+    return '$count 个加密文件 • $size';
+  }
+
+  @override
+  String get multiSyncAction => '同步到其他保险库';
+
+  @override
+  String get multiSyncDialogTitle => '复制到其他保险库';
+
+  @override
+  String get multiSyncDialogSubtitle =>
+      '选择一个或多个保险库（Google Drive、本地目录等），将此内容复制并用目标密钥重新加密。已存在且相同的文件会自动跳过。';
+
+  @override
+  String get multiSyncNoOtherVaults =>
+      '请先添加另一个 Google Drive 或本地保险库，以跨多个网盘同步文件夹。';
+
+  @override
+  String get multiSyncLockedHint => '请在当前会话中先解锁一次该保险库';
+
+  @override
+  String multiSyncStartButton(int count) {
+    return '立即同步 ($count)';
+  }
+
+  @override
+  String multiSyncDoneSnackbar(int copied, int vaults, int skipped) {
+    return '已将 $copied 个文件同步到 $vaults 个保险库（$skipped 个已是最新）。';
+  }
 }

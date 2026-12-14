@@ -37,6 +37,22 @@ enum AppStage {
   unlocked,
 }
 
+/// Summary returned after mirroring a folder or file to one or more other
+/// unlocked vaults (e.g. Drive 1 -> Drive 2 + Local SSD).
+class MultiVaultSyncSummary {
+  const MultiVaultSyncSummary({
+    required this.copiedFiles,
+    required this.skippedFiles,
+    required this.targetVaultCount,
+    this.errors = const [],
+  });
+
+  final int copiedFiles;
+  final int skippedFiles;
+  final int targetVaultCount;
+  final List<String> errors;
+}
+
 /// Active streaming transfer progress (encryption + upload, or download + decryption).
 class TransferProgress {
   const TransferProgress({
@@ -764,6 +780,237 @@ class VaultAppController extends ChangeNotifier {
     await manager.deleteFile(fileId);
     _lastSyncedAt = DateTime.now().toUtc();
     notifyListeners();
+  }
+
+  /// Mirrors a single [file] from the currently active vault to every unlocked
+  /// vault listed in [targetAccountIds].
+  ///
+  /// Each target vault re-encrypts the stream with its own independent master
+  /// key. Files that already exist at the destination with the same name and
+  /// size are skipped to avoid redundant uploads.
+  Future<MultiVaultSyncSummary> syncFileToVaults({
+    required VaultFileEntry file,
+    required List<String> targetAccountIds,
+  }) async {
+    recordUserActivity();
+    final source = _vaultManager;
+    if (source == null || !source.isUnlocked) {
+      return const MultiVaultSyncSummary(
+        copiedFiles: 0,
+        skippedFiles: 0,
+        targetVaultCount: 0,
+        errors: ['Source vault is locked.'],
+      );
+    }
+
+    var copied = 0;
+    var skipped = 0;
+    var syncedVaults = 0;
+    final errors = <String>[];
+
+    try {
+      for (final targetId in targetAccountIds) {
+        if (targetId == _activeAccount?.id) continue;
+        final session = _unlockedSessions[targetId];
+        if (session == null || !session.vaultManager.isUnlocked) {
+          errors.add('Vault $targetId is locked.');
+          continue;
+        }
+        final target = session.vaultManager;
+        final existing = target.currentIndex.files.any(
+          (f) =>
+              f.folderId == null &&
+              f.name == file.name &&
+              f.size == file.size,
+        );
+        if (existing) {
+          skipped++;
+          syncedVaults++;
+          continue;
+        }
+
+        final stream = source.downloadFile(
+          file.id,
+          onProgress: (processed, total) {
+            _activeTransfer = TransferProgress(
+              fileName: '${file.name} → ${session.account.label}',
+              isUpload: true,
+              bytesProcessed: processed,
+              totalBytes: total,
+            );
+            notifyListeners();
+          },
+        );
+        await target.uploadFile(
+          name: file.name,
+          plaintextStream: stream,
+          plaintextSize: file.size,
+          mimeType: file.mimeType,
+          folderId: null,
+        );
+        session.lastSyncedAt = DateTime.now().toUtc();
+        copied++;
+        syncedVaults++;
+      }
+    } catch (e) {
+      errors.add(e.toString());
+    } finally {
+      _activeTransfer = null;
+      notifyListeners();
+    }
+
+    return MultiVaultSyncSummary(
+      copiedFiles: copied,
+      skippedFiles: skipped,
+      targetVaultCount: syncedVaults,
+      errors: errors,
+    );
+  }
+
+  /// Recursively mirrors [sourceFolderId] (or the entire active vault root when
+  /// `null`) into every unlocked vault listed in [targetAccountIds].
+  ///
+  /// Each destination vault keeps its own independent master key and zero-
+  /// knowledge encryption; existing identical files (same name & size in the
+  /// target folder) are skipped automatically.
+  Future<MultiVaultSyncSummary> syncFolderToVaults({
+    required String? sourceFolderId,
+    required List<String> targetAccountIds,
+  }) async {
+    recordUserActivity();
+    final source = _vaultManager;
+    final sourceIndex = source?.currentIndex;
+    if (source == null || sourceIndex == null || !source.isUnlocked) {
+      return const MultiVaultSyncSummary(
+        copiedFiles: 0,
+        skippedFiles: 0,
+        targetVaultCount: 0,
+        errors: ['Source vault is locked.'],
+      );
+    }
+
+    final rootSourceFolder = sourceFolderId == null
+        ? null
+        : sourceIndex.folders.cast<VaultFolderEntry?>().firstWhere(
+              (f) => f?.id == sourceFolderId,
+              orElse: () => null,
+            );
+
+    var copied = 0;
+    var skipped = 0;
+    var syncedVaults = 0;
+    final errors = <String>[];
+
+    Future<void> mirrorLevel({
+      required _UnlockedVaultSession targetSession,
+      required String? srcParentId,
+      required String? dstParentId,
+    }) async {
+      final target = targetSession.vaultManager;
+      final srcFiles =
+          sourceIndex.files.where((f) => f.folderId == srcParentId).toList();
+      final srcSubfolders =
+          sourceIndex.folders.where((f) => f.parentId == srcParentId).toList();
+
+      for (final file in srcFiles) {
+        final targetIdx = target.currentIndex;
+        final alreadyExists = targetIdx.files.any(
+          (f) =>
+              f.folderId == dstParentId &&
+              f.name == file.name &&
+              f.size == file.size,
+        );
+        if (alreadyExists) {
+          skipped++;
+          continue;
+        }
+
+        final stream = source.downloadFile(
+          file.id,
+          onProgress: (processed, total) {
+            _activeTransfer = TransferProgress(
+              fileName: '${file.name} → ${targetSession.account.label}',
+              isUpload: true,
+              bytesProcessed: processed,
+              totalBytes: total,
+            );
+            notifyListeners();
+          },
+        );
+        await target.uploadFile(
+          name: file.name,
+          plaintextStream: stream,
+          plaintextSize: file.size,
+          mimeType: file.mimeType,
+          folderId: dstParentId,
+        );
+        copied++;
+      }
+
+      for (final sub in srcSubfolders) {
+        final targetIdx = target.currentIndex;
+        final existingFolder = targetIdx.folders
+            .cast<VaultFolderEntry?>()
+            .firstWhere(
+              (f) => f?.parentId == dstParentId && f?.name == sub.name,
+              orElse: () => null,
+            );
+        final dstSub = existingFolder ??
+            await target.createFolder(name: sub.name, parentId: dstParentId);
+        await mirrorLevel(
+          targetSession: targetSession,
+          srcParentId: sub.id,
+          dstParentId: dstSub.id,
+        );
+      }
+    }
+
+    try {
+      for (final targetId in targetAccountIds) {
+        if (targetId == _activeAccount?.id) continue;
+        final session = _unlockedSessions[targetId];
+        if (session == null || !session.vaultManager.isUnlocked) {
+          errors.add('Vault $targetId is locked.');
+          continue;
+        }
+
+        String? dstRootId;
+        if (rootSourceFolder != null) {
+          final existing = session.vaultManager.currentIndex.folders
+              .cast<VaultFolderEntry?>()
+              .firstWhere(
+                (f) => f?.parentId == null && f?.name == rootSourceFolder.name,
+                orElse: () => null,
+              );
+          final created = existing ??
+              await session.vaultManager.createFolder(
+                name: rootSourceFolder.name,
+                parentId: null,
+              );
+          dstRootId = created.id;
+        }
+
+        await mirrorLevel(
+          targetSession: session,
+          srcParentId: sourceFolderId,
+          dstParentId: dstRootId,
+        );
+        session.lastSyncedAt = DateTime.now().toUtc();
+        syncedVaults++;
+      }
+    } catch (e) {
+      errors.add(e.toString());
+    } finally {
+      _activeTransfer = null;
+      notifyListeners();
+    }
+
+    return MultiVaultSyncSummary(
+      copiedFiles: copied,
+      skippedFiles: skipped,
+      targetVaultCount: syncedVaults,
+      errors: errors,
+    );
   }
 
   void _enterUnlockedStage() {

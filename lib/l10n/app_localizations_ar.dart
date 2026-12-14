@@ -631,4 +631,49 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get preparingUpdateInstall => 'جارٍ تجهيز التحديث...';
+
+  @override
+  String get foldersSectionLabel => 'المجلدات';
+
+  @override
+  String get filesSectionLabel => 'الملفات';
+
+  @override
+  String get gridViewTooltip => 'عرض شبكي';
+
+  @override
+  String get listViewTooltip => 'عرض قائمة';
+
+  @override
+  String storageUsedLabel(int count, String size) {
+    return '$count ملفات مشفّرة • $size';
+  }
+
+  @override
+  String get multiSyncAction => 'مزامنة إلى خزائن أخرى';
+
+  @override
+  String get multiSyncDialogTitle => 'نسخ إلى خزائن أخرى';
+
+  @override
+  String get multiSyncDialogSubtitle =>
+      'اختر خزنة أو أكثر (Google Drive أو مجلد محلي) لنسخ هذا المحتوى وإعادة تشفيره فيها. يتم تخطي الملفات المتطابقة تلقائيًا.';
+
+  @override
+  String get multiSyncNoOtherVaults =>
+      'أضف حساب Google Drive أو خزنة محلية أخرى أولاً للمزامنة عبر عدة خزائن.';
+
+  @override
+  String get multiSyncLockedHint =>
+      'افتح هذه الخزنة مرة واحدة في هذه الجلسة لتحديدها';
+
+  @override
+  String multiSyncStartButton(int count) {
+    return 'مزامنة الآن ($count)';
+  }
+
+  @override
+  String multiSyncDoneSnackbar(int copied, int vaults, int skipped) {
+    return 'تم نسخ $copied ملف(ات) إلى $vaults خزنة ($skipped محدثة بالفعل).';
+  }
 }

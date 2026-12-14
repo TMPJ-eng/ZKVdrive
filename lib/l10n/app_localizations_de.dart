@@ -639,4 +639,49 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get preparingUpdateInstall => 'Update wird vorbereitet...';
+
+  @override
+  String get foldersSectionLabel => 'Ordner';
+
+  @override
+  String get filesSectionLabel => 'Dateien';
+
+  @override
+  String get gridViewTooltip => 'Rasteransicht';
+
+  @override
+  String get listViewTooltip => 'Listenansicht';
+
+  @override
+  String storageUsedLabel(int count, String size) {
+    return '$count verschlüsselte Dateien • $size';
+  }
+
+  @override
+  String get multiSyncAction => 'Mit anderen Tresoren synchronisieren';
+
+  @override
+  String get multiSyncDialogTitle => 'In andere Tresore spiegeln';
+
+  @override
+  String get multiSyncDialogSubtitle =>
+      'Wähle einen oder mehrere Tresore (Google Drive, lokaler Ordner, SSD…), um diesen Inhalt zu kopieren und neu zu verschlüsseln. Identische Dateien werden übersprungen.';
+
+  @override
+  String get multiSyncNoOtherVaults =>
+      'Füge zuerst ein weiteres Google Drive oder einen lokalen Tresor hinzu, um über mehrere Speicher zu synchronisieren.';
+
+  @override
+  String get multiSyncLockedHint =>
+      'Entsperre diesen Tresor einmal in dieser Sitzung, um ihn auszuwählen';
+
+  @override
+  String multiSyncStartButton(int count) {
+    return 'Jetzt synchronisieren ($count)';
+  }
+
+  @override
+  String multiSyncDoneSnackbar(int copied, int vaults, int skipped) {
+    return '$copied Datei(en) in $vaults Tresor(e) gespiegelt ($skipped bereits aktuell).';
+  }
 }

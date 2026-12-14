@@ -183,5 +183,17 @@
   "uploadFolderAction": "Importer un dossier",
   "restartToUpdateButton": "Redémarrer pour mettre à jour",
   "updateReadyToRestart": "Mise à jour {version} vérifiée (SHA-256 OK) et prête ! Cliquez sur Redémarrer pour l'appliquer automatiquement — vos coffres et réglages restent intacts.",
-  "preparingUpdateInstall": "Préparation de la mise à jour..."
+  "preparingUpdateInstall": "Préparation de la mise à jour...",
+  "foldersSectionLabel": "Dossiers",
+  "filesSectionLabel": "Fichiers",
+  "gridViewTooltip": "Vue grille",
+  "listViewTooltip": "Vue liste",
+  "storageUsedLabel": "{count} fichiers chiffrés • {size}",
+  "multiSyncAction": "Synchroniser vers d'autres coffres",
+  "multiSyncDialogTitle": "Copier vers d'autres coffres",
+  "multiSyncDialogSubtitle": "Sélectionnez un ou plusieurs coffres (Google Drive, dossier local, SSD…) pour y copier et re-chiffrer ce contenu. Les fichiers déjà identiques sont ignorés.",
+  "multiSyncNoOtherVaults": "Ajoutez d'abord un autre Google Drive ou coffre local pour synchroniser vos dossiers sur plusieurs supports.",
+  "multiSyncLockedHint": "Déverrouillez ce coffre une fois dans la session pour le cocher",
+  "multiSyncStartButton": "Synchroniser ({count})",
+  "multiSyncDoneSnackbar": "{copied} fichier(s) copié(s) vers {vaults} coffre(s) ({skipped} déjà à jour)."
 }

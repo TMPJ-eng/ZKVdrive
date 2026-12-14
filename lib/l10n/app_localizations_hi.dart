@@ -635,4 +635,49 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get preparingUpdateInstall => 'अपडेट तैयार किया जा रहा है...';
+
+  @override
+  String get foldersSectionLabel => 'फ़ोल्डर';
+
+  @override
+  String get filesSectionLabel => 'फ़ाइलें';
+
+  @override
+  String get gridViewTooltip => 'ग्रिड व्यू';
+
+  @override
+  String get listViewTooltip => 'लिस्ट व्यू';
+
+  @override
+  String storageUsedLabel(int count, String size) {
+    return '$count एन्क्रिप्टेड फ़ाइलें • $size';
+  }
+
+  @override
+  String get multiSyncAction => 'अन्य वॉल्ट में सिंक करें';
+
+  @override
+  String get multiSyncDialogTitle => 'अन्य वॉल्ट में कॉपी करें';
+
+  @override
+  String get multiSyncDialogSubtitle =>
+      'इस सामग्री को कॉपी और पुनः एन्क्रिप्ट करने के लिए एक या अधिक वॉल्ट (Google Drive, लोकल फ़ोल्डर आदि) चुनें। पहले से मौजूद समान फ़ाइलें छोड़ दी जाएंगी।';
+
+  @override
+  String get multiSyncNoOtherVaults =>
+      'कई ड्राइव पर फ़ोल्डर मिरर करने के लिए पहले एक और Google Drive या लोकल वॉल्ट जोड़ें।';
+
+  @override
+  String get multiSyncLockedHint =>
+      'चुनने के लिए इस सत्र में इस वॉल्ट को एक बार अनलॉक करें';
+
+  @override
+  String multiSyncStartButton(int count) {
+    return 'अभी सिंक करें ($count)';
+  }
+
+  @override
+  String multiSyncDoneSnackbar(int copied, int vaults, int skipped) {
+    return '$copied फ़ाइलें $vaults वॉल्ट में कॉपी की गईं ($skipped पहले से अप-टू-डेट)।';
+  }
 }

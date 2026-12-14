@@ -1214,6 +1214,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Preparing update...'**
   String get preparingUpdateInstall;
+
+  /// No description provided for @foldersSectionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders'**
+  String get foldersSectionLabel;
+
+  /// No description provided for @filesSectionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get filesSectionLabel;
+
+  /// No description provided for @gridViewTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Grid view'**
+  String get gridViewTooltip;
+
+  /// No description provided for @listViewTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'List view'**
+  String get listViewTooltip;
+
+  /// No description provided for @storageUsedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} encrypted files • {size}'**
+  String storageUsedLabel(int count, String size);
+
+  /// No description provided for @multiSyncAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync to other vaults'**
+  String get multiSyncAction;
+
+  /// No description provided for @multiSyncDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mirror to other vaults'**
+  String get multiSyncDialogTitle;
+
+  /// No description provided for @multiSyncDialogSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select one or more vaults (Google Drive, Local SSD, etc.) to copy and re-encrypt this content into. Already-identical files are skipped.'**
+  String get multiSyncDialogSubtitle;
+
+  /// No description provided for @multiSyncNoOtherVaults.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another Google Drive or Local Vault first to mirror folders across multiple drives.'**
+  String get multiSyncNoOtherVaults;
+
+  /// No description provided for @multiSyncLockedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock this vault once in this session to select it'**
+  String get multiSyncLockedHint;
+
+  /// No description provided for @multiSyncStartButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now ({count})'**
+  String multiSyncStartButton(int count);
+
+  /// No description provided for @multiSyncDoneSnackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Mirrored {copied} file(s) to {vaults} vault(s) ({skipped} already up to date).'**
+  String multiSyncDoneSnackbar(int copied, int vaults, int skipped);
 }
 
 class _AppLocalizationsDelegate

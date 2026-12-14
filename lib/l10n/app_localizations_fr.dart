@@ -639,4 +639,49 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get preparingUpdateInstall => 'Préparation de la mise à jour...';
+
+  @override
+  String get foldersSectionLabel => 'Dossiers';
+
+  @override
+  String get filesSectionLabel => 'Fichiers';
+
+  @override
+  String get gridViewTooltip => 'Vue grille';
+
+  @override
+  String get listViewTooltip => 'Vue liste';
+
+  @override
+  String storageUsedLabel(int count, String size) {
+    return '$count fichiers chiffrés • $size';
+  }
+
+  @override
+  String get multiSyncAction => 'Synchroniser vers d\'autres coffres';
+
+  @override
+  String get multiSyncDialogTitle => 'Copier vers d\'autres coffres';
+
+  @override
+  String get multiSyncDialogSubtitle =>
+      'Sélectionnez un ou plusieurs coffres (Google Drive, dossier local, SSD…) pour y copier et re-chiffrer ce contenu. Les fichiers déjà identiques sont ignorés.';
+
+  @override
+  String get multiSyncNoOtherVaults =>
+      'Ajoutez d\'abord un autre Google Drive ou coffre local pour synchroniser vos dossiers sur plusieurs supports.';
+
+  @override
+  String get multiSyncLockedHint =>
+      'Déverrouillez ce coffre une fois dans la session pour le cocher';
+
+  @override
+  String multiSyncStartButton(int count) {
+    return 'Synchroniser ($count)';
+  }
+
+  @override
+  String multiSyncDoneSnackbar(int copied, int vaults, int skipped) {
+    return '$copied fichier(s) copié(s) vers $vaults coffre(s) ($skipped déjà à jour).';
+  }
 }

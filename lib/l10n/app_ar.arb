@@ -183,5 +183,17 @@
   "uploadFolderAction": "رفع مجلد",
   "restartToUpdateButton": "إعادة التشغيل للتحديث",
   "updateReadyToRestart": "التحديث {version} تم التحقق منه (SHA-256 سليم) وجاهز. اضغط إعادة التشغيل لتطبيقه تلقائيًا — ستبقى خزائنك وإعداداتك محفوظة.",
-  "preparingUpdateInstall": "جارٍ تجهيز التحديث..."
+  "preparingUpdateInstall": "جارٍ تجهيز التحديث...",
+  "foldersSectionLabel": "المجلدات",
+  "filesSectionLabel": "الملفات",
+  "gridViewTooltip": "عرض شبكي",
+  "listViewTooltip": "عرض قائمة",
+  "storageUsedLabel": "{count} ملفات مشفّرة • {size}",
+  "multiSyncAction": "مزامنة إلى خزائن أخرى",
+  "multiSyncDialogTitle": "نسخ إلى خزائن أخرى",
+  "multiSyncDialogSubtitle": "اختر خزنة أو أكثر (Google Drive أو مجلد محلي) لنسخ هذا المحتوى وإعادة تشفيره فيها. يتم تخطي الملفات المتطابقة تلقائيًا.",
+  "multiSyncNoOtherVaults": "أضف حساب Google Drive أو خزنة محلية أخرى أولاً للمزامنة عبر عدة خزائن.",
+  "multiSyncLockedHint": "افتح هذه الخزنة مرة واحدة في هذه الجلسة لتحديدها",
+  "multiSyncStartButton": "مزامنة الآن ({count})",
+  "multiSyncDoneSnackbar": "تم نسخ {copied} ملف(ات) إلى {vaults} خزنة ({skipped} محدثة بالفعل)."
 }

@@ -183,5 +183,17 @@
   "uploadFolderAction": "Enviar pasta",
   "restartToUpdateButton": "Reiniciar para atualizar",
   "updateReadyToRestart": "Atualização {version} verificada (SHA-256 OK) e pronta. Clique em Reiniciar para aplicá-la automaticamente — seus cofres e configurações permanecem intactos.",
-  "preparingUpdateInstall": "Preparando atualização..."
+  "preparingUpdateInstall": "Preparando atualização...",
+  "foldersSectionLabel": "Pastas",
+  "filesSectionLabel": "Arquivos",
+  "gridViewTooltip": "Visualização em grade",
+  "listViewTooltip": "Visualização em lista",
+  "storageUsedLabel": "{count} arquivos criptografados • {size}",
+  "multiSyncAction": "Sincronizar para outros cofres",
+  "multiSyncDialogTitle": "Copiar para outros cofres",
+  "multiSyncDialogSubtitle": "Selecione um ou mais cofres (Google Drive, pasta local, SSD…) para copiar e recriptografar este conteúdo. Arquivos idênticos são ignorados.",
+  "multiSyncNoOtherVaults": "Adicione primeiro outro Google Drive ou cofre local para espelhar pastas em vários drives.",
+  "multiSyncLockedHint": "Desbloqueie este cofre uma vez nesta sessão para selecioná-lo",
+  "multiSyncStartButton": "Sincronizar ({count})",
+  "multiSyncDoneSnackbar": "{copied} arquivo(s) copiado(s) para {vaults} cofre(s) ({skipped} já atualizados)."
 }

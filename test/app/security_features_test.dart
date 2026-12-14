@@ -275,5 +275,95 @@ void main() {
       expect(controller.isAccountUnlockedInSession(accB.id), isFalse);
       expect(controller.trySwitchToUnlockedAccount(accA), isFalse);
     });
+
+    test('syncFolderToVaults mirrors folder tree to Drive 2 + Local 3 with independent keys and skips duplicates', () async {
+      final drive1 = MockCloudStorageProvider();
+      final drive2 = MockCloudStorageProvider();
+      final local3 = MockCloudStorageProvider();
+
+      final controller = VaultAppController(
+        sodium: sodium,
+        crypto: crypto,
+        autoLockDuration: const Duration(minutes: 5),
+      );
+      addTearDown(controller.dispose);
+
+      final acc1 = await controller.addGoogleDriveAccount(label: 'Drive 1');
+      final acc2 = await controller.addGoogleDriveAccount(label: 'Drive 2');
+      final acc3 = await controller.addLocalFolderAccount(
+        label: 'Local 3',
+        folderPath: '/tmp/local3',
+      );
+
+      // Unlock Drive 2 & Local 3 with different passwords
+      await controller.connectProvider(drive2, account: acc2);
+      await controller.createVault(
+        'Drive2Secret#2026!',
+        profile: Argon2Profile.interactive,
+      );
+      controller.confirmRecoveryKeySaved();
+
+      await controller.connectProvider(local3, account: acc3);
+      await controller.createVault(
+        'Local3Secret#2026!',
+        profile: Argon2Profile.interactive,
+      );
+      controller.confirmRecoveryKeySaved();
+
+      // Unlock Drive 1 and populate a folder with a nested file
+      await controller.connectProvider(drive1, account: acc1);
+      await controller.createVault(
+        'Drive1Secret#2026!',
+        profile: Argon2Profile.interactive,
+      );
+      controller.confirmRecoveryKeySaved();
+
+      final rootFolder = await controller.createFolder(name: 'Projets');
+      final subFolder = await controller.createFolder(
+        name: '2026',
+        parentId: rootFolder!.id,
+      );
+      final payload = Uint8List.fromList(utf8.encode('secret multi-drive data'));
+      await controller.uploadFile(
+        name: 'plan.txt',
+        plaintextStream: Stream.value(payload),
+        plaintextSize: payload.length,
+        mimeType: 'text/plain',
+        folderId: subFolder!.id,
+      );
+
+      // Mirror "Projets" from Drive 1 -> Drive 2 + Local 3 simultaneously
+      final firstSync = await controller.syncFolderToVaults(
+        sourceFolderId: rootFolder.id,
+        targetAccountIds: [acc2.id, acc3.id],
+      );
+      expect(firstSync.errors, isEmpty);
+      expect(firstSync.targetVaultCount, equals(2));
+      expect(firstSync.copiedFiles, equals(2));
+      expect(firstSync.skippedFiles, equals(0));
+
+      // Verify Drive 2 received and can decrypt plan.txt
+      expect(controller.trySwitchToUnlockedAccount(acc2), isTrue);
+      final fileOnDrive2 = controller.currentIndex!.files.single;
+      expect(fileOnDrive2.name, equals('plan.txt'));
+      final decrypted2 = await controller.downloadFileBytes(fileOnDrive2);
+      expect(utf8.decode(decrypted2), equals('secret multi-drive data'));
+
+      // Verify Local 3 received and can decrypt plan.txt
+      expect(controller.trySwitchToUnlockedAccount(acc3), isTrue);
+      final fileOnLocal3 = controller.currentIndex!.files.single;
+      expect(fileOnLocal3.name, equals('plan.txt'));
+      final decrypted3 = await controller.downloadFileBytes(fileOnLocal3);
+      expect(utf8.decode(decrypted3), equals('secret multi-drive data'));
+
+      // Re-running mirror from Drive 1 skips identical files (0 redundant uploads)
+      expect(controller.trySwitchToUnlockedAccount(acc1), isTrue);
+      final secondSync = await controller.syncFolderToVaults(
+        sourceFolderId: rootFolder.id,
+        targetAccountIds: [acc2.id, acc3.id],
+      );
+      expect(secondSync.copiedFiles, equals(0));
+      expect(secondSync.skippedFiles, equals(2));
+    });
   });
 }

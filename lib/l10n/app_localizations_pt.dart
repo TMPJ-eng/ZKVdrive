@@ -640,4 +640,49 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get preparingUpdateInstall => 'Preparando atualização...';
+
+  @override
+  String get foldersSectionLabel => 'Pastas';
+
+  @override
+  String get filesSectionLabel => 'Arquivos';
+
+  @override
+  String get gridViewTooltip => 'Visualização em grade';
+
+  @override
+  String get listViewTooltip => 'Visualização em lista';
+
+  @override
+  String storageUsedLabel(int count, String size) {
+    return '$count arquivos criptografados • $size';
+  }
+
+  @override
+  String get multiSyncAction => 'Sincronizar para outros cofres';
+
+  @override
+  String get multiSyncDialogTitle => 'Copiar para outros cofres';
+
+  @override
+  String get multiSyncDialogSubtitle =>
+      'Selecione um ou mais cofres (Google Drive, pasta local, SSD…) para copiar e recriptografar este conteúdo. Arquivos idênticos são ignorados.';
+
+  @override
+  String get multiSyncNoOtherVaults =>
+      'Adicione primeiro outro Google Drive ou cofre local para espelhar pastas em vários drives.';
+
+  @override
+  String get multiSyncLockedHint =>
+      'Desbloqueie este cofre uma vez nesta sessão para selecioná-lo';
+
+  @override
+  String multiSyncStartButton(int count) {
+    return 'Sincronizar ($count)';
+  }
+
+  @override
+  String multiSyncDoneSnackbar(int copied, int vaults, int skipped) {
+    return '$copied arquivo(s) copiado(s) para $vaults cofre(s) ($skipped já atualizados).';
+  }
 }

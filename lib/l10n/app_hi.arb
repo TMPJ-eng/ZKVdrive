@@ -183,5 +183,17 @@
   "uploadFolderAction": "फ़ोल्डर अपलोड करें",
   "restartToUpdateButton": "अपडेट के लिए रीस्टार्ट करें",
   "updateReadyToRestart": "अपडेट {version} सत्यापित (SHA-256 OK) होकर तैयार है। इसे अपने-आप लागू करने के लिए रीस्टार्ट पर क्लिक करें — आपके वॉल्ट और सेटिंग्स सुरक्षित रहेंगे।",
-  "preparingUpdateInstall": "अपडेट तैयार किया जा रहा है..."
+  "preparingUpdateInstall": "अपडेट तैयार किया जा रहा है...",
+  "foldersSectionLabel": "फ़ोल्डर",
+  "filesSectionLabel": "फ़ाइलें",
+  "gridViewTooltip": "ग्रिड व्यू",
+  "listViewTooltip": "लिस्ट व्यू",
+  "storageUsedLabel": "{count} एन्क्रिप्टेड फ़ाइलें • {size}",
+  "multiSyncAction": "अन्य वॉल्ट में सिंक करें",
+  "multiSyncDialogTitle": "अन्य वॉल्ट में कॉपी करें",
+  "multiSyncDialogSubtitle": "इस सामग्री को कॉपी और पुनः एन्क्रिप्ट करने के लिए एक या अधिक वॉल्ट (Google Drive, लोकल फ़ोल्डर आदि) चुनें। पहले से मौजूद समान फ़ाइलें छोड़ दी जाएंगी।",
+  "multiSyncNoOtherVaults": "कई ड्राइव पर फ़ोल्डर मिरर करने के लिए पहले एक और Google Drive या लोकल वॉल्ट जोड़ें।",
+  "multiSyncLockedHint": "चुनने के लिए इस सत्र में इस वॉल्ट को एक बार अनलॉक करें",
+  "multiSyncStartButton": "अभी सिंक करें ({count})",
+  "multiSyncDoneSnackbar": "{copied} फ़ाइलें {vaults} वॉल्ट में कॉपी की गईं ({skipped} पहले से अप-टू-डेट)।"
 }
