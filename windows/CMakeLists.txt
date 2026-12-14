@@ -61,6 +61,22 @@ add_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# Workaround for sodium_libs on Visual Studio 2026 (v145+): prebuilt libsodium
+# MSVC archives ship up to v143 (binary ABI-compatible with v145). If the exact
+# toolset path does not exist, fall back to v143 so INSTALL succeeds.
+set(_PATCHED_PLUGIN_BUNDLED_LIBRARIES "")
+foreach(_LIB ${PLUGIN_BUNDLED_LIBRARIES})
+  if(NOT EXISTS "${_LIB}" AND _LIB MATCHES "libsodium\\.dll$")
+    string(REGEX REPLACE "/v[0-9]+/libsodium\\.dll$" "/v143/libsodium.dll" _FALLBACK_LIB "${_LIB}")
+    if(EXISTS "${_FALLBACK_LIB}")
+      message(STATUS "ZKVdrive: using ABI-compatible libsodium fallback: ${_FALLBACK_LIB}")
+      set(_LIB "${_FALLBACK_LIB}")
+    endif()
+  endif()
+  list(APPEND _PATCHED_PLUGIN_BUNDLED_LIBRARIES "${_LIB}")
+endforeach()
+set(PLUGIN_BUNDLED_LIBRARIES "${_PATCHED_PLUGIN_BUNDLED_LIBRARIES}")
+
 
 # === Installation ===
 # Support files are copied into place next to the executable, so that it can
