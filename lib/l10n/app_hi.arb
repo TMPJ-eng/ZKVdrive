@@ -179,5 +179,9 @@
   "updateOpenInstallerAgain": "इंस्टॉलर फिर से खोलें",
   "updateDownloadFailed": "अपडेट डाउनलोड या SHA-256 सत्यापन विफल: {error}",
   "googleClientSecretLabel": "Google OAuth Client Secret (डेस्कटॉप)",
-  "googleGuideTestUsersWarning": "महत्वपूर्ण: Audience → Test users के अंतर्गत आपको हर वह Gmail पता जोड़ना होगा जिसे आप कनेक्ट करना चाहते हैं, वरना Google साइन-इन ब्लॉक कर देगा (त्रुटि 403)।"
+  "googleGuideTestUsersWarning": "महत्वपूर्ण: Audience → Test users के अंतर्गत आपको हर वह Gmail पता जोड़ना होगा जिसे आप कनेक्ट करना चाहते हैं, वरना Google साइन-इन ब्लॉक कर देगा (त्रुटि 403)।",
+  "uploadFolderAction": "फ़ोल्डर अपलोड करें",
+  "restartToUpdateButton": "अपडेट के लिए रीस्टार्ट करें",
+  "updateReadyToRestart": "अपडेट {version} सत्यापित (SHA-256 OK) होकर तैयार है। इसे अपने-आप लागू करने के लिए रीस्टार्ट पर क्लिक करें — आपके वॉल्ट और सेटिंग्स सुरक्षित रहेंगे।",
+  "preparingUpdateInstall": "अपडेट तैयार किया जा रहा है..."
 }

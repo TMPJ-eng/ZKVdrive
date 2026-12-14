@@ -179,5 +179,9 @@
   "updateOpenInstallerAgain": "Installer erneut öffnen",
   "updateDownloadFailed": "Download oder SHA-256-Prüfung fehlgeschlagen: {error}",
   "googleClientSecretLabel": "Google OAuth Client-Secret (Desktop)",
-  "googleGuideTestUsersWarning": "Wichtig: Unter Zielgruppe → Testnutzer (Test users) MUSST du jede Gmail-Adresse hinzufügen, die du verbinden möchtest – sonst blockiert Google die Anmeldung (Fehler 403)."
+  "googleGuideTestUsersWarning": "Wichtig: Unter Zielgruppe → Testnutzer (Test users) MUSST du jede Gmail-Adresse hinzufügen, die du verbinden möchtest – sonst blockiert Google die Anmeldung (Fehler 403).",
+  "uploadFolderAction": "Ordner hochladen",
+  "restartToUpdateButton": "Zum Aktualisieren neu starten",
+  "updateReadyToRestart": "Update {version} wurde geprüft (SHA-256 OK) und ist bereit. Klicke auf Neu starten, um es automatisch anzuwenden — deine Tresore und Einstellungen bleiben erhalten.",
+  "preparingUpdateInstall": "Update wird vorbereitet..."
 }

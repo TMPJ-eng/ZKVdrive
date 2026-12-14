@@ -625,4 +625,18 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get googleGuideTestUsersWarning =>
       'Important : dans Audience → Utilisateurs tests (Test users), vous DEVEZ ajouter chaque adresse Gmail que vous voulez connecter, sinon Google bloquera la connexion (Erreur 403).';
+
+  @override
+  String get uploadFolderAction => 'Importer un dossier';
+
+  @override
+  String get restartToUpdateButton => 'Redémarrer pour mettre à jour';
+
+  @override
+  String updateReadyToRestart(String version) {
+    return 'Mise à jour $version vérifiée (SHA-256 OK) et prête ! Cliquez sur Redémarrer pour l\'appliquer automatiquement — vos coffres et réglages restent intacts.';
+  }
+
+  @override
+  String get preparingUpdateInstall => 'Préparation de la mise à jour...';
 }

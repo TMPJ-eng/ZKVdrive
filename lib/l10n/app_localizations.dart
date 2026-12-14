@@ -1190,6 +1190,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Important: under Audience → Test users, you MUST add every Gmail address you want to connect, otherwise Google will block sign-in (Error 403: access_denied).'**
   String get googleGuideTestUsersWarning;
+
+  /// No description provided for @uploadFolderAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload folder'**
+  String get uploadFolderAction;
+
+  /// No description provided for @restartToUpdateButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart to update'**
+  String get restartToUpdateButton;
+
+  /// No description provided for @updateReadyToRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Update {version} is verified (SHA-256 OK) and ready. Click Restart to apply it automatically — your vaults and settings stay intact.'**
+  String updateReadyToRestart(String version);
+
+  /// No description provided for @preparingUpdateInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing update...'**
+  String get preparingUpdateInstall;
 }
 
 class _AppLocalizationsDelegate

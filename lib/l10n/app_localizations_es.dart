@@ -627,4 +627,18 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get googleGuideTestUsersWarning =>
       'Importante: en Audiencia → Usuarios de prueba (Test users), DEBES añadir cada dirección de Gmail que quieras conectar, de lo contrario Google bloqueará el inicio de sesión (Error 403).';
+
+  @override
+  String get uploadFolderAction => 'Subir carpeta';
+
+  @override
+  String get restartToUpdateButton => 'Reiniciar para actualizar';
+
+  @override
+  String updateReadyToRestart(String version) {
+    return 'La actualización $version está verificada (SHA-256 OK) y lista. Pulsa Reiniciar para aplicarla automáticamente — tus bóvedas y ajustes permanecen intactos.';
+  }
+
+  @override
+  String get preparingUpdateInstall => 'Preparando actualización...';
 }

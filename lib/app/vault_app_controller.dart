@@ -607,15 +607,22 @@ class VaultAppController extends ChangeNotifier {
     }
   }
 
-  Future<void> createFolder({required String name, String? parentId}) async {
+  Future<VaultFolderEntry?> createFolder({
+    required String name,
+    String? parentId,
+  }) async {
     recordUserActivity();
     final manager = _vaultManager;
-    if (manager == null) return;
+    if (manager == null) return null;
     _errorMessage = null;
     try {
-      await manager.createFolder(name: name, parentId: parentId);
+      final created = await manager.createFolder(
+        name: name,
+        parentId: parentId,
+      );
       _lastSyncedAt = DateTime.now().toUtc();
       notifyListeners();
+      return created;
     } catch (e) {
       _errorMessage = e.toString();
       notifyListeners();

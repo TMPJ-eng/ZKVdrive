@@ -599,4 +599,18 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get googleGuideTestUsersWarning =>
       '重要：在「目标群体 (Audience) → 测试用户 (Test users)」中，您必须添加每一个要连接的 Gmail 邮箱地址，否则 Google 会拦截登录（403 错误）。';
+
+  @override
+  String get uploadFolderAction => '上传文件夹';
+
+  @override
+  String get restartToUpdateButton => '重启以完成更新';
+
+  @override
+  String updateReadyToRestart(String version) {
+    return '更新 $version 已通过 SHA-256 校验并准备就绪。点击「重启」即可自动应用更新 —— 您的保险库和设置会完整保留。';
+  }
+
+  @override
+  String get preparingUpdateInstall => '正在准备更新...';
 }

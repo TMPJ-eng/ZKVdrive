@@ -179,5 +179,9 @@
   "updateOpenInstallerAgain": "Rouvrir l'installateur",
   "updateDownloadFailed": "Échec du téléchargement ou de la vérification SHA-256 : {error}",
   "googleClientSecretLabel": "Client Secret Google OAuth (Bureau)",
-  "googleGuideTestUsersWarning": "Important : dans Audience → Utilisateurs tests (Test users), vous DEVEZ ajouter chaque adresse Gmail que vous voulez connecter, sinon Google bloquera la connexion (Erreur 403)."
+  "googleGuideTestUsersWarning": "Important : dans Audience → Utilisateurs tests (Test users), vous DEVEZ ajouter chaque adresse Gmail que vous voulez connecter, sinon Google bloquera la connexion (Erreur 403).",
+  "uploadFolderAction": "Importer un dossier",
+  "restartToUpdateButton": "Redémarrer pour mettre à jour",
+  "updateReadyToRestart": "Mise à jour {version} vérifiée (SHA-256 OK) et prête ! Cliquez sur Redémarrer pour l'appliquer automatiquement — vos coffres et réglages restent intacts.",
+  "preparingUpdateInstall": "Préparation de la mise à jour..."
 }

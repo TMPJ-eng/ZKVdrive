@@ -47,6 +47,20 @@ class DownloadedUpdateResult {
   final bool checksumVerified;
 }
 
+/// A verified macOS `.app` bundle extracted from a downloaded `.dmg` and ready
+/// to swap in place when the user clicks "Restart to update".
+class StagedMacOsUpdate {
+  const StagedMacOsUpdate({
+    required this.targetAppPath,
+    required this.stagedAppPath,
+    required this.stagingRootDir,
+  });
+
+  final String targetAppPath;
+  final String stagedAppPath;
+  final Directory stagingRootDir;
+}
+
 /// Result of a manual, user-initiated GitHub Releases update check.
 class UpdateCheckResult {
   const UpdateCheckResult({
@@ -456,6 +470,126 @@ class UpdateCheckerService {
       sha256Hex: actualSha256,
       checksumVerified: checksumVerified,
     );
+  }
+
+  /// Resolves the running macOS `.app` bundle path from [executablePath]
+  /// (defaults to `Platform.resolvedExecutable`), e.g.
+  /// `/Applications/ZKVdrive.app/Contents/MacOS/ZKVdrive` ->
+  /// `/Applications/ZKVdrive.app`.
+  static String? resolveMacOsAppBundlePath([String? executablePath]) {
+    final exe = executablePath ?? Platform.resolvedExecutable;
+    final match = RegExp(r'^(.*\.app)/Contents/MacOS/[^/]+$').firstMatch(exe);
+    return match?.group(1);
+  }
+
+  /// Mounts a verified macOS `.dmg` silently, copies the `.app` bundle into a
+  /// temporary staging folder via `ditto`, and unmounts the `.dmg`.
+  ///
+  /// Returns `null` if not running from a macOS `.app` bundle or if staging is
+  /// not supported on this environment (the caller can then fall back to
+  /// opening the `.dmg` directly).
+  Future<StagedMacOsUpdate?> stageMacOsDmgUpdate(File dmgFile) async {
+    if (!Platform.isMacOS || !dmgFile.path.toLowerCase().endsWith('.dmg')) {
+      return null;
+    }
+
+    final targetAppPath = resolveMacOsAppBundlePath();
+    if (targetAppPath == null) return null;
+
+    // Avoid attempting to overwrite a read-only mounted DMG volume.
+    if (targetAppPath.startsWith('/Volumes/')) {
+      final targetParent = Directory(targetAppPath).parent;
+      try {
+        final probe = File(
+          '${targetParent.path}/.zkvdrive_write_probe_${DateTime.now().microsecondsSinceEpoch}',
+        );
+        await probe.writeAsString('ok');
+        await probe.delete();
+      } catch (_) {
+        return null;
+      }
+    }
+
+    final stagingRoot =
+        await Directory.systemTemp.createTemp('zkvdrive_stage_');
+    final mountDir = Directory('${stagingRoot.path}/mnt');
+    await mountDir.create(recursive: true);
+
+    var mounted = false;
+    try {
+      final attach = await Process.run('hdiutil', [
+        'attach',
+        '-nobrowse',
+        '-readonly',
+        '-mountpoint',
+        mountDir.path,
+        dmgFile.path,
+      ]);
+      if (attach.exitCode != 0) return null;
+      mounted = true;
+
+      Directory? mountedApp;
+      await for (final entity in mountDir.list(followLinks: false)) {
+        if (entity is Directory && entity.path.endsWith('.app')) {
+          mountedApp = entity;
+          break;
+        }
+      }
+      if (mountedApp == null) return null;
+
+      final appName = mountedApp.path.split('/').last;
+      final stagedAppPath = '${stagingRoot.path}/$appName';
+      final copy = await Process.run('ditto', [mountedApp.path, stagedAppPath]);
+      if (copy.exitCode != 0) return null;
+
+      return StagedMacOsUpdate(
+        targetAppPath: targetAppPath,
+        stagedAppPath: stagedAppPath,
+        stagingRootDir: stagingRoot,
+      );
+    } catch (_) {
+      try {
+        await stagingRoot.delete(recursive: true);
+      } catch (_) {}
+      return null;
+    } finally {
+      if (mounted) {
+        try {
+          await Process.run('hdiutil', [
+            'detach',
+            '-quiet',
+            '-force',
+            mountDir.path,
+          ]);
+        } catch (_) {}
+      }
+    }
+  }
+
+  /// Spawns a detached shell helper that waits for ZKVdrive to exit, replaces
+  /// the `.app` bundle with [staged], clears any quarantine attribute, and
+  /// automatically relaunches ZKVdrive on the new version.
+  Future<void> applyStagedMacOsUpdateAndRestart(
+    StagedMacOsUpdate staged,
+  ) async {
+    await Process.start(
+      '/bin/sh',
+      [
+        '-c',
+        'sleep 1; '
+            'rm -rf "\$1" && '
+            'ditto "\$2" "\$1" && '
+            '(xattr -dr com.apple.quarantine "\$1" 2>/dev/null || true) && '
+            'rm -rf "\$3"; '
+            'open -n "\$1"',
+        '--',
+        staged.targetAppPath,
+        staged.stagedAppPath,
+        staged.stagingRootDir.path,
+      ],
+      mode: ProcessStartMode.detached,
+    );
+    exit(0);
   }
 
   _MatchedAsset? _matchAssetForCurrentOs(List<Map<String, dynamic>> assets) {

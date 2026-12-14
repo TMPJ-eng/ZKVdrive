@@ -179,5 +179,9 @@
   "updateOpenInstallerAgain": "فتح المثبّت مرة أخرى",
   "updateDownloadFailed": "فشل تنزيل التحديث أو التحقق من SHA-256: {error}",
   "googleClientSecretLabel": "سرّ عميل Google OAuth (سطح المكتب)",
-  "googleGuideTestUsersWarning": "مهم: في قسم الجمهور (Audience) ← المستخدمون التجريبيون (Test users)، يجب إضافة كل عنوان Gmail تريد ربطه، وإلا ستحظر Google تسجيل الدخول (خطأ 403)."
+  "googleGuideTestUsersWarning": "مهم: في قسم الجمهور (Audience) ← المستخدمون التجريبيون (Test users)، يجب إضافة كل عنوان Gmail تريد ربطه، وإلا ستحظر Google تسجيل الدخول (خطأ 403).",
+  "uploadFolderAction": "رفع مجلد",
+  "restartToUpdateButton": "إعادة التشغيل للتحديث",
+  "updateReadyToRestart": "التحديث {version} تم التحقق منه (SHA-256 سليم) وجاهز. اضغط إعادة التشغيل لتطبيقه تلقائيًا — ستبقى خزائنك وإعداداتك محفوظة.",
+  "preparingUpdateInstall": "جارٍ تجهيز التحديث..."
 }

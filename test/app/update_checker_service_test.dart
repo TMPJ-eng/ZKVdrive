@@ -18,6 +18,19 @@ void main() {
       expect(UpdateCheckerService.compareSemver('v0.1.0', '0.2.0'), lessThan(0));
       expect(UpdateCheckerService.compareSemver('1.0.0', 'v0.9.9'), greaterThan(0));
     });
+
+    test('resolveMacOsAppBundlePath extracts .app path from macOS executable', () {
+      expect(
+        UpdateCheckerService.resolveMacOsAppBundlePath(
+          '/Applications/ZKVdrive.app/Contents/MacOS/ZKVdrive',
+        ),
+        equals('/Applications/ZKVdrive.app'),
+      );
+      expect(
+        UpdateCheckerService.resolveMacOsAppBundlePath('/usr/local/bin/dart'),
+        isNull,
+      );
+    });
   });
 
   group('UpdateCheckerService.checkForUpdates', () {

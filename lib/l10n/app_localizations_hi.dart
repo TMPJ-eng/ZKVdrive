@@ -621,4 +621,18 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get googleGuideTestUsersWarning =>
       'महत्वपूर्ण: Audience → Test users के अंतर्गत आपको हर वह Gmail पता जोड़ना होगा जिसे आप कनेक्ट करना चाहते हैं, वरना Google साइन-इन ब्लॉक कर देगा (त्रुटि 403)।';
+
+  @override
+  String get uploadFolderAction => 'फ़ोल्डर अपलोड करें';
+
+  @override
+  String get restartToUpdateButton => 'अपडेट के लिए रीस्टार्ट करें';
+
+  @override
+  String updateReadyToRestart(String version) {
+    return 'अपडेट $version सत्यापित (SHA-256 OK) होकर तैयार है। इसे अपने-आप लागू करने के लिए रीस्टार्ट पर क्लिक करें — आपके वॉल्ट और सेटिंग्स सुरक्षित रहेंगे।';
+  }
+
+  @override
+  String get preparingUpdateInstall => 'अपडेट तैयार किया जा रहा है...';
 }

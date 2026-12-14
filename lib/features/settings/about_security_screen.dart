@@ -38,8 +38,10 @@ class _AboutSecurityScreenState extends State<AboutSecurityScreen> {
   String? _updateError;
 
   bool _downloadingUpdate = false;
+  bool _preparingInstall = false;
   UpdateDownloadProgress? _downloadProgress;
   DownloadedUpdateResult? _downloadedUpdate;
+  StagedMacOsUpdate? _stagedMacOsUpdate;
   String? _downloadError;
 
   @override
@@ -73,6 +75,7 @@ class _AboutSecurityScreenState extends State<AboutSecurityScreen> {
       _updateError = null;
       _updateResult = null;
       _downloadedUpdate = null;
+      _stagedMacOsUpdate = null;
       _downloadProgress = null;
       _downloadError = null;
     });
@@ -97,8 +100,10 @@ class _AboutSecurityScreenState extends State<AboutSecurityScreen> {
     if (_downloadingUpdate) return;
     setState(() {
       _downloadingUpdate = true;
+      _preparingInstall = false;
       _downloadError = null;
       _downloadedUpdate = null;
+      _stagedMacOsUpdate = null;
       _downloadProgress = const UpdateDownloadProgress(
         phase: UpdateDownloadPhase.downloading,
         receivedBytes: 0,
@@ -115,15 +120,33 @@ class _AboutSecurityScreenState extends State<AboutSecurityScreen> {
         },
       );
       if (!mounted) return;
-      setState(() => _downloadedUpdate = downloaded);
-      await _openInstallerFile(downloaded.file);
+
+      StagedMacOsUpdate? staged;
+      if (widget.openInstallerOverride == null && Platform.isMacOS) {
+        setState(() => _preparingInstall = true);
+        staged = await _checker.stageMacOsDmgUpdate(downloaded.file);
+      }
+      if (!mounted) return;
+
+      setState(() {
+        _preparingInstall = false;
+        _downloadedUpdate = downloaded;
+        _stagedMacOsUpdate = staged;
+      });
+
+      if (staged == null) {
+        await _openInstallerFile(downloaded.file);
+      }
     } catch (e) {
       if (!mounted) return;
       final message = e is UpdateCheckException ? e.message : e.toString();
       setState(() => _downloadError = message);
     } finally {
       if (mounted) {
-        setState(() => _downloadingUpdate = false);
+        setState(() {
+          _downloadingUpdate = false;
+          _preparingInstall = false;
+        });
       }
     }
   }
@@ -307,24 +330,65 @@ class _AboutSecurityScreenState extends State<AboutSecurityScreen> {
                             if (_downloadingUpdate &&
                                 _downloadProgress != null) ...[
                               LinearProgressIndicator(
-                                value: _downloadProgress!.phase ==
-                                        UpdateDownloadPhase.verifying
+                                value: _preparingInstall ||
+                                        _downloadProgress!.phase ==
+                                            UpdateDownloadPhase.verifying
                                     ? null
                                     : _downloadProgress!.fraction,
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                _downloadProgress!.phase ==
-                                        UpdateDownloadPhase.verifying
-                                    ? l10n.verifyingUpdateChecksum
-                                    : l10n.downloadingUpdateProgress(
-                                        ((_downloadProgress!.fraction ?? 0) *
-                                                100)
-                                            .round(),
-                                      ),
+                                _preparingInstall
+                                    ? l10n.preparingUpdateInstall
+                                    : _downloadProgress!.phase ==
+                                            UpdateDownloadPhase.verifying
+                                        ? l10n.verifyingUpdateChecksum
+                                        : l10n.downloadingUpdateProgress(
+                                            ((_downloadProgress!.fraction ??
+                                                        0) *
+                                                    100)
+                                                .round(),
+                                          ),
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: scheme.onPrimaryContainer,
                                 ),
+                              ),
+                            ] else if (_stagedMacOsUpdate != null) ...[
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Icon(
+                                    Icons.verified_rounded,
+                                    color: Colors.green,
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      l10n.updateReadyToRestart(
+                                        _updateResult!.latestVersion,
+                                      ),
+                                      key: const Key(
+                                        'about_update_ready_restart_text',
+                                      ),
+                                      style:
+                                          theme.textTheme.bodySmall?.copyWith(
+                                        color: scheme.onPrimaryContainer,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              FilledButton.icon(
+                                key: const Key('about_restart_update_button'),
+                                onPressed: () => _checker
+                                    .applyStagedMacOsUpdateAndRestart(
+                                  _stagedMacOsUpdate!,
+                                ),
+                                icon: const Icon(Icons.restart_alt_rounded),
+                                label: Text(l10n.restartToUpdateButton),
                               ),
                             ] else if (_downloadedUpdate != null) ...[
                               Row(

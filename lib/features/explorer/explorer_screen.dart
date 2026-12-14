@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -109,17 +111,108 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     }
   }
 
+  Future<void> _pickAndUploadFolder() async {
+    final dirUri = await FilePicker.pickDirectory();
+    if (dirUri == null || dirUri.scheme != 'file') return;
+    final dirPath = dirUri.toFilePath();
+    if (dirPath.isEmpty) return;
+
+    try {
+      await _uploadDirectoryRecursively(
+        Directory(dirPath),
+        parentFolderId: _currentFolderId,
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString())),
+        );
+      }
+    }
+  }
+
+  Future<void> _uploadDirectoryRecursively(
+    Directory dir, {
+    required String? parentFolderId,
+  }) async {
+    final segments =
+        dir.path.split(RegExp(r'[/\\]')).where((s) => s.isNotEmpty).toList();
+    final folderName = segments.isEmpty ? 'Folder' : segments.last;
+
+    final createdFolder = await widget.controller.createFolder(
+      name: folderName,
+      parentId: parentFolderId,
+    );
+    final targetFolderId = createdFolder?.id ?? parentFolderId;
+
+    final entries = await dir.list(followLinks: false).toList();
+    entries.sort((a, b) => a.path.compareTo(b.path));
+
+    for (final entity in entries) {
+      final baseName =
+          entity.path.split(RegExp(r'[/\\]')).where((s) => s.isNotEmpty).last;
+      // Skip OS metadata noise files
+      if (baseName == '.DS_Store' || baseName == 'Thumbs.db') continue;
+
+      if (entity is Directory) {
+        await _uploadDirectoryRecursively(
+          entity,
+          parentFolderId: targetFolderId,
+        );
+      } else if (entity is File) {
+        final length = await entity.length();
+        await widget.controller.uploadFile(
+          name: baseName,
+          plaintextStream: entity.openRead(),
+          plaintextSize: length,
+          mimeType: _guessMimeType(baseName),
+          folderId: targetFolderId,
+        );
+      }
+    }
+  }
+
   Future<void> _handleDroppedFiles(DropDoneDetails details) async {
     setState(() => _isDragging = false);
-    for (final xfile in details.files) {
-      final length = await xfile.length();
-      await widget.controller.uploadFile(
-        name: xfile.name,
-        plaintextStream: xfile.openRead(),
-        plaintextSize: length,
-        mimeType: _guessMimeType(xfile.name),
-        folderId: _currentFolderId,
-      );
+    try {
+      for (final xfile in details.files) {
+        final path = xfile.path;
+        final type = FileSystemEntity.typeSync(path, followLinks: false);
+        if (type == FileSystemEntityType.directory) {
+          await _uploadDirectoryRecursively(
+            Directory(path),
+            parentFolderId: _currentFolderId,
+          );
+        } else if (type == FileSystemEntityType.file) {
+          final file = File(path);
+          final length = await file.length();
+          final name = xfile.name.isNotEmpty
+              ? xfile.name
+              : path.split(RegExp(r'[/\\]')).where((s) => s.isNotEmpty).last;
+          await widget.controller.uploadFile(
+            name: name,
+            plaintextStream: file.openRead(),
+            plaintextSize: length,
+            mimeType: _guessMimeType(name),
+            folderId: _currentFolderId,
+          );
+        } else {
+          final length = await xfile.length();
+          await widget.controller.uploadFile(
+            name: xfile.name,
+            plaintextStream: xfile.openRead(),
+            plaintextSize: length,
+            mimeType: _guessMimeType(xfile.name),
+            folderId: _currentFolderId,
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString())),
+        );
+      }
     }
   }
 
@@ -279,6 +372,14 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
               },
             ),
             ListTile(
+              leading: const Icon(Icons.drive_folder_upload_rounded),
+              title: Text(l10n.uploadFolderAction),
+              onTap: () {
+                Navigator.of(ctx).pop();
+                _pickAndUploadFolder();
+              },
+            ),
+            ListTile(
               leading: const Icon(Icons.create_new_folder_outlined),
               title: Text(l10n.newFolderAction),
               onTap: () {
@@ -420,6 +521,16 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                 label: Text(l10n.uploadAction),
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                key: const Key('desktop_upload_folder_button'),
+                onPressed: _pickAndUploadFolder,
+                icon: const Icon(Icons.drive_folder_upload_rounded),
+                label: Text(l10n.uploadFolderAction),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
               ),
               const SizedBox(height: 8),
@@ -913,7 +1024,9 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
       ],
     );
 
-    if (!widget.enableDesktopDrop || !_isDesktopLayout) {
+    final isDesktopPlatform =
+        Platform.isMacOS || Platform.isWindows || Platform.isLinux;
+    if (!widget.enableDesktopDrop || !isDesktopPlatform) {
       return driveContent;
     }
 

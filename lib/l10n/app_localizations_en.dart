@@ -616,4 +616,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get googleGuideTestUsersWarning =>
       'Important: under Audience → Test users, you MUST add every Gmail address you want to connect, otherwise Google will block sign-in (Error 403: access_denied).';
+
+  @override
+  String get uploadFolderAction => 'Upload folder';
+
+  @override
+  String get restartToUpdateButton => 'Restart to update';
+
+  @override
+  String updateReadyToRestart(String version) {
+    return 'Update $version is verified (SHA-256 OK) and ready. Click Restart to apply it automatically — your vaults and settings stay intact.';
+  }
+
+  @override
+  String get preparingUpdateInstall => 'Preparing update...';
 }

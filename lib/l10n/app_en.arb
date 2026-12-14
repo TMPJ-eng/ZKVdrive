@@ -293,5 +293,16 @@
     }
   },
   "googleClientSecretLabel": "Google OAuth Client Secret (Desktop)",
-  "googleGuideTestUsersWarning": "Important: under Audience → Test users, you MUST add every Gmail address you want to connect, otherwise Google will block sign-in (Error 403: access_denied)."
+  "googleGuideTestUsersWarning": "Important: under Audience → Test users, you MUST add every Gmail address you want to connect, otherwise Google will block sign-in (Error 403: access_denied).",
+  "uploadFolderAction": "Upload folder",
+  "restartToUpdateButton": "Restart to update",
+  "updateReadyToRestart": "Update {version} is verified (SHA-256 OK) and ready. Click Restart to apply it automatically — your vaults and settings stay intact.",
+  "@updateReadyToRestart": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "preparingUpdateInstall": "Preparing update..."
 }

@@ -617,4 +617,18 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get googleGuideTestUsersWarning =>
       'مهم: في قسم الجمهور (Audience) ← المستخدمون التجريبيون (Test users)، يجب إضافة كل عنوان Gmail تريد ربطه، وإلا ستحظر Google تسجيل الدخول (خطأ 403).';
+
+  @override
+  String get uploadFolderAction => 'رفع مجلد';
+
+  @override
+  String get restartToUpdateButton => 'إعادة التشغيل للتحديث';
+
+  @override
+  String updateReadyToRestart(String version) {
+    return 'التحديث $version تم التحقق منه (SHA-256 سليم) وجاهز. اضغط إعادة التشغيل لتطبيقه تلقائيًا — ستبقى خزائنك وإعداداتك محفوظة.';
+  }
+
+  @override
+  String get preparingUpdateInstall => 'جارٍ تجهيز التحديث...';
 }

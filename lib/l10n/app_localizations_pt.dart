@@ -626,4 +626,18 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get googleGuideTestUsersWarning =>
       'Importante: em Público-alvo → Usuários de teste (Test users), você DEVE adicionar cada endereço Gmail que deseja conectar, caso contrário o Google bloqueará o login (Erro 403).';
+
+  @override
+  String get uploadFolderAction => 'Enviar pasta';
+
+  @override
+  String get restartToUpdateButton => 'Reiniciar para atualizar';
+
+  @override
+  String updateReadyToRestart(String version) {
+    return 'Atualização $version verificada (SHA-256 OK) e pronta. Clique em Reiniciar para aplicá-la automaticamente — seus cofres e configurações permanecem intactos.';
+  }
+
+  @override
+  String get preparingUpdateInstall => 'Preparando atualização...';
 }
