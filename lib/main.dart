@@ -9,6 +9,7 @@ import 'features/auth/auth_screen.dart';
 import 'features/explorer/explorer_screen.dart';
 import 'features/onboarding/create_vault_screen.dart';
 import 'features/onboarding/unlock_vault_screen.dart';
+import 'l10n/app_localizations.dart';
 
 /// Optional Google OAuth Client ID injected at build time via:
 /// `--dart-define=GOOGLE_CLIENT_ID=<your-public-pkce-client-id>`
@@ -19,10 +20,12 @@ Future<void> main() async {
   final sodium = await SodiumSumoInit.init();
   final crypto = VaultCryptoEngine(sodium);
   final controller = VaultAppController(sodium: sodium, crypto: crypto);
+  await controller.loadSavedLocale();
   runApp(ZKVdriveApp(controller: controller));
 }
 
 /// Root widget of ZKVdrive supporting:
+/// - 8 languages (en, fr, ar with RTL, es, zh, pt, de, hi) with system auto-detection
 /// - Automatic light/dark theming
 /// - Inactivity auto-lock via root pointer/interaction listener
 /// - Automatic foreground refresh (`AppLifecycleState.resumed`)
@@ -67,13 +70,9 @@ class _ZKVdriveAppState extends State<ZKVdriveApp> with WidgetsBindingObserver {
     VaultAppController ctrl,
   ) async {
     if (_googleClientId.isEmpty) {
+      final l10n = AppLocalizations.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Configurez GOOGLE_CLIENT_ID via --dart-define=GOOGLE_CLIENT_ID=... '
-            'pour activer la connexion Google Drive OAuth PKCE.',
-          ),
-        ),
+        SnackBar(content: Text(l10n.googleClientIdMissing)),
       );
       return;
     }
@@ -105,21 +104,39 @@ class _ZKVdriveAppState extends State<ZKVdriveApp> with WidgetsBindingObserver {
             theme: ZkvAppTheme.light(),
             darkTheme: ZkvAppTheme.dark(),
             themeMode: widget.controller.themeMode,
+            locale: widget.controller.locale,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            localeResolutionCallback: (deviceLocale, supportedLocales) {
+              if (deviceLocale != null) {
+                for (final supported in supportedLocales) {
+                  if (supported.languageCode == deviceLocale.languageCode) {
+                    return supported;
+                  }
+                }
+              }
+              return const Locale('en');
+            },
             home: switch (widget.controller.stage) {
               AppStage.auth => AuthScreen(
                   controller: widget.controller,
                   onConnectGoogleDrive:
                       widget.onConnectGoogleDrive ?? _defaultGoogleDriveConnect,
                 ),
-              AppStage.checkingVault => const Scaffold(
-                  body: Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        CircularProgressIndicator(),
-                        SizedBox(height: 16),
-                        Text('Vérification de ZKVdrive_Vault/...'),
-                      ],
+              AppStage.checkingVault => Builder(
+                  builder: (ctx) => Scaffold(
+                    body: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const CircularProgressIndicator(),
+                          const SizedBox(height: 16),
+                          Text(AppLocalizations.of(ctx).checkingVault),
+                        ],
+                      ),
                     ),
                   ),
                 ),

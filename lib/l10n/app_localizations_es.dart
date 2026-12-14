@@ -1,0 +1,462 @@
+// ignore_for_file: deprecated_member_use
+
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Spanish Castilian (`es`).
+class AppLocalizationsEs extends AppLocalizations {
+  AppLocalizationsEs([String locale = 'es']) : super(locale);
+
+  @override
+  String get appTitle => 'ZKVdrive';
+
+  @override
+  String get checkingVault => 'Comprobando ZKVdrive_Vault/...';
+
+  @override
+  String get authSubtitle =>
+      'Bóveda cifrada 100 % zero-knowledge en tu propia nube. Sin servidores intermedios, claves derivadas localmente.';
+
+  @override
+  String get chooseCloudStorage => 'Elige tu almacenamiento en la nube';
+
+  @override
+  String get googleDriveSubtitle =>
+      'OAuth 2.0 PKCE • Acceso limitado a ZKVdrive_Vault/';
+
+  @override
+  String get activeBadge => 'Activo';
+
+  @override
+  String get comingSoonBadge => 'Próximamente';
+
+  @override
+  String get oneDriveSubtitle => 'Almacenamiento personal y empresarial';
+
+  @override
+  String get dropboxSubtitle => 'Sincronización cifrada de extremo a extremo';
+
+  @override
+  String get webDavSubtitle => 'Servidor WebDAV autoalojado';
+
+  @override
+  String get languageLabel => 'Idioma';
+
+  @override
+  String get systemDefaultLanguage => 'Idioma del sistema';
+
+  @override
+  String get createVaultTitle => 'Crear tu bóveda';
+
+  @override
+  String get changeCloud => 'Cambiar de nube';
+
+  @override
+  String get noVaultDetectedTitle =>
+      'No se detectó ninguna bóveda en este Drive';
+
+  @override
+  String get noVaultDetectedSubtitle =>
+      'Elige una contraseña maestra segura. Deriva tu clave Argon2id localmente y nunca sale de tu dispositivo.';
+
+  @override
+  String get masterPasswordLabel => 'Contraseña maestra';
+
+  @override
+  String get confirmMasterPasswordLabel => 'Confirmar contraseña maestra';
+
+  @override
+  String get passwordsDoNotMatch => 'Las contraseñas no coinciden';
+
+  @override
+  String get argon2Moderate => 'Moderado';
+
+  @override
+  String get argon2Fast => 'Rápido';
+
+  @override
+  String get generatingArgon2Keys => 'Generando claves Argon2id...';
+
+  @override
+  String get createEncryptedVault => 'Crear bóveda cifrada';
+
+  @override
+  String strengthPrefix(String label) {
+    return 'Seguridad: $label';
+  }
+
+  @override
+  String get strengthWeak => 'Débil';
+
+  @override
+  String get strengthFair => 'Media';
+
+  @override
+  String get strengthGood => 'Buena';
+
+  @override
+  String get strengthExcellent => 'Excelente';
+
+  @override
+  String get passwordMinHint => 'Mín. 8 car. (12+ recomendado)';
+
+  @override
+  String get criteriaMinLength => '12+ car.';
+
+  @override
+  String get criteriaUpperLower => 'Mayús/minús';
+
+  @override
+  String get criteriaDigits => 'Números';
+
+  @override
+  String get criteriaSymbols => 'Símbolos';
+
+  @override
+  String get recoveryKeyMandatoryTitle => 'Clave de recuperación obligatoria';
+
+  @override
+  String get recoveryKeyWarning =>
+      'ZKVdrive no puede restablecer tu contraseña. Guarda esta clave sin conexión (papel o gestor de contraseñas): solo se mostrará una vez.';
+
+  @override
+  String get yourRecoveryKeyLabel => 'Tu clave de recuperación (256 bits)';
+
+  @override
+  String get copyRecoveryKey => 'Copiar clave de recuperación';
+
+  @override
+  String get recoveryKeyCopied => 'Clave copiada al portapapeles';
+
+  @override
+  String get recoverySavedCheckbox =>
+      'He guardado mi clave de recuperación en un lugar seguro y entiendo que es indispensable si olvido mi contraseña.';
+
+  @override
+  String get enterMyVault => 'Acceder a mi bóveda';
+
+  @override
+  String get unlockTitle => 'Desbloquear ZKVdrive';
+
+  @override
+  String get disconnect => 'Desconectar';
+
+  @override
+  String get vaultLockedTitle => 'Bóveda cifrada bloqueada';
+
+  @override
+  String get vaultRecoveryTitle => 'Recuperación de la bóveda';
+
+  @override
+  String get unlockPasswordSubtitle =>
+      'Introduce tu contraseña maestra para descifrar tu bóveda localmente.';
+
+  @override
+  String get unlockRecoverySubtitle =>
+      'Introduce tu clave de recuperación (grupos de 4 caracteres) para descifrar la clave maestra localmente.';
+
+  @override
+  String get recoveryKeyInputLabel => 'Clave de recuperación (XXXX-XXXX-...)';
+
+  @override
+  String get decryptingLocally => 'Descifrando localmente...';
+
+  @override
+  String get unlockButton => 'Desbloquear';
+
+  @override
+  String get unlockWithBiometrics => 'Desbloquear con biometría';
+
+  @override
+  String get useMasterPassword => 'Usar contraseña maestra';
+
+  @override
+  String get forgotPasswordUseRecovery =>
+      '¿Olvidaste tu contraseña? Usa la clave de recuperación';
+
+  @override
+  String get invalidPasswordError => 'Contraseña maestra incorrecta.';
+
+  @override
+  String get invalidRecoveryKeyError =>
+      'Clave de recuperación inválida o incorrecta.';
+
+  @override
+  String get biometricCancelledError =>
+      'Autenticación biométrica cancelada o clave no disponible.';
+
+  @override
+  String get navMyVault => 'Mi Bóveda';
+
+  @override
+  String get navRecents => 'Recientes';
+
+  @override
+  String get navSettings => 'Ajustes';
+
+  @override
+  String get uploadAction => 'Subir';
+
+  @override
+  String get newFolderAction => 'Nueva carpeta';
+
+  @override
+  String get newAction => 'Nuevo';
+
+  @override
+  String get lockAction => 'Bloquear';
+
+  @override
+  String get syncAction => 'Sincronizar';
+
+  @override
+  String get syncedSnackbar => 'Bóveda sincronizada con la nube.';
+
+  @override
+  String get searchPlaceholder => 'Buscar en la bóveda (100 % local)...';
+
+  @override
+  String get dropOverlayText =>
+      'Suelta archivos aquí para cifrarlos y subirlos';
+
+  @override
+  String emptySearchTitle(String query) {
+    return 'Sin resultados para «$query»';
+  }
+
+  @override
+  String get emptySearchSubtitle =>
+      'La búsqueda se realiza localmente en tu índice descifrado.';
+
+  @override
+  String get emptyFolderTitle => 'Esta carpeta está vacía';
+
+  @override
+  String get emptyFolderSubtitle => 'Arrastra archivos aquí o pulsa Subir.';
+
+  @override
+  String get folderLabel => 'Carpeta';
+
+  @override
+  String get actionPreview => 'Vista previa segura';
+
+  @override
+  String get actionDownload => 'Descargar';
+
+  @override
+  String get actionRename => 'Renombrar';
+
+  @override
+  String get actionMove => 'Mover';
+
+  @override
+  String get actionDelete => 'Eliminar';
+
+  @override
+  String get cancelAction => 'Cancelar';
+
+  @override
+  String get createAction => 'Crear';
+
+  @override
+  String get saveAction => 'Guardar';
+
+  @override
+  String get folderNameLabel => 'Nombre de la carpeta';
+
+  @override
+  String get folderNameHint => 'Ej. Documentos fiscales';
+
+  @override
+  String get newNameLabel => 'Nuevo nombre';
+
+  @override
+  String moveToTitle(String name) {
+    return 'Mover «$name» a';
+  }
+
+  @override
+  String get vaultRootOption => 'Mi Bóveda (raíz)';
+
+  @override
+  String get deleteConfirmTitle => '¿Eliminar permanentemente?';
+
+  @override
+  String deleteConfirmBody(String name) {
+    return '«$name» se eliminará de la bóveda cifrada y de la nube.';
+  }
+
+  @override
+  String get saveDecryptedTitle => 'Guardar archivo descifrado';
+
+  @override
+  String downloadedSnackbar(String name) {
+    return 'Descargado y descifrado: $name';
+  }
+
+  @override
+  String transferUploading(String name, int percent) {
+    return 'Cifrando y subiendo $name ($percent%)';
+  }
+
+  @override
+  String transferDownloading(String name, int percent) {
+    return 'Descargando y descifrando $name ($percent%)';
+  }
+
+  @override
+  String get viewerSubtitle => 'Descifrado en memoria • Borrado al cerrar';
+
+  @override
+  String get viewerDecrypting => 'Descifrando de forma segura...';
+
+  @override
+  String viewerError(String error) {
+    return 'No se pudo descifrar la vista previa:\n$error';
+  }
+
+  @override
+  String viewerNoPreview(String mimeType, int bytes) {
+    return 'Vista previa no disponible para este tipo ($mimeType). Archivo descifrado y verificado ($bytes bytes).';
+  }
+
+  @override
+  String get viewerSaveToDevice => 'Guardar en el dispositivo';
+
+  @override
+  String viewerPdfVerified(int bytes) {
+    return 'Documento PDF verificado • $bytes bytes';
+  }
+
+  @override
+  String get viewerPdfTempNote =>
+      'El archivo temporal aislado se sobrescribirá con ceros y se eliminará al cerrar.';
+
+  @override
+  String get viewerExportPdf => 'Exportar PDF descifrado';
+
+  @override
+  String get settingsTitle => 'Ajustes';
+
+  @override
+  String get biometricToggleTitle => 'Desbloqueo biométrico';
+
+  @override
+  String get biometricToggleSupported =>
+      'Face ID, Touch ID, huella o Windows Hello. Clave maestra guardada solo en el almacén seguro de hardware.';
+
+  @override
+  String get biometricToggleUnsupported =>
+      'Biometría no disponible o no configurada en este dispositivo.';
+
+  @override
+  String get autoLockTitle => 'Bloqueo automático por inactividad';
+
+  @override
+  String get autoLockSubtitle =>
+      'Borra inmediatamente la clave maestra de la memoria y limpia la caché temporal.';
+
+  @override
+  String get autoLockNever => 'Nunca';
+
+  @override
+  String get appearanceTitle => 'Apariencia';
+
+  @override
+  String get themeAuto => 'Auto';
+
+  @override
+  String get themeLight => 'Claro';
+
+  @override
+  String get themeDark => 'Oscuro';
+
+  @override
+  String get syncSettingsTitle => 'Sincronización multidispositivo';
+
+  @override
+  String get syncSettingsSubtitle =>
+      'Verifica ETag / fecha remota de index.enc antes de cada escritura y actualiza al volver al primer plano.';
+
+  @override
+  String get syncAutoMerge => 'Fusión auto';
+
+  @override
+  String get syncStrict => 'Estricto';
+
+  @override
+  String get vaultIdTitle => 'ID de la bóveda';
+
+  @override
+  String get cryptographyTitle => 'Criptografía';
+
+  @override
+  String get aboutSecurityTitle => 'Acerca de y Seguridad';
+
+  @override
+  String get aboutSecuritySubtitle =>
+      'Diseño zero-knowledge, licencia GNU GPLv3 y repositorio en GitHub';
+
+  @override
+  String get lockVaultNow => 'Bloquear bóveda ahora';
+
+  @override
+  String get disconnectCloudAccount => 'Desconectar cuenta en la nube';
+
+  @override
+  String get aboutTagline =>
+      'Bóveda en la nube 100 % Zero-Knowledge • Código abierto';
+
+  @override
+  String get aboutZkHeading => 'Arquitectura 100 % Zero-Knowledge';
+
+  @override
+  String get aboutZkBullet1 =>
+      'Sin servidores de ZKVdrive: la aplicación se conecta directamente entre tu dispositivo y tu propia nube (Google Drive).';
+
+  @override
+  String get aboutZkBullet2 =>
+      'Cifrado completo en el cliente: archivos, nombres y carpetas se cifran localmente antes de subirlos.';
+
+  @override
+  String get aboutZkBullet3 =>
+      'Derivación local Argon2id: tu contraseña maestra nunca sale de tu dispositivo.';
+
+  @override
+  String get aboutZkBullet4 =>
+      'Cifrado autenticado XChaCha20-Poly1305 y secretstream de 64 KiB mediante libsodium.';
+
+  @override
+  String get aboutZkBullet5 =>
+      'Solo llavero de hardware: con biometría activa, la clave maestra nunca se escribe en texto plano en disco.';
+
+  @override
+  String get aboutLicenseHeading => 'Licencia libre GNU GPLv3';
+
+  @override
+  String get aboutLicenseBullet1 =>
+      'ZKVdrive es software libre distribuido bajo la licencia GNU General Public License v3.0 (GPLv3).';
+
+  @override
+  String get aboutLicenseBullet2 =>
+      'El código fuente es completamente auditable, modificable y redistribuible bajo GPLv3.';
+
+  @override
+  String get aboutGithubHeading =>
+      'Código fuente y reporte de vulnerabilidades';
+
+  @override
+  String get aboutOpenGithub => 'Abrir repositorio en GitHub';
+
+  @override
+  String get aboutGithubCopied =>
+      'Enlace de GitHub copiado: https://github.com/TMPJ-eng/ZKVdrive';
+
+  @override
+  String get googleClientIdMissing =>
+      'Configura GOOGLE_CLIENT_ID mediante --dart-define=GOOGLE_CLIENT_ID=... para activar Google Drive OAuth PKCE.';
+}

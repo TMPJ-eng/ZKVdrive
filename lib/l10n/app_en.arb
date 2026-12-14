@@ -1,0 +1,189 @@
+{
+  "@@locale": "en",
+  "appTitle": "ZKVdrive",
+  "checkingVault": "Checking ZKVdrive_Vault/...",
+  "authSubtitle": "100% zero-knowledge encrypted vault on your own cloud. No backend servers, locally derived keys.",
+  "chooseCloudStorage": "Choose your cloud storage",
+  "googleDriveSubtitle": "OAuth 2.0 PKCE • Access restricted to ZKVdrive_Vault/",
+  "activeBadge": "Active",
+  "comingSoonBadge": "Coming Soon",
+  "oneDriveSubtitle": "Personal & business storage",
+  "dropboxSubtitle": "End-to-end encrypted sync",
+  "webDavSubtitle": "Self-hosted WebDAV server",
+  "languageLabel": "Language",
+  "systemDefaultLanguage": "System default",
+  "createVaultTitle": "Create Your Vault",
+  "changeCloud": "Change cloud",
+  "noVaultDetectedTitle": "No vault detected on this Drive",
+  "noVaultDetectedSubtitle": "Choose a strong master password. It locally derives your Argon2id key and never leaves your device.",
+  "masterPasswordLabel": "Master password",
+  "confirmMasterPasswordLabel": "Confirm master password",
+  "passwordsDoNotMatch": "Passwords do not match",
+  "argon2Moderate": "Moderate",
+  "argon2Fast": "Fast",
+  "generatingArgon2Keys": "Generating Argon2id keys...",
+  "createEncryptedVault": "Create encrypted vault",
+  "strengthPrefix": "Strength: {label}",
+  "@strengthPrefix": {
+    "placeholders": {
+      "label": {"type": "String"}
+    }
+  },
+  "strengthWeak": "Weak",
+  "strengthFair": "Fair",
+  "strengthGood": "Good",
+  "strengthExcellent": "Excellent",
+  "passwordMinHint": "Min. 8 chars (12+ recommended)",
+  "criteriaMinLength": "12+ chars",
+  "criteriaUpperLower": "Upper/lower",
+  "criteriaDigits": "Digits",
+  "criteriaSymbols": "Symbols",
+  "recoveryKeyMandatoryTitle": "Mandatory Recovery Key",
+  "recoveryKeyWarning": "ZKVdrive cannot reset your password. Store this recovery key offline (paper or password manager): it will only be shown once.",
+  "yourRecoveryKeyLabel": "Your recovery key (256-bit)",
+  "copyRecoveryKey": "Copy recovery key",
+  "recoveryKeyCopied": "Recovery key copied to clipboard",
+  "recoverySavedCheckbox": "I have saved my recovery key in a safe place and understand it is required if I forget my password.",
+  "enterMyVault": "Access my vault",
+  "unlockTitle": "Unlock ZKVdrive",
+  "disconnect": "Disconnect",
+  "vaultLockedTitle": "Encrypted vault locked",
+  "vaultRecoveryTitle": "Vault recovery",
+  "unlockPasswordSubtitle": "Enter your master password to decrypt your vault locally.",
+  "unlockRecoverySubtitle": "Enter your recovery key (4-character groups) to decrypt the master key locally.",
+  "recoveryKeyInputLabel": "Recovery key (XXXX-XXXX-...)",
+  "decryptingLocally": "Decrypting locally...",
+  "unlockButton": "Unlock",
+  "unlockWithBiometrics": "Unlock with biometrics",
+  "useMasterPassword": "Use master password",
+  "forgotPasswordUseRecovery": "Forgot password? Use recovery key",
+  "invalidPasswordError": "Incorrect master password.",
+  "invalidRecoveryKeyError": "Invalid or incorrect recovery key.",
+  "biometricCancelledError": "Biometric authentication cancelled or key unavailable.",
+  "navMyVault": "My Vault",
+  "navRecents": "Recents",
+  "navSettings": "Settings",
+  "uploadAction": "Upload",
+  "newFolderAction": "New folder",
+  "newAction": "New",
+  "lockAction": "Lock",
+  "syncAction": "Sync",
+  "syncedSnackbar": "Vault synced with cloud.",
+  "searchPlaceholder": "Search vault (100% local search)...",
+  "dropOverlayText": "Drop files here to encrypt and upload",
+  "emptySearchTitle": "No results for \"{query}\"",
+  "@emptySearchTitle": {
+    "placeholders": {
+      "query": {"type": "String"}
+    }
+  },
+  "emptySearchSubtitle": "Search runs locally on your decrypted index.",
+  "emptyFolderTitle": "This folder is empty",
+  "emptyFolderSubtitle": "Drag & drop files here or click Upload.",
+  "folderLabel": "Folder",
+  "actionPreview": "Secure preview",
+  "actionDownload": "Download",
+  "actionRename": "Rename",
+  "actionMove": "Move",
+  "actionDelete": "Delete",
+  "cancelAction": "Cancel",
+  "createAction": "Create",
+  "saveAction": "Save",
+  "folderNameLabel": "Folder name",
+  "folderNameHint": "e.g. Tax Documents",
+  "newNameLabel": "New name",
+  "moveToTitle": "Move \"{name}\" to",
+  "@moveToTitle": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "vaultRootOption": "My Vault (root)",
+  "deleteConfirmTitle": "Permanently delete?",
+  "deleteConfirmBody": "\"{name}\" will be deleted from the encrypted vault and cloud storage.",
+  "@deleteConfirmBody": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "saveDecryptedTitle": "Save decrypted file",
+  "downloadedSnackbar": "Downloaded and decrypted: {name}",
+  "@downloadedSnackbar": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "transferUploading": "Encrypting & uploading {name} ({percent}%)",
+  "@transferUploading": {
+    "placeholders": {
+      "name": {"type": "String"},
+      "percent": {"type": "int"}
+    }
+  },
+  "transferDownloading": "Downloading & decrypting {name} ({percent}%)",
+  "@transferDownloading": {
+    "placeholders": {
+      "name": {"type": "String"},
+      "percent": {"type": "int"}
+    }
+  },
+  "viewerSubtitle": "Decrypted in memory • Wiped on close",
+  "viewerDecrypting": "Securely decrypting...",
+  "viewerError": "Unable to decrypt preview:\n{error}",
+  "@viewerError": {
+    "placeholders": {
+      "error": {"type": "String"}
+    }
+  },
+  "viewerNoPreview": "Integrated preview is unavailable for this file type ({mimeType}). The file was decrypted and verified ({bytes} bytes).",
+  "@viewerNoPreview": {
+    "placeholders": {
+      "mimeType": {"type": "String"},
+      "bytes": {"type": "int"}
+    }
+  },
+  "viewerSaveToDevice": "Save to device",
+  "viewerPdfVerified": "Verified PDF document • {bytes} bytes",
+  "@viewerPdfVerified": {
+    "placeholders": {
+      "bytes": {"type": "int"}
+    }
+  },
+  "viewerPdfTempNote": "An isolated ephemeral cache file will be overwritten with zeros and deleted immediately upon closing.",
+  "viewerExportPdf": "Export decrypted PDF",
+  "settingsTitle": "Settings",
+  "biometricToggleTitle": "Biometric unlock",
+  "biometricToggleSupported": "Face ID, Touch ID, fingerprint, or Windows Hello. Master key stored exclusively in hardware keychain.",
+  "biometricToggleUnsupported": "Biometrics not available or not enrolled on this device.",
+  "autoLockTitle": "Auto-lock after inactivity",
+  "autoLockSubtitle": "Immediately zeroes the master key in memory and wipes temporary cache.",
+  "autoLockNever": "Never",
+  "appearanceTitle": "Appearance",
+  "themeAuto": "Auto",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "syncSettingsTitle": "Multi-device synchronization",
+  "syncSettingsSubtitle": "Checks remote ETag / modifiedAt of index.enc before every write and auto-refreshes on resume.",
+  "syncAutoMerge": "Auto-merge",
+  "syncStrict": "Strict",
+  "vaultIdTitle": "Vault ID",
+  "cryptographyTitle": "Cryptography",
+  "aboutSecurityTitle": "About & Security",
+  "aboutSecuritySubtitle": "Zero-knowledge design, GNU GPLv3 license, and GitHub repository",
+  "lockVaultNow": "Lock vault now",
+  "disconnectCloudAccount": "Disconnect cloud account",
+  "aboutTagline": "100% Zero-Knowledge Cloud Vault • Open Source",
+  "aboutZkHeading": "100% Zero-Knowledge Architecture",
+  "aboutZkBullet1": "No ZKVdrive servers: the app talks directly between your device and your own cloud storage (Google Drive).",
+  "aboutZkBullet2": "Full client-side encryption: your files, file names, and folder tree are encrypted locally before upload.",
+  "aboutZkBullet3": "Local Argon2id key derivation: your master password never leaves your device.",
+  "aboutZkBullet4": "Authenticated XChaCha20-Poly1305 & 64 KiB secretstream via libsodium: confidentiality, integrity, and low RAM footprint.",
+  "aboutZkBullet5": "Hardware keychain only: when biometrics are enabled, the master key stays inside hardware secure storage and is never written in plaintext to disk.",
+  "aboutLicenseHeading": "GNU GPLv3 Free Software License",
+  "aboutLicenseBullet1": "ZKVdrive is free software distributed under the GNU General Public License v3.0 (GPLv3).",
+  "aboutLicenseBullet2": "The source code is fully auditable, modifiable, and redistributable under GPLv3 terms.",
+  "aboutGithubHeading": "Source Code & Vulnerability Reporting",
+  "aboutOpenGithub": "Open GitHub Repository",
+  "aboutGithubCopied": "GitHub link copied to clipboard: https://github.com/TMPJ-eng/ZKVdrive",
+  "googleClientIdMissing": "Configure GOOGLE_CLIENT_ID via --dart-define=GOOGLE_CLIENT_ID=... to enable Google Drive OAuth PKCE."
+}

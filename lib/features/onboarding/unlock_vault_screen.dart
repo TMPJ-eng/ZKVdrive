@@ -1,11 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/vault_app_controller.dart';
+import '../../l10n/app_localizations.dart';
 
 /// Screen shown when `vault.json` already exists on the connected Drive.
-///
-/// Allows local unlocking via the master password or, if forgotten, via the
-/// 256-bit recovery key.
 class UnlockVaultScreen extends StatefulWidget {
   const UnlockVaultScreen({super.key, required this.controller});
 
@@ -36,21 +34,35 @@ class _UnlockVaultScreenState extends State<UnlockVaultScreen> {
     }
   }
 
+  String? _resolveError(AppLocalizations l10n) {
+    final code = widget.controller.errorCode;
+    if (code != null) {
+      return switch (code) {
+        VaultUiErrorCode.invalidPassword => l10n.invalidPasswordError,
+        VaultUiErrorCode.invalidRecoveryKey => l10n.invalidRecoveryKeyError,
+        VaultUiErrorCode.biometricCancelled => l10n.biometricCancelledError,
+      };
+    }
+    return widget.controller.errorMessage;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
+    final errorText = _resolveError(l10n);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Déverrouiller ZKVdrive'),
+        title: Text(l10n.unlockTitle),
         actions: [
           TextButton.icon(
             onPressed: widget.controller.isBusy
                 ? null
                 : () => widget.controller.disconnectCloud(),
             icon: const Icon(Icons.logout, size: 18),
-            label: const Text('Déconnecter'),
+            label: Text(l10n.disconnect),
           ),
         ],
       ),
@@ -83,8 +95,8 @@ class _UnlockVaultScreenState extends State<UnlockVaultScreen> {
                   const SizedBox(height: 18),
                   Text(
                     _useRecoveryKey
-                        ? 'Récupération du coffre'
-                        : 'Coffre chiffré verrouillé',
+                        ? l10n.vaultRecoveryTitle
+                        : l10n.vaultLockedTitle,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w700,
@@ -93,8 +105,8 @@ class _UnlockVaultScreenState extends State<UnlockVaultScreen> {
                   const SizedBox(height: 8),
                   Text(
                     _useRecoveryKey
-                        ? 'Saisissez votre clé de récupération (groupes de 4 caractères) pour déchiffrer la clé maître localement.'
-                        : 'Saisissez votre mot de passe maître pour déchiffrer localement votre coffre.',
+                        ? l10n.unlockRecoverySubtitle
+                        : l10n.unlockPasswordSubtitle,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
@@ -102,7 +114,7 @@ class _UnlockVaultScreenState extends State<UnlockVaultScreen> {
                   ),
                   const SizedBox(height: 24),
 
-                  if (widget.controller.errorMessage != null) ...[
+                  if (errorText != null) ...[
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
@@ -111,11 +123,14 @@ class _UnlockVaultScreenState extends State<UnlockVaultScreen> {
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.error_outline, color: scheme.onErrorContainer),
+                          Icon(
+                            Icons.error_outline,
+                            color: scheme.onErrorContainer,
+                          ),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              widget.controller.errorMessage!,
+                              errorText,
                               style: TextStyle(color: scheme.onErrorContainer),
                             ),
                           ),
@@ -136,8 +151,8 @@ class _UnlockVaultScreenState extends State<UnlockVaultScreen> {
                         : null,
                     decoration: InputDecoration(
                       labelText: _useRecoveryKey
-                          ? 'Clé de récupération (XXXX-XXXX-...)'
-                          : 'Mot de passe maître',
+                          ? l10n.recoveryKeyInputLabel
+                          : l10n.masterPasswordLabel,
                       prefixIcon: Icon(
                         _useRecoveryKey
                             ? Icons.vpn_key_outlined
@@ -171,15 +186,16 @@ class _UnlockVaultScreenState extends State<UnlockVaultScreen> {
                         : const Icon(Icons.lock_open_rounded),
                     label: Text(
                       widget.controller.isBusy
-                          ? 'Déchiffrement local...'
-                          : 'Déverrouiller',
+                          ? l10n.decryptingLocally
+                          : l10n.unlockButton,
                     ),
                     style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
                   ),
 
-                  if (widget.controller.biometricEnabled && !_useRecoveryKey) ...[
+                  if (widget.controller.biometricEnabled &&
+                      !_useRecoveryKey) ...[
                     const SizedBox(height: 12),
                     FilledButton.tonalIcon(
                       key: const Key('biometric_unlock_button'),
@@ -187,7 +203,7 @@ class _UnlockVaultScreenState extends State<UnlockVaultScreen> {
                           ? null
                           : () => widget.controller.unlockWithBiometrics(),
                       icon: const Icon(Icons.fingerprint_rounded),
-                      label: const Text('Déverrouiller par biométrie'),
+                      label: Text(l10n.unlockWithBiometrics),
                       style: FilledButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
@@ -207,8 +223,8 @@ class _UnlockVaultScreenState extends State<UnlockVaultScreen> {
                           },
                     child: Text(
                       _useRecoveryKey
-                          ? 'Utiliser le mot de passe maître'
-                          : 'Mot de passe oublié ? Utiliser la clé de récupération',
+                          ? l10n.useMasterPassword
+                          : l10n.forgotPasswordUseRecovery,
                     ),
                   ),
                 ],

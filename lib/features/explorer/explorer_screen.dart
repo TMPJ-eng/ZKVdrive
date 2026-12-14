@@ -6,13 +6,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/vault_app_controller.dart';
 import '../../core/vault/vault.dart';
+import '../../l10n/app_localizations.dart';
 import '../settings/settings_screen.dart';
 import '../viewer/secure_viewer_screen.dart';
 
 /// Adaptive Google Drive-style encrypted file explorer.
-///
-/// - Desktop (width >= 840): persistent sidebar + drag & drop upload zone.
-/// - Mobile (width < 840): bottom NavigationBar + FAB action sheet.
 class ExplorerScreen extends StatefulWidget {
   const ExplorerScreen({
     super.key,
@@ -28,7 +26,7 @@ class ExplorerScreen extends StatefulWidget {
 }
 
 class _ExplorerScreenState extends State<ExplorerScreen> {
-  int _selectedNavIndex = 0; // 0 = Mon Coffre, 1 = Récents, 2 = Paramètres
+  int _selectedNavIndex = 0; // 0 = My Vault, 1 = Recents, 2 = Settings
   String? _currentFolderId;
   String _searchQuery = '';
   bool _isDragging = false;
@@ -98,15 +96,17 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
   }
 
   Future<void> _promptCreateFolder() async {
+    final l10n = AppLocalizations.of(context);
     final name = await showDialog<String>(
       context: context,
-      builder: (_) => const _TextPromptDialog(
-        title: 'Nouveau dossier',
-        labelText: 'Nom du dossier',
-        hintText: 'Ex. Documents fiscaux',
-        confirmLabel: 'Créer',
-        fieldKey: Key('new_folder_name_field'),
-        confirmKey: Key('confirm_create_folder_button'),
+      builder: (_) => _TextPromptDialog(
+        title: l10n.newFolderAction,
+        labelText: l10n.folderNameLabel,
+        hintText: l10n.folderNameHint,
+        confirmLabel: l10n.createAction,
+        cancelLabel: l10n.cancelAction,
+        fieldKey: const Key('new_folder_name_field'),
+        confirmKey: const Key('confirm_create_folder_button'),
       ),
     );
     if (name == null || name.isEmpty) return;
@@ -120,13 +120,15 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     required String initialName,
     required Future<void> Function(String newName) onConfirm,
   }) async {
+    final l10n = AppLocalizations.of(context);
     final newName = await showDialog<String>(
       context: context,
       builder: (_) => _TextPromptDialog(
-        title: 'Renommer',
-        labelText: 'Nouveau nom',
+        title: l10n.actionRename,
+        labelText: l10n.newNameLabel,
         initialValue: initialName,
-        confirmLabel: 'Enregistrer',
+        confirmLabel: l10n.saveAction,
+        cancelLabel: l10n.cancelAction,
       ),
     );
     if (newName == null || newName.isEmpty || newName == initialName) return;
@@ -134,16 +136,17 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
   }
 
   Future<void> _promptMoveFile(VaultFileEntry file, VaultIndex index) async {
+    final l10n = AppLocalizations.of(context);
     final targetId = await showDialog<Object?>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: Text('Déplacer "${file.name}" vers'),
+        title: Text(l10n.moveToTitle(file.name)),
         children: [
           SimpleDialogOption(
             onPressed: () => Navigator.of(ctx).pop(_RootSentinel.instance),
-            child: const ListTile(
-              leading: Icon(Icons.home_outlined),
-              title: Text('Mon Coffre (racine)'),
+            child: ListTile(
+              leading: const Icon(Icons.home_outlined),
+              title: Text(l10n.vaultRootOption),
               dense: true,
             ),
           ),
@@ -173,15 +176,16 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     required String label,
     required Future<void> Function() onDelete,
   }) async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Supprimer définitivement ?'),
-        content: Text('"$label" sera supprimé du coffre chiffré et du cloud.'),
+        title: Text(l10n.deleteConfirmTitle),
+        content: Text(l10n.deleteConfirmBody(label)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Annuler'),
+            child: Text(l10n.cancelAction),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -189,7 +193,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
               foregroundColor: Theme.of(ctx).colorScheme.onError,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Supprimer'),
+            child: Text(l10n.actionDelete),
           ),
         ],
       ),
@@ -200,17 +204,18 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
   }
 
   Future<void> _downloadAndSaveFile(VaultFileEntry file) async {
+    final l10n = AppLocalizations.of(context);
     final bytes = await widget.controller.downloadFileBytes(file);
     try {
       final savePath = await FilePicker.platform.saveFile(
-        dialogTitle: 'Enregistrer le fichier déchiffré',
+        dialogTitle: l10n.saveDecryptedTitle,
         fileName: file.name,
       );
       if (savePath != null) {
         await File(savePath).writeAsBytes(bytes, flush: true);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Téléchargé et déchiffré : ${file.name}')),
+            SnackBar(content: Text(l10n.downloadedSnackbar(file.name))),
           );
         }
       }
@@ -231,6 +236,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
   }
 
   void _showMobileAddSheet() {
+    final l10n = AppLocalizations.of(context);
     showModalBottomSheet<void>(
       context: context,
       builder: (ctx) => SafeArea(
@@ -239,7 +245,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
           children: [
             ListTile(
               leading: const Icon(Icons.upload_file_rounded),
-              title: const Text('Importer des fichiers'),
+              title: Text(l10n.uploadAction),
               onTap: () {
                 Navigator.of(ctx).pop();
                 _pickAndUploadFiles();
@@ -247,7 +253,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
             ),
             ListTile(
               leading: const Icon(Icons.create_new_folder_outlined),
-              title: const Text('Nouveau dossier'),
+              title: Text(l10n.newFolderAction),
               onTap: () {
                 Navigator.of(ctx).pop();
                 _promptCreateFolder();
@@ -266,6 +272,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
+    final l10n = AppLocalizations.of(context);
     final isDesktop = _isDesktopLayout;
     final mainContent = _selectedNavIndex == 2
         ? SettingsScreen(controller: widget.controller)
@@ -280,7 +287,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
             Expanded(
               child: Column(
                 children: [
-                  _buildTopBar(context, showTitle: false),
+                  _buildTopBar(context),
                   if (widget.controller.activeTransfer != null)
                     _TransferProgressBanner(
                       progress: widget.controller.activeTransfer!,
@@ -309,27 +316,27 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
           ? FloatingActionButton.extended(
               onPressed: _showMobileAddSheet,
               icon: const Icon(Icons.add_rounded),
-              label: const Text('Nouveau'),
+              label: Text(l10n.newAction),
             )
           : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedNavIndex,
         onDestinationSelected: (idx) => setState(() => _selectedNavIndex = idx),
-        destinations: const [
+        destinations: [
           NavigationDestination(
-            icon: Icon(Icons.folder_outlined),
-            selectedIcon: Icon(Icons.folder_rounded),
-            label: 'Mon Coffre',
+            icon: const Icon(Icons.folder_outlined),
+            selectedIcon: const Icon(Icons.folder_rounded),
+            label: l10n.navMyVault,
           ),
           NavigationDestination(
-            icon: Icon(Icons.schedule_outlined),
-            selectedIcon: Icon(Icons.schedule_rounded),
-            label: 'Récents',
+            icon: const Icon(Icons.schedule_outlined),
+            selectedIcon: const Icon(Icons.schedule_rounded),
+            label: l10n.navRecents,
           ),
           NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings_rounded),
-            label: 'Paramètres',
+            icon: const Icon(Icons.settings_outlined),
+            selectedIcon: const Icon(Icons.settings_rounded),
+            label: l10n.navSettings,
           ),
         ],
       ),
@@ -339,6 +346,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
   Widget _buildDesktopSidebar(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
 
     return SizedBox(
       width: 248,
@@ -357,7 +365,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                   ),
                   const SizedBox(width: 10),
                   Text(
-                    'ZKVdrive',
+                    l10n.appTitle,
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
@@ -370,7 +378,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                 key: const Key('desktop_upload_button'),
                 onPressed: _pickAndUploadFiles,
                 icon: const Icon(Icons.upload_file_rounded),
-                label: const Text('Importer'),
+                label: Text(l10n.uploadAction),
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
@@ -380,7 +388,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                 key: const Key('desktop_new_folder_button'),
                 onPressed: _promptCreateFolder,
                 icon: const Icon(Icons.create_new_folder_outlined),
-                label: const Text('Nouveau dossier'),
+                label: Text(l10n.newFolderAction),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
@@ -389,19 +397,19 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
 
               _SidebarNavTile(
                 icon: Icons.folder_rounded,
-                label: 'Mon Coffre',
+                label: l10n.navMyVault,
                 selected: _selectedNavIndex == 0,
                 onTap: () => setState(() => _selectedNavIndex = 0),
               ),
               _SidebarNavTile(
                 icon: Icons.schedule_rounded,
-                label: 'Récents',
+                label: l10n.navRecents,
                 selected: _selectedNavIndex == 1,
                 onTap: () => setState(() => _selectedNavIndex = 1),
               ),
               _SidebarNavTile(
                 icon: Icons.settings_rounded,
-                label: 'Paramètres',
+                label: l10n.navSettings,
                 selected: _selectedNavIndex == 2,
                 onTap: () => setState(() => _selectedNavIndex = 2),
               ),
@@ -411,7 +419,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
               ListTile(
                 dense: true,
                 leading: const Icon(Icons.lock_outline_rounded),
-                title: const Text('Verrouiller'),
+                title: Text(l10n.lockAction),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -425,18 +433,19 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
   }
 
   PreferredSizeWidget _buildMobileAppBar(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return AppBar(
-      title: const Text('ZKVdrive'),
+      title: Text(l10n.appTitle),
       actions: [
         IconButton(
-          tooltip: 'Synchroniser',
+          tooltip: l10n.syncAction,
           onPressed: widget.controller.isBusy
               ? null
               : () => widget.controller.syncIndex(),
           icon: const Icon(Icons.sync_rounded),
         ),
         IconButton(
-          tooltip: 'Verrouiller',
+          tooltip: l10n.lockAction,
           onPressed: () => widget.controller.lockVault(),
           icon: const Icon(Icons.lock_outline_rounded),
         ),
@@ -444,9 +453,10 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     );
   }
 
-  Widget _buildTopBar(BuildContext context, {required bool showTitle}) {
+  Widget _buildTopBar(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 14, 20, 10),
       child: Row(
         children: [
           Expanded(
@@ -455,7 +465,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
               controller: _searchController,
               onChanged: (val) => setState(() => _searchQuery = val.trim()),
               decoration: InputDecoration(
-                hintText: 'Rechercher dans le coffre (recherche 100 % locale)...',
+                hintText: l10n.searchPlaceholder,
                 prefixIcon: const Icon(Icons.search_rounded),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
@@ -479,9 +489,9 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                     await widget.controller.syncIndex();
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Coffre synchronisé avec le cloud.'),
-                          duration: Duration(seconds: 2),
+                        SnackBar(
+                          content: Text(l10n.syncedSnackbar),
+                          duration: const Duration(seconds: 2),
                         ),
                       );
                     }
@@ -493,7 +503,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.sync_rounded, size: 18),
-            label: const Text('Synchroniser'),
+            label: Text(l10n.syncAction),
           ),
         ],
       ),
@@ -503,6 +513,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
   Widget _buildDriveView(BuildContext context, VaultIndex index) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
     final query = _searchQuery.toLowerCase();
 
     final List<VaultFolderEntry> visibleFolders;
@@ -534,215 +545,216 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
 
     final driveContent = Stack(
       children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Mobile search bar
-              if (!_isDesktopLayout) _buildTopBar(context, showTitle: false),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!_isDesktopLayout) _buildTopBar(context),
 
-              // Breadcrumbs (Fil d'Ariane)
-              if (_selectedNavIndex == 0 && query.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 6,
-                  ),
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        ActionChip(
-                          avatar: const Icon(Icons.home_outlined, size: 16),
-                          label: const Text('Mon Coffre'),
-                          onPressed: () =>
-                              setState(() => _currentFolderId = null),
-                        ),
-                        for (final crumb in breadcrumbs) ...[
-                          const Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 4),
-                            child: Icon(Icons.chevron_right_rounded, size: 18),
-                          ),
-                          ActionChip(
-                            label: Text(crumb.name),
-                            onPressed: () =>
-                                setState(() => _currentFolderId = crumb.id),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
+            if (_selectedNavIndex == 0 && query.isEmpty)
+              Padding(
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: 20,
+                  vertical: 6,
                 ),
-
-              // File & Folder List
-              Expanded(
-                child: visibleFolders.isEmpty && visibleFiles.isEmpty
-                    ? _buildEmptyState(context, isSearch: query.isNotEmpty)
-                    : ListView(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
-                        children: [
-                          for (final folder in visibleFolders)
-                            Card(
-                              margin: const EdgeInsets.only(bottom: 8),
-                              child: ListTile(
-                                leading: Icon(
-                                  Icons.folder_rounded,
-                                  color: scheme.primary,
-                                  size: 32,
-                                ),
-                                title: Text(
-                                  folder.name,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                subtitle: Text(
-                                  'Dossier • ${_formatDate(folder.modifiedAt)}',
-                                ),
-                                onTap: () => setState(() {
-                                  _searchQuery = '';
-                                  _searchController.clear();
-                                  _selectedNavIndex = 0;
-                                  _currentFolderId = folder.id;
-                                }),
-                                trailing: PopupMenuButton<String>(
-                                  onSelected: (action) {
-                                    if (action == 'rename') {
-                                      _promptRename(
-                                        initialName: folder.name,
-                                        onConfirm: (n) => widget.controller
-                                            .renameFolder(
-                                          folderId: folder.id,
-                                          newName: n,
-                                        ),
-                                      );
-                                    } else if (action == 'delete') {
-                                      _confirmDelete(
-                                        label: folder.name,
-                                        onDelete: () => widget.controller
-                                            .deleteFolder(folder.id),
-                                      );
-                                    }
-                                  },
-                                  itemBuilder: (_) => const [
-                                    PopupMenuItem(
-                                      value: 'rename',
-                                      child: Text('Renommer'),
-                                    ),
-                                    PopupMenuItem(
-                                      value: 'delete',
-                                      child: Text('Supprimer'),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          for (final file in visibleFiles)
-                            Card(
-                              margin: const EdgeInsets.only(bottom: 8),
-                              child: ListTile(
-                                leading: Icon(
-                                  _iconForFile(file),
-                                  color: scheme.secondary,
-                                  size: 30,
-                                ),
-                                title: Text(
-                                  file.name,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                subtitle: Text(
-                                  '${_formatBytes(file.size)} • ${_formatDate(file.modifiedAt)}',
-                                ),
-                                onTap: () => _openViewer(file),
-                                trailing: PopupMenuButton<String>(
-                                  onSelected: (action) {
-                                    if (action == 'preview') {
-                                      _openViewer(file);
-                                    } else if (action == 'download') {
-                                      _downloadAndSaveFile(file);
-                                    } else if (action == 'rename') {
-                                      _promptRename(
-                                        initialName: file.name,
-                                        onConfirm: (n) =>
-                                            widget.controller.renameFile(
-                                          fileId: file.id,
-                                          newName: n,
-                                        ),
-                                      );
-                                    } else if (action == 'move') {
-                                      _promptMoveFile(file, index);
-                                    } else if (action == 'delete') {
-                                      _confirmDelete(
-                                        label: file.name,
-                                        onDelete: () => widget.controller
-                                            .deleteFile(file.id),
-                                      );
-                                    }
-                                  },
-                                  itemBuilder: (_) => const [
-                                    PopupMenuItem(
-                                      value: 'preview',
-                                      child: Text('Aperçu sécurisé'),
-                                    ),
-                                    PopupMenuItem(
-                                      value: 'download',
-                                      child: Text('Télécharger'),
-                                    ),
-                                    PopupMenuItem(
-                                      value: 'rename',
-                                      child: Text('Renommer'),
-                                    ),
-                                    PopupMenuItem(
-                                      value: 'move',
-                                      child: Text('Déplacer'),
-                                    ),
-                                    PopupMenuItem(
-                                      value: 'delete',
-                                      child: Text('Supprimer'),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-              ),
-            ],
-          ),
-
-          // Desktop Drag & Drop Overlay
-          if (_isDragging)
-            Positioned.fill(
-              child: Container(
-                margin: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: scheme.primaryContainer.withValues(alpha: 0.92),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: scheme.primary, width: 2.5),
-                ),
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
                     children: [
-                      Icon(
-                        Icons.cloud_upload_rounded,
-                        size: 56,
-                        color: scheme.onPrimaryContainer,
+                      ActionChip(
+                        avatar: const Icon(Icons.home_outlined, size: 16),
+                        label: Text(l10n.navMyVault),
+                        onPressed: () => setState(() => _currentFolderId = null),
                       ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Déposez vos fichiers pour les chiffrer et les envoyer',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: scheme.onPrimaryContainer,
-                          fontWeight: FontWeight.w700,
+                      for (final crumb in breadcrumbs) ...[
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 4),
+                          child: Icon(Icons.chevron_right_rounded, size: 18),
                         ),
-                      ),
+                        ActionChip(
+                          label: Text(crumb.name),
+                          onPressed: () =>
+                              setState(() => _currentFolderId = crumb.id),
+                        ),
+                      ],
                     ],
                   ),
                 ),
               ),
+
+            Expanded(
+              child: visibleFolders.isEmpty && visibleFiles.isEmpty
+                  ? _buildEmptyState(context, isSearch: query.isNotEmpty)
+                  : ListView(
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        16,
+                        4,
+                        16,
+                        88,
+                      ),
+                      children: [
+                        for (final folder in visibleFolders)
+                          Card(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            child: ListTile(
+                              leading: Icon(
+                                Icons.folder_rounded,
+                                color: scheme.primary,
+                                size: 32,
+                              ),
+                              title: Text(
+                                folder.name,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              subtitle: Text(
+                                '${l10n.folderLabel} • ${_formatDate(folder.modifiedAt)}',
+                              ),
+                              onTap: () => setState(() {
+                                _searchQuery = '';
+                                _searchController.clear();
+                                _selectedNavIndex = 0;
+                                _currentFolderId = folder.id;
+                              }),
+                              trailing: PopupMenuButton<String>(
+                                onSelected: (action) {
+                                  if (action == 'rename') {
+                                    _promptRename(
+                                      initialName: folder.name,
+                                      onConfirm: (n) => widget.controller
+                                          .renameFolder(
+                                        folderId: folder.id,
+                                        newName: n,
+                                      ),
+                                    );
+                                  } else if (action == 'delete') {
+                                    _confirmDelete(
+                                      label: folder.name,
+                                      onDelete: () => widget.controller
+                                          .deleteFolder(folder.id),
+                                    );
+                                  }
+                                },
+                                itemBuilder: (_) => [
+                                  PopupMenuItem(
+                                    value: 'rename',
+                                    child: Text(l10n.actionRename),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'delete',
+                                    child: Text(l10n.actionDelete),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        for (final file in visibleFiles)
+                          Card(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            child: ListTile(
+                              leading: Icon(
+                                _iconForFile(file),
+                                color: scheme.secondary,
+                                size: 30,
+                              ),
+                              title: Text(
+                                file.name,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              subtitle: Text(
+                                '${_formatBytes(file.size)} • ${_formatDate(file.modifiedAt)}',
+                              ),
+                              onTap: () => _openViewer(file),
+                              trailing: PopupMenuButton<String>(
+                                onSelected: (action) {
+                                  if (action == 'preview') {
+                                    _openViewer(file);
+                                  } else if (action == 'download') {
+                                    _downloadAndSaveFile(file);
+                                  } else if (action == 'rename') {
+                                    _promptRename(
+                                      initialName: file.name,
+                                      onConfirm: (n) =>
+                                          widget.controller.renameFile(
+                                        fileId: file.id,
+                                        newName: n,
+                                      ),
+                                    );
+                                  } else if (action == 'move') {
+                                    _promptMoveFile(file, index);
+                                  } else if (action == 'delete') {
+                                    _confirmDelete(
+                                      label: file.name,
+                                      onDelete: () =>
+                                          widget.controller.deleteFile(file.id),
+                                    );
+                                  }
+                                },
+                                itemBuilder: (_) => [
+                                  PopupMenuItem(
+                                    value: 'preview',
+                                    child: Text(l10n.actionPreview),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'download',
+                                    child: Text(l10n.actionDownload),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'rename',
+                                    child: Text(l10n.actionRename),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'move',
+                                    child: Text(l10n.actionMove),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'delete',
+                                    child: Text(l10n.actionDelete),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
             ),
+          ],
+        ),
+
+        if (_isDragging)
+          Positioned.fill(
+            child: Container(
+              margin: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: scheme.primaryContainer.withValues(alpha: 0.92),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: scheme.primary, width: 2.5),
+              ),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.cloud_upload_rounded,
+                      size: 56,
+                      color: scheme.onPrimaryContainer,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      l10n.dropOverlayText,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: scheme.onPrimaryContainer,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
       ],
     );
 
@@ -761,6 +773,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
 
   Widget _buildEmptyState(BuildContext context, {required bool isSearch}) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -777,15 +790,13 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
             const SizedBox(height: 14),
             Text(
               isSearch
-                  ? 'Aucun résultat pour "$_searchQuery"'
-                  : 'Ce dossier est vide',
+                  ? l10n.emptySearchTitle(_searchQuery)
+                  : l10n.emptyFolderTitle,
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 6),
             Text(
-              isSearch
-                  ? 'La recherche s\'effectue localement sur votre index déchiffré.'
-                  : 'Glissez-déposez des fichiers ici ou cliquez sur Importer.',
+              isSearch ? l10n.emptySearchSubtitle : l10n.emptyFolderSubtitle,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
@@ -830,12 +841,12 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
   }
 
   String _formatBytes(int bytes) {
-    if (bytes < 1024) return '$bytes o';
-    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} Ko';
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
     if (bytes < 1024 * 1024 * 1024) {
-      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} Mo';
+      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
     }
-    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} Go';
+    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
   }
 
   String _formatDate(DateTime dt) {
@@ -844,7 +855,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     final m = local.month.toString().padLeft(2, '0');
     final h = local.hour.toString().padLeft(2, '0');
     final min = local.minute.toString().padLeft(2, '0');
-    return '$d/$m/${local.year} $h:$min';
+    return '${local.year}-$m-$d $h:$min';
   }
 }
 
@@ -884,10 +895,11 @@ class _TransferProgressBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
     final percent = (progress.fraction * 100).round();
     final label = progress.isUpload
-        ? 'Chiffrement & envoi de ${progress.fileName} ($percent %)'
-        : 'Téléchargement & déchiffrement de ${progress.fileName} ($percent %)';
+        ? l10n.transferUploading(progress.fileName, percent)
+        : l10n.transferDownloading(progress.fileName, percent);
 
     return Container(
       color: scheme.surfaceContainerHighest,
@@ -927,6 +939,7 @@ class _TextPromptDialog extends StatefulWidget {
     required this.title,
     required this.labelText,
     required this.confirmLabel,
+    required this.cancelLabel,
     this.hintText,
     this.initialValue = '',
     this.fieldKey,
@@ -936,6 +949,7 @@ class _TextPromptDialog extends StatefulWidget {
   final String title;
   final String labelText;
   final String confirmLabel;
+  final String cancelLabel;
   final String? hintText;
   final String initialValue;
   final Key? fieldKey;
@@ -977,7 +991,7 @@ class _TextPromptDialogState extends State<_TextPromptDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Annuler'),
+          child: Text(widget.cancelLabel),
         ),
         FilledButton(
           key: widget.confirmKey,

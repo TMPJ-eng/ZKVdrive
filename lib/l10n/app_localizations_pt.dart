@@ -1,0 +1,462 @@
+// ignore_for_file: deprecated_member_use
+
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Portuguese (`pt`).
+class AppLocalizationsPt extends AppLocalizations {
+  AppLocalizationsPt([String locale = 'pt']) : super(locale);
+
+  @override
+  String get appTitle => 'ZKVdrive';
+
+  @override
+  String get checkingVault => 'Verificando ZKVdrive_Vault/...';
+
+  @override
+  String get authSubtitle =>
+      'Cofre criptografado 100% zero-knowledge na sua própria nuvem. Sem servidores intermediários, chaves derivadas localmente.';
+
+  @override
+  String get chooseCloudStorage => 'Escolha seu armazenamento em nuvem';
+
+  @override
+  String get googleDriveSubtitle =>
+      'OAuth 2.0 PKCE • Acesso restrito a ZKVdrive_Vault/';
+
+  @override
+  String get activeBadge => 'Ativo';
+
+  @override
+  String get comingSoonBadge => 'Em breve';
+
+  @override
+  String get oneDriveSubtitle => 'Armazenamento pessoal e corporativo';
+
+  @override
+  String get dropboxSubtitle => 'Sincronização criptografada de ponta a ponta';
+
+  @override
+  String get webDavSubtitle => 'Servidor WebDAV auto-hospedado';
+
+  @override
+  String get languageLabel => 'Idioma';
+
+  @override
+  String get systemDefaultLanguage => 'Idioma do sistema';
+
+  @override
+  String get createVaultTitle => 'Criar seu cofre';
+
+  @override
+  String get changeCloud => 'Trocar nuvem';
+
+  @override
+  String get noVaultDetectedTitle => 'Nenhum cofre detectado neste Drive';
+
+  @override
+  String get noVaultDetectedSubtitle =>
+      'Escolha uma senha mestra forte. Ela deriva localmente sua chave Argon2id e nunca sai do seu dispositivo.';
+
+  @override
+  String get masterPasswordLabel => 'Senha mestra';
+
+  @override
+  String get confirmMasterPasswordLabel => 'Confirmar senha mestra';
+
+  @override
+  String get passwordsDoNotMatch => 'As senhas não coincidem';
+
+  @override
+  String get argon2Moderate => 'Moderado';
+
+  @override
+  String get argon2Fast => 'Rápido';
+
+  @override
+  String get generatingArgon2Keys => 'Gerando chaves Argon2id...';
+
+  @override
+  String get createEncryptedVault => 'Criar cofre criptografado';
+
+  @override
+  String strengthPrefix(String label) {
+    return 'Força: $label';
+  }
+
+  @override
+  String get strengthWeak => 'Fraca';
+
+  @override
+  String get strengthFair => 'Média';
+
+  @override
+  String get strengthGood => 'Boa';
+
+  @override
+  String get strengthExcellent => 'Excelente';
+
+  @override
+  String get passwordMinHint => 'Mín. 8 car. (12+ recomendado)';
+
+  @override
+  String get criteriaMinLength => '12+ car.';
+
+  @override
+  String get criteriaUpperLower => 'Maiús/minús';
+
+  @override
+  String get criteriaDigits => 'Números';
+
+  @override
+  String get criteriaSymbols => 'Símbolos';
+
+  @override
+  String get recoveryKeyMandatoryTitle => 'Chave de recuperação obrigatória';
+
+  @override
+  String get recoveryKeyWarning =>
+      'O ZKVdrive não pode redefinir sua senha. Guarde esta chave offline (papel ou gerenciador de senhas): ela será exibida apenas uma vez.';
+
+  @override
+  String get yourRecoveryKeyLabel => 'Sua chave de recuperação (256 bits)';
+
+  @override
+  String get copyRecoveryKey => 'Copiar chave de recuperação';
+
+  @override
+  String get recoveryKeyCopied => 'Chave copiada para a área de transferência';
+
+  @override
+  String get recoverySavedCheckbox =>
+      'Guardei minha chave de recuperação em local seguro e entendo que ela é indispensável caso eu esqueça a senha.';
+
+  @override
+  String get enterMyVault => 'Acessar meu cofre';
+
+  @override
+  String get unlockTitle => 'Desbloquear ZKVdrive';
+
+  @override
+  String get disconnect => 'Desconectar';
+
+  @override
+  String get vaultLockedTitle => 'Cofre criptografado bloqueado';
+
+  @override
+  String get vaultRecoveryTitle => 'Recuperação do cofre';
+
+  @override
+  String get unlockPasswordSubtitle =>
+      'Digite sua senha mestra para descriptografar o cofre localmente.';
+
+  @override
+  String get unlockRecoverySubtitle =>
+      'Digite sua chave de recuperação (grupos de 4 caracteres) para descriptografar a chave mestra localmente.';
+
+  @override
+  String get recoveryKeyInputLabel => 'Chave de recuperação (XXXX-XXXX-...)';
+
+  @override
+  String get decryptingLocally => 'Descriptografando localmente...';
+
+  @override
+  String get unlockButton => 'Desbloquear';
+
+  @override
+  String get unlockWithBiometrics => 'Desbloquear com biometria';
+
+  @override
+  String get useMasterPassword => 'Usar senha mestra';
+
+  @override
+  String get forgotPasswordUseRecovery =>
+      'Esqueceu a senha? Use a chave de recuperação';
+
+  @override
+  String get invalidPasswordError => 'Senha mestra incorreta.';
+
+  @override
+  String get invalidRecoveryKeyError =>
+      'Chave de recuperação inválida ou incorreta.';
+
+  @override
+  String get biometricCancelledError =>
+      'Autenticação biométrica cancelada ou chave indisponível.';
+
+  @override
+  String get navMyVault => 'Meu Cofre';
+
+  @override
+  String get navRecents => 'Recentes';
+
+  @override
+  String get navSettings => 'Configurações';
+
+  @override
+  String get uploadAction => 'Enviar';
+
+  @override
+  String get newFolderAction => 'Nova pasta';
+
+  @override
+  String get newAction => 'Novo';
+
+  @override
+  String get lockAction => 'Bloquear';
+
+  @override
+  String get syncAction => 'Sincronizar';
+
+  @override
+  String get syncedSnackbar => 'Cofre sincronizado com a nuvem.';
+
+  @override
+  String get searchPlaceholder => 'Pesquisar no cofre (100% local)...';
+
+  @override
+  String get dropOverlayText =>
+      'Solte arquivos aqui para criptografar e enviar';
+
+  @override
+  String emptySearchTitle(String query) {
+    return 'Nenhum resultado para \"$query\"';
+  }
+
+  @override
+  String get emptySearchSubtitle =>
+      'A busca ocorre localmente no seu índice descriptografado.';
+
+  @override
+  String get emptyFolderTitle => 'Esta pasta está vazia';
+
+  @override
+  String get emptyFolderSubtitle =>
+      'Arraste arquivos aqui ou clique em Enviar.';
+
+  @override
+  String get folderLabel => 'Pasta';
+
+  @override
+  String get actionPreview => 'Prévia segura';
+
+  @override
+  String get actionDownload => 'Baixar';
+
+  @override
+  String get actionRename => 'Renomear';
+
+  @override
+  String get actionMove => 'Mover';
+
+  @override
+  String get actionDelete => 'Excluir';
+
+  @override
+  String get cancelAction => 'Cancelar';
+
+  @override
+  String get createAction => 'Criar';
+
+  @override
+  String get saveAction => 'Salvar';
+
+  @override
+  String get folderNameLabel => 'Nome da pasta';
+
+  @override
+  String get folderNameHint => 'Ex.: Documentos fiscais';
+
+  @override
+  String get newNameLabel => 'Novo nome';
+
+  @override
+  String moveToTitle(String name) {
+    return 'Mover \"$name\" para';
+  }
+
+  @override
+  String get vaultRootOption => 'Meu Cofre (raiz)';
+
+  @override
+  String get deleteConfirmTitle => 'Excluir permanentemente?';
+
+  @override
+  String deleteConfirmBody(String name) {
+    return '\"$name\" será excluído do cofre criptografado e da nuvem.';
+  }
+
+  @override
+  String get saveDecryptedTitle => 'Salvar arquivo descriptografado';
+
+  @override
+  String downloadedSnackbar(String name) {
+    return 'Baixado e descriptografado: $name';
+  }
+
+  @override
+  String transferUploading(String name, int percent) {
+    return 'Criptografando e enviando $name ($percent%)';
+  }
+
+  @override
+  String transferDownloading(String name, int percent) {
+    return 'Baixando e descriptografando $name ($percent%)';
+  }
+
+  @override
+  String get viewerSubtitle =>
+      'Descriptografado em memória • Apagado ao fechar';
+
+  @override
+  String get viewerDecrypting => 'Descriptografando com segurança...';
+
+  @override
+  String viewerError(String error) {
+    return 'Não foi possível descriptografar a prévia:\n$error';
+  }
+
+  @override
+  String viewerNoPreview(String mimeType, int bytes) {
+    return 'Prévia integrada indisponível para este tipo ($mimeType). Arquivo descriptografado e verificado ($bytes bytes).';
+  }
+
+  @override
+  String get viewerSaveToDevice => 'Salvar no dispositivo';
+
+  @override
+  String viewerPdfVerified(int bytes) {
+    return 'Documento PDF verificado • $bytes bytes';
+  }
+
+  @override
+  String get viewerPdfTempNote =>
+      'Um arquivo temporário isolado será sobrescrito com zeros e excluído ao fechar.';
+
+  @override
+  String get viewerExportPdf => 'Exportar PDF descriptografado';
+
+  @override
+  String get settingsTitle => 'Configurações';
+
+  @override
+  String get biometricToggleTitle => 'Desbloqueio biométrico';
+
+  @override
+  String get biometricToggleSupported =>
+      'Face ID, Touch ID, digital ou Windows Hello. Chave mestra armazenada apenas no cofre de hardware.';
+
+  @override
+  String get biometricToggleUnsupported =>
+      'Biometria indisponível ou não configurada neste dispositivo.';
+
+  @override
+  String get autoLockTitle => 'Bloqueio automático por inatividade';
+
+  @override
+  String get autoLockSubtitle =>
+      'Apaga imediatamente a chave mestra da memória e limpa o cache temporário.';
+
+  @override
+  String get autoLockNever => 'Nunca';
+
+  @override
+  String get appearanceTitle => 'Aparência';
+
+  @override
+  String get themeAuto => 'Auto';
+
+  @override
+  String get themeLight => 'Claro';
+
+  @override
+  String get themeDark => 'Escuro';
+
+  @override
+  String get syncSettingsTitle => 'Sincronização multidispositivo';
+
+  @override
+  String get syncSettingsSubtitle =>
+      'Verifica ETag / data remota de index.enc antes de gravar e atualiza ao voltar ao primeiro plano.';
+
+  @override
+  String get syncAutoMerge => 'Mesclagem auto';
+
+  @override
+  String get syncStrict => 'Estrito';
+
+  @override
+  String get vaultIdTitle => 'ID do cofre';
+
+  @override
+  String get cryptographyTitle => 'Criptografia';
+
+  @override
+  String get aboutSecurityTitle => 'Sobre e Segurança';
+
+  @override
+  String get aboutSecuritySubtitle =>
+      'Design zero-knowledge, licença GNU GPLv3 e repositório GitHub';
+
+  @override
+  String get lockVaultNow => 'Bloquear cofre agora';
+
+  @override
+  String get disconnectCloudAccount => 'Desconectar conta na nuvem';
+
+  @override
+  String get aboutTagline =>
+      'Cofre em nuvem 100% Zero-Knowledge • Código aberto';
+
+  @override
+  String get aboutZkHeading => 'Arquitetura 100% Zero-Knowledge';
+
+  @override
+  String get aboutZkBullet1 =>
+      'Sem servidores ZKVdrive: o app se comunica diretamente entre seu dispositivo e seu Google Drive.';
+
+  @override
+  String get aboutZkBullet2 =>
+      'Criptografia total no cliente: arquivos, nomes e pastas são criptografados localmente antes do envio.';
+
+  @override
+  String get aboutZkBullet3 =>
+      'Derivação local Argon2id: sua senha mestra nunca sai do dispositivo.';
+
+  @override
+  String get aboutZkBullet4 =>
+      'XChaCha20-Poly1305 autenticado e secretstream de 64 KiB via libsodium.';
+
+  @override
+  String get aboutZkBullet5 =>
+      'Somente chaveiro de hardware: com biometria ativada, a chave mestra nunca é gravada em texto plano no disco.';
+
+  @override
+  String get aboutLicenseHeading => 'Licença livre GNU GPLv3';
+
+  @override
+  String get aboutLicenseBullet1 =>
+      'ZKVdrive é software livre distribuído sob a GNU General Public License v3.0 (GPLv3).';
+
+  @override
+  String get aboutLicenseBullet2 =>
+      'O código-fonte é totalmente auditável, modificável e redistribuível sob os termos da GPLv3.';
+
+  @override
+  String get aboutGithubHeading => 'Código-fonte e relato de vulnerabilidades';
+
+  @override
+  String get aboutOpenGithub => 'Abrir repositório GitHub';
+
+  @override
+  String get aboutGithubCopied =>
+      'Link do GitHub copiado: https://github.com/TMPJ-eng/ZKVdrive';
+
+  @override
+  String get googleClientIdMissing =>
+      'Configure GOOGLE_CLIENT_ID via --dart-define=GOOGLE_CLIENT_ID=... para ativar Google Drive OAuth PKCE.';
+}

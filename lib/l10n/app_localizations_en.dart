@@ -1,0 +1,456 @@
+// ignore_for_file: deprecated_member_use
+
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'ZKVdrive';
+
+  @override
+  String get checkingVault => 'Checking ZKVdrive_Vault/...';
+
+  @override
+  String get authSubtitle =>
+      '100% zero-knowledge encrypted vault on your own cloud. No backend servers, locally derived keys.';
+
+  @override
+  String get chooseCloudStorage => 'Choose your cloud storage';
+
+  @override
+  String get googleDriveSubtitle =>
+      'OAuth 2.0 PKCE • Access restricted to ZKVdrive_Vault/';
+
+  @override
+  String get activeBadge => 'Active';
+
+  @override
+  String get comingSoonBadge => 'Coming Soon';
+
+  @override
+  String get oneDriveSubtitle => 'Personal & business storage';
+
+  @override
+  String get dropboxSubtitle => 'End-to-end encrypted sync';
+
+  @override
+  String get webDavSubtitle => 'Self-hosted WebDAV server';
+
+  @override
+  String get languageLabel => 'Language';
+
+  @override
+  String get systemDefaultLanguage => 'System default';
+
+  @override
+  String get createVaultTitle => 'Create Your Vault';
+
+  @override
+  String get changeCloud => 'Change cloud';
+
+  @override
+  String get noVaultDetectedTitle => 'No vault detected on this Drive';
+
+  @override
+  String get noVaultDetectedSubtitle =>
+      'Choose a strong master password. It locally derives your Argon2id key and never leaves your device.';
+
+  @override
+  String get masterPasswordLabel => 'Master password';
+
+  @override
+  String get confirmMasterPasswordLabel => 'Confirm master password';
+
+  @override
+  String get passwordsDoNotMatch => 'Passwords do not match';
+
+  @override
+  String get argon2Moderate => 'Moderate';
+
+  @override
+  String get argon2Fast => 'Fast';
+
+  @override
+  String get generatingArgon2Keys => 'Generating Argon2id keys...';
+
+  @override
+  String get createEncryptedVault => 'Create encrypted vault';
+
+  @override
+  String strengthPrefix(String label) {
+    return 'Strength: $label';
+  }
+
+  @override
+  String get strengthWeak => 'Weak';
+
+  @override
+  String get strengthFair => 'Fair';
+
+  @override
+  String get strengthGood => 'Good';
+
+  @override
+  String get strengthExcellent => 'Excellent';
+
+  @override
+  String get passwordMinHint => 'Min. 8 chars (12+ recommended)';
+
+  @override
+  String get criteriaMinLength => '12+ chars';
+
+  @override
+  String get criteriaUpperLower => 'Upper/lower';
+
+  @override
+  String get criteriaDigits => 'Digits';
+
+  @override
+  String get criteriaSymbols => 'Symbols';
+
+  @override
+  String get recoveryKeyMandatoryTitle => 'Mandatory Recovery Key';
+
+  @override
+  String get recoveryKeyWarning =>
+      'ZKVdrive cannot reset your password. Store this recovery key offline (paper or password manager): it will only be shown once.';
+
+  @override
+  String get yourRecoveryKeyLabel => 'Your recovery key (256-bit)';
+
+  @override
+  String get copyRecoveryKey => 'Copy recovery key';
+
+  @override
+  String get recoveryKeyCopied => 'Recovery key copied to clipboard';
+
+  @override
+  String get recoverySavedCheckbox =>
+      'I have saved my recovery key in a safe place and understand it is required if I forget my password.';
+
+  @override
+  String get enterMyVault => 'Access my vault';
+
+  @override
+  String get unlockTitle => 'Unlock ZKVdrive';
+
+  @override
+  String get disconnect => 'Disconnect';
+
+  @override
+  String get vaultLockedTitle => 'Encrypted vault locked';
+
+  @override
+  String get vaultRecoveryTitle => 'Vault recovery';
+
+  @override
+  String get unlockPasswordSubtitle =>
+      'Enter your master password to decrypt your vault locally.';
+
+  @override
+  String get unlockRecoverySubtitle =>
+      'Enter your recovery key (4-character groups) to decrypt the master key locally.';
+
+  @override
+  String get recoveryKeyInputLabel => 'Recovery key (XXXX-XXXX-...)';
+
+  @override
+  String get decryptingLocally => 'Decrypting locally...';
+
+  @override
+  String get unlockButton => 'Unlock';
+
+  @override
+  String get unlockWithBiometrics => 'Unlock with biometrics';
+
+  @override
+  String get useMasterPassword => 'Use master password';
+
+  @override
+  String get forgotPasswordUseRecovery => 'Forgot password? Use recovery key';
+
+  @override
+  String get invalidPasswordError => 'Incorrect master password.';
+
+  @override
+  String get invalidRecoveryKeyError => 'Invalid or incorrect recovery key.';
+
+  @override
+  String get biometricCancelledError =>
+      'Biometric authentication cancelled or key unavailable.';
+
+  @override
+  String get navMyVault => 'My Vault';
+
+  @override
+  String get navRecents => 'Recents';
+
+  @override
+  String get navSettings => 'Settings';
+
+  @override
+  String get uploadAction => 'Upload';
+
+  @override
+  String get newFolderAction => 'New folder';
+
+  @override
+  String get newAction => 'New';
+
+  @override
+  String get lockAction => 'Lock';
+
+  @override
+  String get syncAction => 'Sync';
+
+  @override
+  String get syncedSnackbar => 'Vault synced with cloud.';
+
+  @override
+  String get searchPlaceholder => 'Search vault (100% local search)...';
+
+  @override
+  String get dropOverlayText => 'Drop files here to encrypt and upload';
+
+  @override
+  String emptySearchTitle(String query) {
+    return 'No results for \"$query\"';
+  }
+
+  @override
+  String get emptySearchSubtitle =>
+      'Search runs locally on your decrypted index.';
+
+  @override
+  String get emptyFolderTitle => 'This folder is empty';
+
+  @override
+  String get emptyFolderSubtitle => 'Drag & drop files here or click Upload.';
+
+  @override
+  String get folderLabel => 'Folder';
+
+  @override
+  String get actionPreview => 'Secure preview';
+
+  @override
+  String get actionDownload => 'Download';
+
+  @override
+  String get actionRename => 'Rename';
+
+  @override
+  String get actionMove => 'Move';
+
+  @override
+  String get actionDelete => 'Delete';
+
+  @override
+  String get cancelAction => 'Cancel';
+
+  @override
+  String get createAction => 'Create';
+
+  @override
+  String get saveAction => 'Save';
+
+  @override
+  String get folderNameLabel => 'Folder name';
+
+  @override
+  String get folderNameHint => 'e.g. Tax Documents';
+
+  @override
+  String get newNameLabel => 'New name';
+
+  @override
+  String moveToTitle(String name) {
+    return 'Move \"$name\" to';
+  }
+
+  @override
+  String get vaultRootOption => 'My Vault (root)';
+
+  @override
+  String get deleteConfirmTitle => 'Permanently delete?';
+
+  @override
+  String deleteConfirmBody(String name) {
+    return '\"$name\" will be deleted from the encrypted vault and cloud storage.';
+  }
+
+  @override
+  String get saveDecryptedTitle => 'Save decrypted file';
+
+  @override
+  String downloadedSnackbar(String name) {
+    return 'Downloaded and decrypted: $name';
+  }
+
+  @override
+  String transferUploading(String name, int percent) {
+    return 'Encrypting & uploading $name ($percent%)';
+  }
+
+  @override
+  String transferDownloading(String name, int percent) {
+    return 'Downloading & decrypting $name ($percent%)';
+  }
+
+  @override
+  String get viewerSubtitle => 'Decrypted in memory • Wiped on close';
+
+  @override
+  String get viewerDecrypting => 'Securely decrypting...';
+
+  @override
+  String viewerError(String error) {
+    return 'Unable to decrypt preview:\n$error';
+  }
+
+  @override
+  String viewerNoPreview(String mimeType, int bytes) {
+    return 'Integrated preview is unavailable for this file type ($mimeType). The file was decrypted and verified ($bytes bytes).';
+  }
+
+  @override
+  String get viewerSaveToDevice => 'Save to device';
+
+  @override
+  String viewerPdfVerified(int bytes) {
+    return 'Verified PDF document • $bytes bytes';
+  }
+
+  @override
+  String get viewerPdfTempNote =>
+      'An isolated ephemeral cache file will be overwritten with zeros and deleted immediately upon closing.';
+
+  @override
+  String get viewerExportPdf => 'Export decrypted PDF';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get biometricToggleTitle => 'Biometric unlock';
+
+  @override
+  String get biometricToggleSupported =>
+      'Face ID, Touch ID, fingerprint, or Windows Hello. Master key stored exclusively in hardware keychain.';
+
+  @override
+  String get biometricToggleUnsupported =>
+      'Biometrics not available or not enrolled on this device.';
+
+  @override
+  String get autoLockTitle => 'Auto-lock after inactivity';
+
+  @override
+  String get autoLockSubtitle =>
+      'Immediately zeroes the master key in memory and wipes temporary cache.';
+
+  @override
+  String get autoLockNever => 'Never';
+
+  @override
+  String get appearanceTitle => 'Appearance';
+
+  @override
+  String get themeAuto => 'Auto';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get syncSettingsTitle => 'Multi-device synchronization';
+
+  @override
+  String get syncSettingsSubtitle =>
+      'Checks remote ETag / modifiedAt of index.enc before every write and auto-refreshes on resume.';
+
+  @override
+  String get syncAutoMerge => 'Auto-merge';
+
+  @override
+  String get syncStrict => 'Strict';
+
+  @override
+  String get vaultIdTitle => 'Vault ID';
+
+  @override
+  String get cryptographyTitle => 'Cryptography';
+
+  @override
+  String get aboutSecurityTitle => 'About & Security';
+
+  @override
+  String get aboutSecuritySubtitle =>
+      'Zero-knowledge design, GNU GPLv3 license, and GitHub repository';
+
+  @override
+  String get lockVaultNow => 'Lock vault now';
+
+  @override
+  String get disconnectCloudAccount => 'Disconnect cloud account';
+
+  @override
+  String get aboutTagline => '100% Zero-Knowledge Cloud Vault • Open Source';
+
+  @override
+  String get aboutZkHeading => '100% Zero-Knowledge Architecture';
+
+  @override
+  String get aboutZkBullet1 =>
+      'No ZKVdrive servers: the app talks directly between your device and your own cloud storage (Google Drive).';
+
+  @override
+  String get aboutZkBullet2 =>
+      'Full client-side encryption: your files, file names, and folder tree are encrypted locally before upload.';
+
+  @override
+  String get aboutZkBullet3 =>
+      'Local Argon2id key derivation: your master password never leaves your device.';
+
+  @override
+  String get aboutZkBullet4 =>
+      'Authenticated XChaCha20-Poly1305 & 64 KiB secretstream via libsodium: confidentiality, integrity, and low RAM footprint.';
+
+  @override
+  String get aboutZkBullet5 =>
+      'Hardware keychain only: when biometrics are enabled, the master key stays inside hardware secure storage and is never written in plaintext to disk.';
+
+  @override
+  String get aboutLicenseHeading => 'GNU GPLv3 Free Software License';
+
+  @override
+  String get aboutLicenseBullet1 =>
+      'ZKVdrive is free software distributed under the GNU General Public License v3.0 (GPLv3).';
+
+  @override
+  String get aboutLicenseBullet2 =>
+      'The source code is fully auditable, modifiable, and redistributable under GPLv3 terms.';
+
+  @override
+  String get aboutGithubHeading => 'Source Code & Vulnerability Reporting';
+
+  @override
+  String get aboutOpenGithub => 'Open GitHub Repository';
+
+  @override
+  String get aboutGithubCopied =>
+      'GitHub link copied to clipboard: https://github.com/TMPJ-eng/ZKVdrive';
+
+  @override
+  String get googleClientIdMissing =>
+      'Configure GOOGLE_CLIENT_ID via --dart-define=GOOGLE_CLIENT_ID=... to enable Google Drive OAuth PKCE.';
+}

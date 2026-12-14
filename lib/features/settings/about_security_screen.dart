@@ -2,8 +2,10 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// "À propos & Sécurité" screen explaining ZKVdrive's 100% zero-knowledge
-/// design, GNU GPLv3 license, and direct link to the GitHub repository.
+import '../../l10n/app_localizations.dart';
+
+/// "About & Security" screen explaining ZKVdrive's 100% zero-knowledge design,
+/// GNU GPLv3 license, and direct link to the GitHub repository.
 class AboutSecurityScreen extends StatelessWidget {
   const AboutSecurityScreen({super.key});
 
@@ -11,6 +13,7 @@ class AboutSecurityScreen extends StatelessWidget {
       Uri.parse('https://github.com/TMPJ-eng/ZKVdrive');
 
   Future<void> _openGithub(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
     final launched = await launchUrl(
       githubRepoUri,
       mode: LaunchMode.externalApplication,
@@ -19,11 +22,7 @@ class AboutSecurityScreen extends StatelessWidget {
       await Clipboard.setData(ClipboardData(text: githubRepoUri.toString()));
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Lien GitHub copié dans le presse-papiers : https://github.com/TMPJ-eng/ZKVdrive',
-            ),
-          ),
+          SnackBar(content: Text(l10n.aboutGithubCopied)),
         );
       }
     }
@@ -33,9 +32,10 @@ class AboutSecurityScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('À propos & Sécurité')),
+      appBar: AppBar(title: Text(l10n.aboutSecurityTitle)),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -56,7 +56,7 @@ class AboutSecurityScreen extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Text(
-            'ZKVdrive',
+            l10n.appTitle,
             textAlign: TextAlign.center,
             style: theme.textTheme.headlineSmall?.copyWith(
               fontWeight: FontWeight.w700,
@@ -64,7 +64,7 @@ class AboutSecurityScreen extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Coffre-fort cloud 100 % Zero-Knowledge • Open Source',
+            l10n.aboutTagline,
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: scheme.onSurfaceVariant,
@@ -72,32 +72,29 @@ class AboutSecurityScreen extends StatelessWidget {
           ),
           const SizedBox(height: 20),
 
-          // Zero-Knowledge explanation
-          const _InfoSectionCard(
+          _InfoSectionCard(
             icon: Icons.enhanced_encryption_rounded,
-            title: 'Architecture 100 % Zero-Knowledge',
+            title: l10n.aboutZkHeading,
             bullets: [
-              'Aucun serveur ZKVdrive : l\'application communique directement entre votre appareil et votre propre espace cloud (Google Drive).',
-              'Chiffrement intégral côté client : vos fichiers, leurs noms et votre arborescence sont chiffrés localement avant tout envoi.',
-              'Dérivation locale Argon2id : votre mot de passe maître ne quitte jamais votre appareil.',
-              'Chiffrement authentifié XChaCha20-Poly1305 & secretstream (blocs de 64 Ko) via libsodium : confidentialité, intégrité et faible empreinte RAM.',
-              'Trousseau matériel uniquement : si la biométrie est activée, la clé maître reste protégée dans le trousseau matériel (Keychain / Keystore / Windows Hello) et n\'est jamais écrite en clair sur le disque.',
+              l10n.aboutZkBullet1,
+              l10n.aboutZkBullet2,
+              l10n.aboutZkBullet3,
+              l10n.aboutZkBullet4,
+              l10n.aboutZkBullet5,
             ],
           ),
           const SizedBox(height: 12),
 
-          // GNU GPLv3 License
-          const _InfoSectionCard(
+          _InfoSectionCard(
             icon: Icons.gavel_rounded,
-            title: 'Licence libre GNU GPLv3',
+            title: l10n.aboutLicenseHeading,
             bullets: [
-              'ZKVdrive est un logiciel libre distribué sous licence GNU General Public License v3.0 (GPLv3).',
-              'Le code source est entièrement auditable, modifiable et redistribuable selon les termes de la GPLv3.',
+              l10n.aboutLicenseBullet1,
+              l10n.aboutLicenseBullet2,
             ],
           ),
           const SizedBox(height: 12),
 
-          // GitHub Repository Link
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -110,7 +107,7 @@ class AboutSecurityScreen extends StatelessWidget {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Code source & signalement de faille',
+                          l10n.aboutGithubHeading,
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
@@ -119,12 +116,15 @@ class AboutSecurityScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  SelectableText(
-                    'https://github.com/TMPJ-eng/ZKVdrive',
-                    key: const Key('about_github_url_text'),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontFamily: 'monospace',
-                      color: scheme.primary,
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: SelectableText(
+                      'https://github.com/TMPJ-eng/ZKVdrive',
+                      key: const Key('about_github_url_text'),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontFamily: 'monospace',
+                        color: scheme.primary,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -132,7 +132,7 @@ class AboutSecurityScreen extends StatelessWidget {
                     key: const Key('about_open_github_button'),
                     onPressed: () => _openGithub(context),
                     icon: const Icon(Icons.open_in_new_rounded),
-                    label: const Text('Ouvrir le dépôt GitHub'),
+                    label: Text(l10n.aboutOpenGithub),
                   ),
                 ],
               ),

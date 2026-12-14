@@ -1,0 +1,460 @@
+// ignore_for_file: deprecated_member_use
+
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Hindi (`hi`).
+class AppLocalizationsHi extends AppLocalizations {
+  AppLocalizationsHi([String locale = 'hi']) : super(locale);
+
+  @override
+  String get appTitle => 'ZKVdrive';
+
+  @override
+  String get checkingVault => 'ZKVdrive_Vault/ की जाँच की जा रही है...';
+
+  @override
+  String get authSubtitle =>
+      'आपके अपने क्लाउड पर 100% ज़ीरो-नॉलेज एन्क्रिप्टेड वॉल्ट। कोई मध्यस्थ सर्वर नहीं, कुंजियाँ स्थानीय रूप से बनती हैं।';
+
+  @override
+  String get chooseCloudStorage => 'अपना क्लाउड स्टोरेज चुनें';
+
+  @override
+  String get googleDriveSubtitle =>
+      'OAuth 2.0 PKCE • केवल ZKVdrive_Vault/ तक सीमित पहुँच';
+
+  @override
+  String get activeBadge => 'सक्रिय';
+
+  @override
+  String get comingSoonBadge => 'जल्द आ रहा है';
+
+  @override
+  String get oneDriveSubtitle => 'व्यक्तिगत और व्यावसायिक स्टोरेज';
+
+  @override
+  String get dropboxSubtitle => 'एंड-टू-एंड एन्क्रिप्टेड सिंक';
+
+  @override
+  String get webDavSubtitle => 'सेल्फ-होस्टेड WebDAV सर्वर';
+
+  @override
+  String get languageLabel => 'भाषा';
+
+  @override
+  String get systemDefaultLanguage => 'सिस्टम भाषा';
+
+  @override
+  String get createVaultTitle => 'अपना वॉल्ट बनाएँ';
+
+  @override
+  String get changeCloud => 'क्लाउड बदलें';
+
+  @override
+  String get noVaultDetectedTitle => 'इस Drive पर कोई वॉल्ट नहीं मिला';
+
+  @override
+  String get noVaultDetectedSubtitle =>
+      'एक मजबूत मास्टर पासवर्ड चुनें। यह स्थानीय रूप से Argon2id कुंजी बनाता है और कभी डिवाइस से बाहर नहीं जाता।';
+
+  @override
+  String get masterPasswordLabel => 'मास्टर पासवर्ड';
+
+  @override
+  String get confirmMasterPasswordLabel => 'मास्टर पासवर्ड की पुष्टि करें';
+
+  @override
+  String get passwordsDoNotMatch => 'पासवर्ड मेल नहीं खाते';
+
+  @override
+  String get argon2Moderate => 'मध्यम';
+
+  @override
+  String get argon2Fast => 'तेज़';
+
+  @override
+  String get generatingArgon2Keys => 'Argon2id कुंजियाँ बनाई जा रही हैं...';
+
+  @override
+  String get createEncryptedVault => 'एन्क्रिप्टेड वॉल्ट बनाएँ';
+
+  @override
+  String strengthPrefix(String label) {
+    return 'मजबूती: $label';
+  }
+
+  @override
+  String get strengthWeak => 'कमज़ोर';
+
+  @override
+  String get strengthFair => 'सामान्य';
+
+  @override
+  String get strengthGood => 'अच्छा';
+
+  @override
+  String get strengthExcellent => 'उत्कृष्ट';
+
+  @override
+  String get passwordMinHint => 'न्यूनतम 8 अक्षर (12+ अनुशंसित)';
+
+  @override
+  String get criteriaMinLength => '12+ अक्षर';
+
+  @override
+  String get criteriaUpperLower => 'बड़े/छोटे अक्षर';
+
+  @override
+  String get criteriaDigits => 'अंक';
+
+  @override
+  String get criteriaSymbols => 'प्रतीक';
+
+  @override
+  String get recoveryKeyMandatoryTitle => 'अनिवार्य रिकवरी कुंजी';
+
+  @override
+  String get recoveryKeyWarning =>
+      'ZKVdrive आपका पासवर्ड रीसेट नहीं कर सकता। इस रिकवरी कुंजी को ऑफ़लाइन सहेजें (कागज़ या पासवर्ड मैनेजर में): यह केवल एक बार दिखाई जाएगी।';
+
+  @override
+  String get yourRecoveryKeyLabel => 'आपकी रिकवरी कुंजी (256-बिट)';
+
+  @override
+  String get copyRecoveryKey => 'रिकवरी कुंजी कॉपी करें';
+
+  @override
+  String get recoveryKeyCopied => 'रिकवरी कुंजी क्लिपबोर्ड पर कॉपी हो गई';
+
+  @override
+  String get recoverySavedCheckbox =>
+      'मैंने अपनी रिकवरी कुंजी सुरक्षित स्थान पर सहेज ली है और समझता हूँ कि पासवर्ड भूलने पर यह आवश्यक है।';
+
+  @override
+  String get enterMyVault => 'मेरे वॉल्ट में जाएँ';
+
+  @override
+  String get unlockTitle => 'ZKVdrive अनलॉक करें';
+
+  @override
+  String get disconnect => 'डिस्कनेक्ट करें';
+
+  @override
+  String get vaultLockedTitle => 'एन्क्रिप्टेड वॉल्ट लॉक है';
+
+  @override
+  String get vaultRecoveryTitle => 'वॉल्ट रिकवरी';
+
+  @override
+  String get unlockPasswordSubtitle =>
+      'अपना वॉल्ट स्थानीय रूप से डिक्रिप्ट करने के लिए मास्टर पासवर्ड दर्ज करें।';
+
+  @override
+  String get unlockRecoverySubtitle =>
+      'मास्टर कुंजी को स्थानीय रूप से डिक्रिप्ट करने के लिए रिकवरी कुंजी (4-अक्षर समूह) दर्ज करें।';
+
+  @override
+  String get recoveryKeyInputLabel => 'रिकवरी कुंजी (XXXX-XXXX-...)';
+
+  @override
+  String get decryptingLocally => 'स्थानीय रूप से डिक्रिप्ट हो रहा है...';
+
+  @override
+  String get unlockButton => 'अनलॉक करें';
+
+  @override
+  String get unlockWithBiometrics => 'बायोमेट्रिक्स से अनलॉक करें';
+
+  @override
+  String get useMasterPassword => 'मास्टर पासवर्ड उपयोग करें';
+
+  @override
+  String get forgotPasswordUseRecovery =>
+      'पासवर्ड भूल गए? रिकवरी कुंजी का उपयोग करें';
+
+  @override
+  String get invalidPasswordError => 'गलत मास्टर पासवर्ड।';
+
+  @override
+  String get invalidRecoveryKeyError => 'अमान्य या गलत रिकवरी कुंजी।';
+
+  @override
+  String get biometricCancelledError =>
+      'बायोमेट्रिक प्रमाणीकरण रद्द किया गया या कुंजी उपलब्ध नहीं है।';
+
+  @override
+  String get navMyVault => 'मेरा वॉल्ट';
+
+  @override
+  String get navRecents => 'हालिया';
+
+  @override
+  String get navSettings => 'सेटिंग्स';
+
+  @override
+  String get uploadAction => 'अपलोड करें';
+
+  @override
+  String get newFolderAction => 'नया फ़ोल्डर';
+
+  @override
+  String get newAction => 'नया';
+
+  @override
+  String get lockAction => 'लॉक करें';
+
+  @override
+  String get syncAction => 'सिंक करें';
+
+  @override
+  String get syncedSnackbar => 'वॉल्ट क्लाउड के साथ सिंक हो गया।';
+
+  @override
+  String get searchPlaceholder => 'वॉल्ट में खोजें (100% स्थानीय)...';
+
+  @override
+  String get dropOverlayText =>
+      'एन्क्रिप्ट और अपलोड करने के लिए फ़ाइलें यहाँ छोड़ें';
+
+  @override
+  String emptySearchTitle(String query) {
+    return '\"$query\" के लिए कोई परिणाम नहीं';
+  }
+
+  @override
+  String get emptySearchSubtitle =>
+      'खोज स्थानीय रूप से आपके डिक्रिप्टेड इंडेक्स पर चलती है।';
+
+  @override
+  String get emptyFolderTitle => 'यह फ़ोल्डर खाली है';
+
+  @override
+  String get emptyFolderSubtitle =>
+      'फ़ाइलें यहाँ खींचें और छोड़ें या अपलोड पर क्लिक करें।';
+
+  @override
+  String get folderLabel => 'फ़ोल्डर';
+
+  @override
+  String get actionPreview => 'सुरक्षित पूर्वावलोकन';
+
+  @override
+  String get actionDownload => 'डाउनलोड करें';
+
+  @override
+  String get actionRename => 'नाम बदलें';
+
+  @override
+  String get actionMove => 'स्थानांतरित करें';
+
+  @override
+  String get actionDelete => 'हटाएँ';
+
+  @override
+  String get cancelAction => 'रद्द करें';
+
+  @override
+  String get createAction => 'बनाएँ';
+
+  @override
+  String get saveAction => 'सहेजें';
+
+  @override
+  String get folderNameLabel => 'फ़ोल्डर का नाम';
+
+  @override
+  String get folderNameHint => 'उदा. कर दस्तावेज़';
+
+  @override
+  String get newNameLabel => 'नया नाम';
+
+  @override
+  String moveToTitle(String name) {
+    return '\"$name\" को स्थानांतरित करें';
+  }
+
+  @override
+  String get vaultRootOption => 'मेरा वॉल्ट (रूट)';
+
+  @override
+  String get deleteConfirmTitle => 'स्थायी रूप से हटाएँ?';
+
+  @override
+  String deleteConfirmBody(String name) {
+    return '\"$name\" को एन्क्रिप्टेड वॉल्ट और क्लाउड से हटा दिया जाएगा।';
+  }
+
+  @override
+  String get saveDecryptedTitle => 'डिक्रिप्ट की गई फ़ाइल सहेजें';
+
+  @override
+  String downloadedSnackbar(String name) {
+    return 'डाउनलोड और डिक्रिप्ट किया गया: $name';
+  }
+
+  @override
+  String transferUploading(String name, int percent) {
+    return '$name एन्क्रिप्ट और अपलोड हो रहा है ($percent%)';
+  }
+
+  @override
+  String transferDownloading(String name, int percent) {
+    return '$name डाउनलोड और डिक्रिप्ट हो रहा है ($percent%)';
+  }
+
+  @override
+  String get viewerSubtitle =>
+      'मेमोरी में डिक्रिप्ट • बंद करने पर मिटा दिया जाता है';
+
+  @override
+  String get viewerDecrypting => 'सुरक्षित रूप से डिक्रिप्ट हो रहा है...';
+
+  @override
+  String viewerError(String error) {
+    return 'पूर्वावलोकन डिक्रिप्ट करने में असमर्थ:\n$error';
+  }
+
+  @override
+  String viewerNoPreview(String mimeType, int bytes) {
+    return 'इस फ़ाइल प्रकार ($mimeType) के लिए पूर्वावलोकन उपलब्ध नहीं है। फ़ाइल डिक्रिप्ट और सत्यापित है ($bytes बाइट्स)।';
+  }
+
+  @override
+  String get viewerSaveToDevice => 'डिवाइस पर सहेजें';
+
+  @override
+  String viewerPdfVerified(int bytes) {
+    return 'सत्यापित PDF दस्तावेज़ • $bytes बाइट्स';
+  }
+
+  @override
+  String get viewerPdfTempNote =>
+      'बंद करने पर अस्थायी कैश फ़ाइल शून्य से ओवरराइट होकर तुरंत हटा दी जाएगी।';
+
+  @override
+  String get viewerExportPdf => 'डिक्रिप्टेड PDF निर्यात करें';
+
+  @override
+  String get settingsTitle => 'सेटिंग्स';
+
+  @override
+  String get biometricToggleTitle => 'बायोमेट्रिक अनलॉक';
+
+  @override
+  String get biometricToggleSupported =>
+      'Face ID, Touch ID, फ़िंगरप्रिंट या Windows Hello। मास्टर कुंजी केवल हार्डवेयर कीचेन में रहती है।';
+
+  @override
+  String get biometricToggleUnsupported =>
+      'इस डिवाइस पर बायोमेट्रिक्स उपलब्ध या सेट नहीं है।';
+
+  @override
+  String get autoLockTitle => 'निष्क्रियता के बाद ऑटो-लॉक';
+
+  @override
+  String get autoLockSubtitle =>
+      'मेमोरी से मास्टर कुंजी तुरंत मिटाता है और अस्थायी कैश साफ़ करता है।';
+
+  @override
+  String get autoLockNever => 'कभी नहीं';
+
+  @override
+  String get appearanceTitle => 'रूप-रंग';
+
+  @override
+  String get themeAuto => 'ऑटो';
+
+  @override
+  String get themeLight => 'हल्का';
+
+  @override
+  String get themeDark => 'गहरा';
+
+  @override
+  String get syncSettingsTitle => 'मल्टी-डिवाइस सिंक्रनाइज़ेशन';
+
+  @override
+  String get syncSettingsSubtitle =>
+      'प्रत्येक लेखन से पहले index.enc का रिमोट ETag / समय जांचता है और ऐप खुलने पर रीफ़्रेश करता है।';
+
+  @override
+  String get syncAutoMerge => 'ऑटो-मर्ज';
+
+  @override
+  String get syncStrict => 'सख्त';
+
+  @override
+  String get vaultIdTitle => 'वॉल्ट ID';
+
+  @override
+  String get cryptographyTitle => 'क्रिप्टोग्राफ़ी';
+
+  @override
+  String get aboutSecurityTitle => 'परिचय और सुरक्षा';
+
+  @override
+  String get aboutSecuritySubtitle =>
+      'ज़ीरो-नॉलेज डिज़ाइन, GNU GPLv3 लाइसेंस और GitHub रिपॉजिटरी';
+
+  @override
+  String get lockVaultNow => 'वॉल्ट अभी लॉक करें';
+
+  @override
+  String get disconnectCloudAccount => 'क्लाउड खाता डिस्कनेक्ट करें';
+
+  @override
+  String get aboutTagline => '100% ज़ीरो-नॉलेज क्लाउड वॉल्ट • ओपन सोर्स';
+
+  @override
+  String get aboutZkHeading => '100% ज़ीरो-नॉलेज आर्किटेक्चर';
+
+  @override
+  String get aboutZkBullet1 =>
+      'कोई ZKVdrive सर्वर नहीं: ऐप सीधे आपके डिवाइस और आपके Google Drive के बीच संवाद करता है।';
+
+  @override
+  String get aboutZkBullet2 =>
+      'पूर्ण क्लाइंट-साइड एन्क्रिप्शन: फ़ाइलें, नाम और फ़ोल्डर अपलोड से पहले स्थानीय रूप से एन्क्रिप्ट होते हैं।';
+
+  @override
+  String get aboutZkBullet3 =>
+      'स्थानीय Argon2id कुंजी व्युत्पत्ति: आपका मास्टर पासवर्ड कभी डिवाइस से बाहर नहीं जाता।';
+
+  @override
+  String get aboutZkBullet4 =>
+      'libsodium द्वारा प्रमाणित XChaCha20-Poly1305 और 64 KiB secretstream।';
+
+  @override
+  String get aboutZkBullet5 =>
+      'केवल हार्डवेयर कीचेन: बायोमेट्रिक्स चालू होने पर मास्टर कुंजी कभी डिस्क पर सादे टेक्स्ट में नहीं लिखी जाती।';
+
+  @override
+  String get aboutLicenseHeading => 'GNU GPLv3 मुक्त सॉफ़्टवेयर लाइसेंस';
+
+  @override
+  String get aboutLicenseBullet1 =>
+      'ZKVdrive GNU General Public License v3.0 (GPLv3) के तहत वितरित मुक्त सॉफ़्टवेयर है।';
+
+  @override
+  String get aboutLicenseBullet2 =>
+      'सोर्स कोड GPLv3 शर्तों के तहत पूरी तरह ऑडिट, संशोधित और पुनर्वितरित किया जा सकता है।';
+
+  @override
+  String get aboutGithubHeading => 'सोर्स कोड और सुरक्षा त्रुटि रिपोर्टिंग';
+
+  @override
+  String get aboutOpenGithub => 'GitHub रिपॉजिटरी खोलें';
+
+  @override
+  String get aboutGithubCopied =>
+      'GitHub लिंक कॉपी किया गया: https://github.com/TMPJ-eng/ZKVdrive';
+
+  @override
+  String get googleClientIdMissing =>
+      'Google Drive OAuth PKCE सक्षम करने के लिए --dart-define=GOOGLE_CLIENT_ID=... के माध्यम से GOOGLE_CLIENT_ID कॉन्फ़िगर करें।';
+}

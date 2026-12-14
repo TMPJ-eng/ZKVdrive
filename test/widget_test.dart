@@ -3,11 +3,12 @@ import 'dart:ffi' as ffi;
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sodium/sodium_sumo.dart' as sodium_vm;
 import 'package:sodium_libs/sodium_libs_sumo.dart';
 import 'package:zkvdrive/app/biometric_vault_service.dart';
+import 'package:zkvdrive/app/locale_preferences.dart';
 import 'package:zkvdrive/app/vault_app_controller.dart';
 import 'package:zkvdrive/core/crypto/crypto.dart';
 import 'package:zkvdrive/main.dart';
@@ -66,25 +67,30 @@ void main() {
     crypto = VaultCryptoEngine(sodium);
   });
 
+  VaultAppController createTestController({
+    InMemoryLocalePreferenceStore? localeStore,
+  }) =>
+      VaultAppController(
+        sodium: sodium,
+        crypto: crypto,
+        autoLockDuration: null,
+        localeStore: localeStore ?? InMemoryLocalePreferenceStore(),
+        biometricService: BiometricVaultService(
+          authenticator: _NoOpBiometricAuth(),
+          keyStore: _InMemoryKeyStore(),
+        ),
+      );
+
   testWidgets('Full UI flow: Auth -> Create Vault + Mandatory Recovery -> Explorer -> Viewer -> Lock/Unlock', (
     WidgetTester tester,
   ) async {
-    // Desktop viewport (sidebar layout)
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
     final mockCloud = MockCloudStorageProvider();
-    final controller = VaultAppController(
-      sodium: sodium,
-      crypto: crypto,
-      autoLockDuration: null,
-      biometricService: BiometricVaultService(
-        authenticator: _NoOpBiometricAuth(),
-        keyStore: _InMemoryKeyStore(),
-      ),
-    );
+    final controller = createTestController();
     addTearDown(controller.dispose);
 
     await tester.pumpWidget(
@@ -94,18 +100,19 @@ void main() {
         onConnectGoogleDrive: (_, ctrl) => ctrl.connectProvider(mockCloud),
       ),
     );
+    await tester.pumpAndSettle();
 
-    // 1. Auth screen shows ZKVdrive, Google Drive active, others "Bientôt"
+    // 1. Auth screen shows ZKVdrive, Google Drive active, others Coming Soon
     expect(find.text('ZKVdrive'), findsOneWidget);
     expect(find.text('Google Drive'), findsOneWidget);
-    expect(find.text('Actif'), findsOneWidget);
-    expect(find.text('Bientôt'), findsNWidgets(3));
+    expect(find.text('Active'), findsOneWidget);
+    expect(find.text('Coming Soon'), findsNWidgets(3));
+    expect(find.byKey(const Key('onboarding_language_picker')), findsOneWidget);
 
-    // Tap Google Drive -> connects and detects no vault.json -> CreateVaultScreen
     await tester.tap(find.text('Google Drive'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Aucun coffre détecté sur ce Drive'), findsOneWidget);
+    expect(find.text('No vault detected on this Drive'), findsOneWidget);
 
     // 2. Enter strong master password & verify strength gauge
     await tester.enterText(
@@ -113,7 +120,7 @@ void main() {
       'MySuper#StrongPass2026!',
     );
     await tester.pump();
-    expect(find.text('Robustesse : Excellent'), findsOneWidget);
+    expect(find.text('Strength: Excellent'), findsOneWidget);
 
     await tester.enterText(
       find.byKey(const Key('confirm_master_password_field')),
@@ -121,18 +128,16 @@ void main() {
     );
     await tester.pump();
 
-    // Select interactive profile for fast test execution
-    await tester.tap(find.text('Rapide'));
+    await tester.tap(find.text('Fast'));
     await tester.pump();
 
     await tester.tap(find.byKey(const Key('create_vault_submit_button')));
     await tester.pumpAndSettle();
 
     // 3. Mandatory recovery key screen
-    expect(find.text('Clé de récupération obligatoire'), findsOneWidget);
+    expect(find.text('Mandatory Recovery Key'), findsOneWidget);
     expect(find.byKey(const Key('recovery_key_text')), findsOneWidget);
 
-    // Continue button must be disabled before checking the confirmation box
     final continueBtnBefore = tester.widget<FilledButton>(
       find.byKey(const Key('continue_after_recovery_button')),
     );
@@ -146,55 +151,51 @@ void main() {
 
     // 4. Desktop Explorer with sidebar
     expect(find.byKey(const Key('desktop_upload_button')), findsOneWidget);
-    expect(find.text('Mon Coffre'), findsAtLeastNWidgets(1));
+    expect(find.text('My Vault'), findsAtLeastNWidgets(1));
 
-    // Create a folder via UI dialog
     await tester.tap(find.byKey(const Key('desktop_new_folder_button')));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('new_folder_name_field')),
-      'Impôts 2026',
+      'Taxes 2026',
     );
     await tester.tap(find.byKey(const Key('confirm_create_folder_button')));
     await tester.pumpAndSettle();
-    expect(find.text('Impôts 2026'), findsOneWidget);
+    expect(find.text('Taxes 2026'), findsOneWidget);
 
-    // Upload an encrypted text file via controller and verify it appears & opens in SecureViewerScreen
-    final secretText = 'Note secrète chiffrée côté client';
+    // Upload an encrypted text file and preview in SecureViewerScreen
+    final secretText = 'Client-side encrypted secret note';
     final secretBytes = Uint8List.fromList(utf8.encode(secretText));
     await controller.uploadFile(
-      name: 'note_secrete.txt',
+      name: 'secret_note.txt',
       plaintextStream: Stream.value(secretBytes),
       plaintextSize: secretBytes.length,
       mimeType: 'text/plain',
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('note_secrete.txt'), findsOneWidget);
+    expect(find.text('secret_note.txt'), findsOneWidget);
 
-    // Local search filters decrypted index
     await tester.enterText(
       find.byKey(const Key('explorer_search_field')),
-      'note_secrete',
+      'secret_note',
     );
     await tester.pump();
-    expect(find.text('note_secrete.txt'), findsOneWidget);
-    expect(find.text('Impôts 2026'), findsNothing);
+    expect(find.text('secret_note.txt'), findsOneWidget);
+    expect(find.text('Taxes 2026'), findsNothing);
 
-    // Tap file -> opens integrated SecureViewerScreen & decrypts in memory
-    await tester.tap(find.text('note_secrete.txt'));
+    await tester.tap(find.text('secret_note.txt'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('viewer_text_content')), findsOneWidget);
     expect(find.text(secretText), findsOneWidget);
 
-    // Close viewer
     await tester.pageBack();
     await tester.pumpAndSettle();
 
     // 5. Lock vault -> UnlockVaultScreen -> unlock with password
     await controller.lockVault();
     await tester.pumpAndSettle();
-    expect(find.text('Coffre chiffré verrouillé'), findsOneWidget);
+    expect(find.text('Encrypted vault locked'), findsOneWidget);
 
     await tester.enterText(
       find.byKey(const Key('unlock_secret_field')),
@@ -202,7 +203,7 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('unlock_submit_button')));
     await tester.pumpAndSettle();
-    expect(find.text('Mot de passe maître incorrect.'), findsOneWidget);
+    expect(find.text('Incorrect master password.'), findsOneWidget);
 
     await tester.enterText(
       find.byKey(const Key('unlock_secret_field')),
@@ -210,10 +211,81 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('unlock_submit_button')));
     await tester.pumpAndSettle();
-    expect(find.text('note_secrete.txt'), findsOneWidget);
+    expect(find.text('secret_note.txt'), findsOneWidget);
   });
 
-  testWidgets('Adaptive layout switches to mobile NavigationBar on narrow screens', (
+  testWidgets('Dynamic language switching in Settings switches to Arabic RTL and persists choice', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final mockCloud = MockCloudStorageProvider();
+    final localeStore = InMemoryLocalePreferenceStore();
+    final controller = createTestController(localeStore: localeStore);
+    addTearDown(controller.dispose);
+
+    await controller.connectProvider(mockCloud);
+    await controller.createVault(
+      'I18nPass#2026!',
+      profile: Argon2Profile.interactive,
+    );
+    controller.confirmRecoveryKeySaved();
+
+    await tester.pumpWidget(
+      ZKVdriveApp(controller: controller, enableDesktopDrop: false),
+    );
+    await tester.pumpAndSettle();
+
+    // Open Settings tab from desktop sidebar
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+
+    // Default English is LTR
+    expect(find.byKey(const Key('settings_language_dropdown')), findsOneWidget);
+    expect(
+      Directionality.of(
+        tester.element(find.byKey(const Key('settings_language_dropdown'))),
+      ),
+      equals(TextDirection.ltr),
+    );
+
+    // Switch language to Arabic (ar) -> must flip to TextDirection.rtl!
+    await tester.tap(find.byKey(const Key('settings_language_dropdown')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('العربية').last);
+    await tester.pumpAndSettle();
+
+    expect(controller.locale, equals(const Locale('ar')));
+    expect(await localeStore.readLanguageCode(), equals('ar'));
+    expect(find.text('الإعدادات'), findsAtLeastNWidgets(1));
+    expect(
+      Directionality.of(
+        tester.element(find.byKey(const Key('settings_language_dropdown'))),
+      ),
+      equals(TextDirection.rtl),
+    );
+
+    // Switch to French (fr) -> must return to TextDirection.ltr
+    await tester.tap(find.byKey(const Key('settings_language_dropdown')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Français').last);
+    await tester.pumpAndSettle();
+
+    expect(controller.locale, equals(const Locale('fr')));
+    expect(await localeStore.readLanguageCode(), equals('fr'));
+    expect(find.text('Paramètres'), findsAtLeastNWidgets(1));
+    expect(
+      Directionality.of(
+        tester.element(find.byKey(const Key('settings_language_dropdown'))),
+      ),
+      equals(TextDirection.ltr),
+    );
+  });
+
+  testWidgets('Adaptive layout switches to mobile NavigationBar on narrow screens and opens About & Security', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -222,15 +294,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     final mockCloud = MockCloudStorageProvider();
-    final controller = VaultAppController(
-      sodium: sodium,
-      crypto: crypto,
-      autoLockDuration: null,
-      biometricService: BiometricVaultService(
-        authenticator: _NoOpBiometricAuth(),
-        keyStore: _InMemoryKeyStore(),
-      ),
-    );
+    final controller = createTestController();
     addTearDown(controller.dispose);
 
     await controller.connectProvider(mockCloud);
@@ -249,8 +313,7 @@ void main() {
     expect(find.byType(FloatingActionButton), findsOneWidget);
     expect(find.byKey(const Key('desktop_upload_button')), findsNothing);
 
-    // Navigate to Paramètres -> À propos & Sécurité
-    await tester.tap(find.text('Paramètres'));
+    await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     await tester.drag(find.byType(ListView), const Offset(0, -1000));
     await tester.pumpAndSettle();
@@ -259,11 +322,11 @@ void main() {
     await tester.tap(find.byKey(const Key('open_about_security_button')));
     await tester.pumpAndSettle();
 
-    expect(find.text('À propos & Sécurité'), findsOneWidget);
-    expect(find.text('Architecture 100 % Zero-Knowledge'), findsOneWidget);
+    expect(find.text('About & Security'), findsOneWidget);
+    expect(find.text('100% Zero-Knowledge Architecture'), findsOneWidget);
     await tester.drag(find.byType(ListView), const Offset(0, -1000));
     await tester.pumpAndSettle();
-    expect(find.text('Licence libre GNU GPLv3'), findsOneWidget);
+    expect(find.text('GNU GPLv3 Free Software License'), findsOneWidget);
     expect(find.byKey(const Key('about_github_url_text')), findsOneWidget);
   });
 }

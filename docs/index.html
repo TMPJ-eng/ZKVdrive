@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -32,11 +32,29 @@
       </a>
 
       <nav class="nav-links" aria-label="Primary navigation">
-        <a href="#how-it-works">How It Works</a>
-        <a href="#download">Download</a>
-        <a href="https://github.com/TMPJ-eng/ZKVdrive/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security</a>
-        <a href="https://github.com/TMPJ-eng/ZKVdrive/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="#how-it-works" data-i18n="navHow">How It Works</a>
+        <a href="#download" data-i18n="navDownload">Download</a>
+        <a href="https://github.com/TMPJ-eng/ZKVdrive/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer" data-i18n="navSecurity">Security</a>
+        <a href="https://github.com/TMPJ-eng/ZKVdrive/releases" target="_blank" rel="noopener noreferrer" data-i18n="navReleases">Releases</a>
         <a href="https://github.com/TMPJ-eng/ZKVdrive" target="_blank" rel="noopener noreferrer">GitHub</a>
+
+        <label class="lang-switcher" aria-label="Language selector">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+          </svg>
+          <select id="lang-select" aria-label="Language">
+            <option value="en">EN</option>
+            <option value="fr">FR</option>
+            <option value="ar">العربية</option>
+            <option value="es">ES</option>
+            <option value="zh">中文</option>
+            <option value="pt">PT</option>
+            <option value="de">DE</option>
+            <option value="hi">हिन्दी</option>
+          </select>
+        </label>
+
         <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle light or dark theme" title="Toggle theme">
           <svg id="theme-icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
@@ -54,16 +72,19 @@
     <section class="hero">
       <div class="container hero-inner">
         <div class="pill-row">
-          <span class="pill">100% Zero-Knowledge</span>
-          <span class="pill">No Backend Server</span>
+          <span class="pill" data-i18n="pillZk">100% Zero-Knowledge</span>
+          <span class="pill" data-i18n="pillNoServer">No Backend Server</span>
           <span class="pill">GNU GPLv3</span>
         </div>
 
-        <h1>Your own Drive,<br /><span class="gradient-text">end-to-end encrypted locally.</span></h1>
+        <h1>
+          <span data-i18n="heroTitlePrefix">Your own Drive,</span><br />
+          <span class="gradient-text" data-i18n="heroTitleGradient">end-to-end encrypted locally.</span>
+        </h1>
 
-        <p class="hero-subtitle">
-          <strong>ZKVdrive</strong> encrypts your files, file names, and folder tree directly on your
-          device using <code>Argon2id</code> and <code>XChaCha20-Poly1305</code> (<code>libsodium</code>)
+        <p class="hero-subtitle" data-i18n="heroSubtitle">
+          ZKVdrive encrypts your files, file names, and folder tree directly on your
+          device using Argon2id and XChaCha20-Poly1305 (libsodium)
           before anything touches your Google Drive. Zero servers, zero subscriptions, 100% open source.
         </p>
 
@@ -72,17 +93,17 @@
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
             </svg>
-            <span id="hero-primary-label">Download ZKVdrive</span>
+            <span id="hero-primary-label" data-i18n="heroDownload">Download ZKVdrive</span>
           </a>
-          <a class="btn btn-secondary" href="https://github.com/TMPJ-eng/ZKVdrive" target="_blank" rel="noopener noreferrer">
+          <a class="btn btn-secondary" href="https://github.com/TMPJ-eng/ZKVdrive" target="_blank" rel="noopener noreferrer" data-i18n="heroGithub">
             View on GitHub
           </a>
-          <a class="btn btn-ghost" href="https://github.com/TMPJ-eng/ZKVdrive/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">
+          <a class="btn btn-ghost" href="https://github.com/TMPJ-eng/ZKVdrive/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer" data-i18n="heroSecurity">
             Read SECURITY.md
           </a>
         </div>
 
-        <p id="hero-version-meta" class="hero-meta">
+        <p id="hero-version-meta" class="hero-meta" data-i18n="heroChecking">
           Checking latest release on GitHub…
         </p>
       </div>
@@ -92,8 +113,8 @@
     <section id="how-it-works" class="section">
       <div class="container">
         <div class="section-header">
-          <h2>How It Works</h2>
-          <p>Three transparent steps — your keys and plaintext data never leave your device.</p>
+          <h2 data-i18n="howTitle">How It Works</h2>
+          <p data-i18n="howSubtitle">Three transparent steps — your keys and plaintext data never leave your device.</p>
         </div>
 
         <div class="steps-grid">
@@ -104,10 +125,10 @@
                 <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
               </svg>
             </div>
-            <h3>Encrypted on your device</h3>
-            <p>
-              Your master password derives a local wrapping key via <strong>Argon2id</strong>.
-              Every file is stream-encrypted in 64 KiB chunks (<strong>secretstream XChaCha20-Poly1305</strong>)
+            <h3 data-i18n="step1Title">Encrypted on your device</h3>
+            <p data-i18n="step1Desc">
+              Your master password derives a local wrapping key via Argon2id.
+              Every file is stream-encrypted in 64 KiB chunks (secretstream XChaCha20-Poly1305)
               before leaving your device.
             </p>
           </article>
@@ -119,10 +140,10 @@
                 <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>
               </svg>
             </div>
-            <h3>Stored unreadable on Google Drive</h3>
-            <p>
-              Inside an isolated <code>ZKVdrive_Vault/</code> folder (minimal <code>drive.file</code> OAuth scope),
-              Google Drive only sees opaque <code>blobs/&lt;uuid&gt;.enc</code> files and an encrypted <code>index.enc</code>.
+            <h3 data-i18n="step2Title">Stored unreadable on Google Drive</h3>
+            <p data-i18n="step2Desc">
+              Inside an isolated ZKVdrive_Vault/ folder (minimal drive.file OAuth scope),
+              Google Drive only sees opaque blobs/&lt;uuid&gt;.enc files and an encrypted index.enc.
             </p>
           </article>
 
@@ -134,9 +155,9 @@
                 <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
               </svg>
             </div>
-            <h3>Synced across all your devices</h3>
-            <p>
-              Access your vault on <strong>macOS, Windows, Linux, iOS, and Android</strong>.
+            <h3 data-i18n="step3Title">Synced across all your devices</h3>
+            <p data-i18n="step3Desc">
+              Access your vault on macOS, Windows, Linux, iOS, and Android.
               Multi-device sync verifies the remote ETag before every write so concurrent devices never overwrite each other.
             </p>
           </article>
@@ -148,26 +169,26 @@
     <section class="section section-alt">
       <div class="container">
         <div class="section-header">
-          <h2>Built for Real-World Security</h2>
-          <p>Audited cryptographic primitives, zero server infrastructure, and fully verifiable open-source code.</p>
+          <h2 data-i18n="pillarsTitle">Built for Real-World Security</h2>
+          <p data-i18n="pillarsSubtitle">Audited cryptographic primitives, zero server infrastructure, and fully verifiable open-source code.</p>
         </div>
 
         <div class="pillars-grid">
           <div class="card pillar">
-            <h3>libsodium Only</h3>
-            <p>No hand-rolled crypto: Argon2id, XChaCha20-Poly1305, and BLAKE2b powered exclusively by <code>libsodium</code>.</p>
+            <h3 data-i18n="pillar1Title">libsodium Only</h3>
+            <p data-i18n="pillar1Desc">No hand-rolled crypto: Argon2id, XChaCha20-Poly1305, and BLAKE2b powered exclusively by libsodium.</p>
           </div>
           <div class="card pillar">
-            <h3>256-Bit Recovery Key</h3>
-            <p>Generated locally on vault creation with a BLAKE2b typo-detection checksum to recover access if you forget your password.</p>
+            <h3 data-i18n="pillar2Title">256-Bit Recovery Key</h3>
+            <p data-i18n="pillar2Desc">Generated locally on vault creation with a BLAKE2b typo-detection checksum to recover access if you forget your password.</p>
           </div>
           <div class="card pillar">
-            <h3>Biometrics &amp; Auto-Lock</h3>
-            <p>Master key stored only in OS hardware keychain/keystore (Keychain / Keystore / Windows Hello) with automatic RAM wipe on idle.</p>
+            <h3 data-i18n="pillar3Title">Biometrics &amp; Auto-Lock</h3>
+            <p data-i18n="pillar3Desc">Master key stored only in OS hardware keychain/keystore (Keychain / Keystore / Windows Hello) with automatic RAM wipe on idle.</p>
           </div>
           <div class="card pillar">
-            <h3>GNU GPLv3 &amp; Zero Telemetry</h3>
-            <p>Free open-source software on GitHub using client-side OAuth 2.0 PKCE with no embedded <code>client_secret</code> or tracking.</p>
+            <h3 data-i18n="pillar4Title">GNU GPLv3 &amp; Zero Telemetry</h3>
+            <p data-i18n="pillar4Desc">Free open-source software on GitHub using client-side OAuth 2.0 PKCE with no embedded client_secret or tracking.</p>
           </div>
         </div>
       </div>
@@ -177,13 +198,12 @@
     <section id="download" class="section">
       <div class="container">
         <div class="section-header">
-          <h2>Download ZKVdrive</h2>
-          <p id="release-status-subtitle">
+          <h2 data-i18n="dlTitle">Download ZKVdrive</h2>
+          <p id="release-status-subtitle" data-i18n="dlFetching">
             Fetching the latest release directly from the GitHub Releases API…
           </p>
         </div>
 
-        <!-- Detected OS primary card -->
         <div id="recommended-download" class="card recommended-card">
           <div class="recommended-info">
             <span id="detected-os-badge" class="pill">Detecting your OS…</span>
@@ -191,25 +211,21 @@
             <p id="recommended-desc">Connecting to GitHub Releases…</p>
           </div>
           <div class="recommended-actions">
-            <a id="recommended-btn" class="btn btn-primary" href="https://github.com/TMPJ-eng/ZKVdrive/releases" target="_blank" rel="noopener noreferrer">
+            <a id="recommended-btn" class="btn btn-primary" href="https://github.com/TMPJ-eng/ZKVdrive/releases" target="_blank" rel="noopener noreferrer" data-i18n="btnViewReleases">
               View GitHub Releases
             </a>
           </div>
         </div>
 
-        <!-- All platforms grid -->
-        <div id="platforms-grid" class="platforms-grid" aria-live="polite">
-          <!-- Populated dynamically by app.js -->
-        </div>
+        <div id="platforms-grid" class="platforms-grid" aria-live="polite"></div>
 
-        <!-- SHA-256 Checksums verification panel -->
         <div class="card checksums-card">
           <div class="checksums-header">
             <div>
-              <h3>Binary Integrity Verification (SHA-256)</h3>
-              <p>Always verify the SHA-256 checksum of downloaded binaries before installing.</p>
+              <h3 data-i18n="shaTitle">Binary Integrity Verification (SHA-256)</h3>
+              <p data-i18n="shaSubtitle">Always verify the SHA-256 checksum of downloaded binaries before installing.</p>
             </div>
-            <a class="btn btn-ghost btn-sm" href="https://github.com/TMPJ-eng/ZKVdrive/releases" target="_blank" rel="noopener noreferrer">
+            <a class="btn btn-ghost btn-sm" href="https://github.com/TMPJ-eng/ZKVdrive/releases" target="_blank" rel="noopener noreferrer" data-i18n="shaAllReleases">
               All releases →
             </a>
           </div>
@@ -219,8 +235,8 @@
           </div>
 
           <details class="verify-help">
-            <summary>How do I verify a SHA-256 checksum on my computer?</summary>
-            <div class="verify-commands">
+            <summary data-i18n="shaVerifySummary">How do I verify a SHA-256 checksum on my computer?</summary>
+            <div class="verify-commands" dir="ltr">
               <div>
                 <strong>macOS / Linux:</strong>
                 <code>shasum -a 256 ZKVdrive-*</code>
@@ -239,19 +255,20 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div>
-        <strong>ZKVdrive</strong> — Free software licensed under
+        <strong>ZKVdrive</strong> — <span data-i18n="footerLicense">Free software licensed under</span>
         <a href="https://github.com/TMPJ-eng/ZKVdrive/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">GNU GPLv3</a>.
       </div>
       <div class="footer-links">
-        <a href="https://github.com/TMPJ-eng/ZKVdrive" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+        <a href="https://github.com/TMPJ-eng/ZKVdrive" target="_blank" rel="noopener noreferrer" data-i18n="footerRepo">GitHub Repository</a>
         <a href="https://github.com/TMPJ-eng/ZKVdrive/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">SECURITY.md</a>
-        <a href="https://github.com/TMPJ-eng/ZKVdrive/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a>
-        <a href="https://github.com/TMPJ-eng/ZKVdrive/releases" target="_blank" rel="noopener noreferrer">Releases</a>
-        <a href="https://github.com/TMPJ-eng/ZKVdrive/security/advisories/new" target="_blank" rel="noopener noreferrer">Report a Vulnerability</a>
+        <a href="https://github.com/TMPJ-eng/ZKVdrive/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer" data-i18n="footerContrib">Contributing</a>
+        <a href="https://github.com/TMPJ-eng/ZKVdrive/releases" target="_blank" rel="noopener noreferrer" data-i18n="navReleases">Releases</a>
+        <a href="https://github.com/TMPJ-eng/ZKVdrive/security/advisories/new" target="_blank" rel="noopener noreferrer" data-i18n="footerReport">Report a Vulnerability</a>
       </div>
     </div>
   </footer>
 
+  <script src="i18n.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>

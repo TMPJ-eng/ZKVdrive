@@ -1,14 +1,12 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/vault_app_controller.dart';
 import '../../core/crypto/crypto.dart';
+import '../../l10n/app_localizations.dart';
 import 'password_strength.dart';
 
 /// Screen shown when no `vault.json` exists on the connected Drive.
-///
-/// Step 1: Choose a strong master password (with live strength gauge).
-/// Step 2: Mandatory display & confirmation of the 256-bit recovery key.
 class CreateVaultScreen extends StatefulWidget {
   const CreateVaultScreen({super.key, required this.controller});
 
@@ -46,6 +44,7 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
   Widget _buildCreatePasswordStep(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
     final password = _passwordController.text;
     final confirm = _confirmController.text;
     final strength = PasswordStrengthResult.evaluate(password);
@@ -55,14 +54,14 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Créer votre coffre'),
+        title: Text(l10n.createVaultTitle),
         actions: [
           TextButton.icon(
             onPressed: widget.controller.isBusy
                 ? null
                 : () => widget.controller.disconnectCloud(),
             icon: const Icon(Icons.logout, size: 18),
-            label: const Text('Changer de cloud'),
+            label: Text(l10n.changeCloud),
           ),
         ],
       ),
@@ -75,14 +74,10 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(
-                    Icons.vpn_key_rounded,
-                    size: 48,
-                    color: scheme.primary,
-                  ),
+                  Icon(Icons.vpn_key_rounded, size: 48, color: scheme.primary),
                   const SizedBox(height: 16),
                   Text(
-                    'Aucun coffre détecté sur ce Drive',
+                    l10n.noVaultDetectedTitle,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w700,
@@ -90,8 +85,7 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Choisissez un mot de passe maître robuste. Il dérive '
-                    'localement votre clé Argon2id et ne quitte jamais votre appareil.',
+                    l10n.noVaultDetectedSubtitle,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
@@ -110,7 +104,7 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
                     obscureText: _obscurePassword,
                     onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(
-                      labelText: 'Mot de passe maître',
+                      labelText: l10n.masterPasswordLabel,
                       prefixIcon: const Icon(Icons.lock_outline),
                       suffixIcon: IconButton(
                         icon: Icon(
@@ -125,7 +119,6 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
                   ),
                   const SizedBox(height: 12),
 
-                  // Password strength gauge
                   _PasswordStrengthGauge(result: strength),
                   const SizedBox(height: 16),
 
@@ -135,10 +128,10 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
                     obscureText: _obscureConfirm,
                     onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(
-                      labelText: 'Confirmer le mot de passe maître',
+                      labelText: l10n.confirmMasterPasswordLabel,
                       prefixIcon: const Icon(Icons.lock_reset_outlined),
                       errorText: confirm.isNotEmpty && !passwordsMatch
-                          ? 'Les mots de passe ne correspondent pas'
+                          ? l10n.passwordsDoNotMatch
                           : null,
                       suffixIcon: IconButton(
                         icon: Icon(
@@ -153,18 +146,17 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Argon2id profile selector
                   SegmentedButton<Argon2Profile>(
-                    segments: const [
+                    segments: [
                       ButtonSegment(
                         value: Argon2Profile.moderate,
-                        label: Text('Modéré'),
-                        icon: Icon(Icons.shield_outlined),
+                        label: Text(l10n.argon2Moderate),
+                        icon: const Icon(Icons.shield_outlined),
                       ),
                       ButtonSegment(
                         value: Argon2Profile.interactive,
-                        label: Text('Rapide'),
-                        icon: Icon(Icons.bolt_outlined),
+                        label: Text(l10n.argon2Fast),
+                        icon: const Icon(Icons.bolt_outlined),
                       ),
                     ],
                     selected: {_profile},
@@ -191,8 +183,8 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
                         : const Icon(Icons.shield_rounded),
                     label: Text(
                       widget.controller.isBusy
-                          ? 'Génération des clés Argon2id...'
-                          : 'Créer le coffre chiffré',
+                          ? l10n.generatingArgon2Keys
+                          : l10n.createEncryptedVault,
                     ),
                     style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 16),
@@ -210,10 +202,11 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
   Widget _buildRecoveryKeyStep(BuildContext context, String recoveryKey) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Clé de récupération obligatoire'),
+        title: Text(l10n.recoveryKeyMandatoryTitle),
         automaticallyImplyLeading: false,
       ),
       body: SafeArea(
@@ -241,9 +234,7 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            'ZKVdrive ne peut pas réinitialiser votre mot de passe. '
-                            'Conservez cette clé de récupération hors ligne (papier ou '
-                            'gestionnaire de mots de passe) : elle ne sera affichée qu\'une seule fois.',
+                            l10n.recoveryKeyWarning,
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: scheme.onTertiaryContainer,
                             ),
@@ -261,20 +252,23 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Text(
-                            'Votre clé de récupération (256 bits)',
+                            l10n.yourRecoveryKeyLabel,
                             style: theme.textTheme.labelMedium?.copyWith(
                               color: scheme.onSurfaceVariant,
                             ),
                           ),
                           const SizedBox(height: 12),
-                          SelectableText(
-                            recoveryKey,
-                            key: const Key('recovery_key_text'),
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontFamily: 'monospace',
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 1.1,
-                              height: 1.5,
+                          Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: SelectableText(
+                              recoveryKey,
+                              key: const Key('recovery_key_text'),
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontFamily: 'monospace',
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 1.1,
+                                height: 1.5,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 16),
@@ -294,8 +288,8 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
                             ),
                             label: Text(
                               _copiedRecovery
-                                  ? 'Clé copiée dans le presse-papiers'
-                                  : 'Copier la clé de récupération',
+                                  ? l10n.recoveryKeyCopied
+                                  : l10n.copyRecoveryKey,
                             ),
                           ),
                         ],
@@ -310,10 +304,7 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
                     onChanged: (value) =>
                         setState(() => _recoveryConfirmed = value ?? false),
                     controlAffinity: ListTileControlAffinity.leading,
-                    title: const Text(
-                      'J\'ai sauvegardé ma clé de récupération en lieu sûr et '
-                      'je comprends qu\'elle est indispensable en cas d\'oubli.',
-                    ),
+                    title: Text(l10n.recoverySavedCheckbox),
                   ),
                   const SizedBox(height: 20),
 
@@ -323,7 +314,7 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
                         ? widget.controller.confirmRecoveryKeySaved
                         : null,
                     icon: const Icon(Icons.arrow_forward_rounded),
-                    label: const Text('Accéder à mon coffre'),
+                    label: Text(l10n.enterMyVault),
                     style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
@@ -347,6 +338,7 @@ class _PasswordStrengthGauge extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -378,14 +370,14 @@ class _PasswordStrengthGauge extends StatelessWidget {
             alignment: WrapAlignment.spaceBetween,
             children: [
               Text(
-                'Robustesse : ${result.label}',
+                l10n.strengthPrefix(result.localizedLabel(l10n)),
                 style: theme.textTheme.labelMedium?.copyWith(
                   color: result.color,
                   fontWeight: FontWeight.w600,
                 ),
               ),
               Text(
-                'Min. 8 car. (12+ recommandé)',
+                l10n.passwordMinHint,
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
@@ -397,10 +389,10 @@ class _PasswordStrengthGauge extends StatelessWidget {
             spacing: 12,
             runSpacing: 4,
             children: [
-              _CriteriaChip(label: '12+ car.', met: result.hasMinLength),
-              _CriteriaChip(label: 'Maj/min', met: result.hasUpperAndLower),
-              _CriteriaChip(label: 'Chiffres', met: result.hasDigits),
-              _CriteriaChip(label: 'Symboles', met: result.hasSymbols),
+              _CriteriaChip(label: l10n.criteriaMinLength, met: result.hasMinLength),
+              _CriteriaChip(label: l10n.criteriaUpperLower, met: result.hasUpperAndLower),
+              _CriteriaChip(label: l10n.criteriaDigits, met: result.hasDigits),
+              _CriteriaChip(label: l10n.criteriaSymbols, met: result.hasSymbols),
             ],
           ),
         ],
@@ -417,7 +409,8 @@ class _CriteriaChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = met ? Colors.green : Theme.of(context).colorScheme.onSurfaceVariant;
+    final color =
+        met ? Colors.green : Theme.of(context).colorScheme.onSurfaceVariant;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

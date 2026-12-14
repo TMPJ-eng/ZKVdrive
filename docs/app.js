@@ -38,9 +38,18 @@
     },
   ];
 
-  // ---------------------------------------------------------------------------
-  // Theme toggle (respects prefers-color-scheme by default)
-  // ---------------------------------------------------------------------------
+  let cachedRelease = null;
+  let cachedChecksums = new Map();
+  let detectedOs = 'macos';
+
+  function tr(key, vars) {
+    return window.ZkvI18n ? window.ZkvI18n.t(key, vars) : key;
+  }
+
+  function currentLocaleTag() {
+    return window.ZkvI18n ? window.ZkvI18n.getLang() : 'en';
+  }
+
   function initTheme() {
     const saved = localStorage.getItem('zkvdrive-theme');
     if (saved === 'light' || saved === 'dark') {
@@ -59,9 +68,6 @@
     });
   }
 
-  // ---------------------------------------------------------------------------
-  // Visitor OS Detection
-  // ---------------------------------------------------------------------------
   function detectOS() {
     const ua = navigator.userAgent || '';
     const platform =
@@ -89,7 +95,7 @@
   function formatDate(isoString) {
     if (!isoString) return '';
     try {
-      return new Intl.DateTimeFormat('en-US', {
+      return new Intl.DateTimeFormat(currentLocaleTag(), {
         year: 'numeric',
         month: 'long',
         day: 'numeric',
@@ -107,7 +113,6 @@
     return null;
   }
 
-  // Extracts SHA-256 hashes from GitHub asset `digest` field or release body.
   function extractChecksums(release) {
     const map = new Map();
     const assets = Array.isArray(release.assets) ? release.assets : [];
@@ -141,35 +146,59 @@
       .replaceAll('"', '&quot;');
   }
 
-  function renderPlatforms(detectedOs, release) {
+  function renderAllDynamic() {
+    const heroMeta = document.getElementById('hero-version-meta');
+    const releaseSubtitle = document.getElementById('release-status-subtitle');
+
+    if (cachedRelease) {
+      if (heroMeta) {
+        heroMeta.textContent = tr('heroLatestMeta', {
+          tag: cachedRelease.tag_name,
+          date: formatDate(cachedRelease.published_at),
+        });
+      }
+      if (releaseSubtitle) {
+        releaseSubtitle.textContent = tr('dlVersionReady', {
+          tag: cachedRelease.tag_name,
+        });
+      }
+    } else {
+      if (heroMeta) heroMeta.textContent = tr('heroNoReleaseMeta');
+      if (releaseSubtitle) releaseSubtitle.textContent = tr('dlNoReleaseYet');
+    }
+
+    renderRecommended(detectedOs, cachedRelease);
+    renderPlatforms(detectedOs, cachedRelease);
+    renderChecksums(cachedChecksums, cachedRelease);
+  }
+
+  function renderPlatforms(os, release) {
     const grid = document.getElementById('platforms-grid');
     if (!grid) return;
 
     const assets = release && Array.isArray(release.assets) ? release.assets : [];
-    const cardsHtml = PLATFORMS.map((p) => {
+    grid.innerHTML = PLATFORMS.map((p) => {
       const asset = findAssetForPlatform(assets, p);
-      const isCurrent = p.id === detectedOs;
+      const isCurrent = p.id === os;
       const href = asset ? asset.browser_download_url : RELEASES_PAGE;
       const meta = asset
         ? `${escapeHtml(asset.name)} (${formatBytes(asset.size)})`
         : p.subtitle;
-      const cta = asset ? 'Download' : 'View Releases';
+      const cta = asset ? tr('btnDownload') : tr('btnViewReleases');
 
       return `
         <div class="card platform-card ${isCurrent ? 'is-current' : ''}">
           <div class="platform-top">
             <span class="platform-name">${escapeHtml(p.label)}</span>
-            ${isCurrent ? '<span class="pill">Your OS</span>' : ''}
+            ${isCurrent ? `<span class="pill">${escapeHtml(tr('yourOs'))}</span>` : ''}
           </div>
           <div class="platform-meta">${meta}</div>
           <a class="btn ${isCurrent ? 'btn-primary' : 'btn-secondary'} btn-sm" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">
-            ${cta}
+            ${escapeHtml(cta)}
           </a>
         </div>
       `;
     }).join('');
-
-    grid.innerHTML = cardsHtml;
   }
 
   function renderChecksums(checksums, release) {
@@ -183,19 +212,14 @@
       if (shaFileAsset) {
         container.innerHTML = `
           <p class="muted">
-            Download the checksum manifest for this release:
+            ${escapeHtml(tr('shaDownloadManifest'))}
             <a href="${escapeHtml(shaFileAsset.browser_download_url)}" target="_blank" rel="noopener noreferrer">
               <code>${escapeHtml(shaFileAsset.name)}</code>
             </a>
           </p>
         `;
       } else {
-        container.innerHTML = `
-          <p class="muted">
-            SHA-256 checksums will appear here automatically as soon as a binary release is published on
-            <a href="${RELEASES_PAGE}" target="_blank" rel="noopener noreferrer">GitHub Releases</a>.
-          </p>
-        `;
+        container.innerHTML = `<p class="muted">${escapeHtml(tr('shaNoneYet'))}</p>`;
       }
       return;
     }
@@ -203,12 +227,12 @@
     const rows = Array.from(checksums.entries())
       .map(
         ([fileName, hash]) => `
-        <div class="checksum-row">
+        <div class="checksum-row" dir="ltr">
           <div>
             <div class="checksum-file">${escapeHtml(fileName)}</div>
             <div class="checksum-hash">${escapeHtml(hash)}</div>
           </div>
-          <button class="copy-btn" type="button" data-copy="${escapeHtml(hash)}">Copy</button>
+          <button class="copy-btn" type="button" data-copy="${escapeHtml(hash)}">${escapeHtml(tr('btnCopy'))}</button>
         </div>
       `
       )
@@ -222,17 +246,17 @@
         if (!value) return;
         try {
           await navigator.clipboard.writeText(value);
-          btn.textContent = 'Copied ✓';
+          btn.textContent = tr('btnCopied');
           setTimeout(() => {
-            btn.textContent = 'Copy';
+            btn.textContent = tr('btnCopy');
           }, 1800);
         } catch (_) {}
       });
     });
   }
 
-  function renderRecommended(detectedOs, release) {
-    const platform = PLATFORMS.find((p) => p.id === detectedOs) || PLATFORMS[0];
+  function renderRecommended(os, release) {
+    const platform = PLATFORMS.find((p) => p.id === os) || PLATFORMS[0];
     const badge = document.getElementById('detected-os-badge');
     const title = document.getElementById('recommended-title');
     const desc = document.getElementById('recommended-desc');
@@ -240,81 +264,60 @@
     const heroBtn = document.getElementById('hero-primary-cta');
     const heroLabel = document.getElementById('hero-primary-label');
 
-    if (badge) badge.textContent = `Detected OS: ${platform.label}`;
+    if (badge) badge.textContent = tr('detectedOs', { os: platform.label });
 
     const assets = release && Array.isArray(release.assets) ? release.assets : [];
     const asset = findAssetForPlatform(assets, platform);
 
     if (release && asset) {
-      if (title) title.textContent = `ZKVdrive ${release.tag_name} for ${platform.label}`;
-      if (desc) desc.textContent = `${asset.name} • ${formatBytes(asset.size)} • Released ${formatDate(release.published_at)}`;
+      if (title) title.textContent = tr('recTitleVersion', { tag: release.tag_name, os: platform.label });
+      if (desc) desc.textContent = `${asset.name} • ${formatBytes(asset.size)} • ${formatDate(release.published_at)}`;
       if (btn) {
         btn.href = asset.browser_download_url;
-        btn.textContent = `Download for ${platform.label}`;
+        btn.textContent = tr('btnDownloadFor', { os: platform.label });
       }
       if (heroBtn) heroBtn.href = asset.browser_download_url;
-      if (heroLabel) heroLabel.textContent = `Download for ${platform.label} (${release.tag_name})`;
+      if (heroLabel) heroLabel.textContent = `${tr('btnDownloadFor', { os: platform.label })} (${release.tag_name})`;
     } else if (release) {
-      if (title) title.textContent = `ZKVdrive ${release.tag_name} (${platform.label})`;
-      if (desc) desc.textContent = `Browse available files for ${platform.label} on the GitHub Release page.`;
+      if (title) title.textContent = tr('recTitleVersion', { tag: release.tag_name, os: platform.label });
+      if (desc) desc.textContent = tr('recDescOpenRelease', { os: platform.label });
       if (btn) {
         btn.href = release.html_url || RELEASES_PAGE;
-        btn.textContent = `Open Release ${release.tag_name}`;
+        btn.textContent = tr('btnOpenRelease', { tag: release.tag_name });
       }
-      if (heroLabel) heroLabel.textContent = `Download ZKVdrive ${release.tag_name}`;
+      if (heroLabel) heroLabel.textContent = tr('btnOpenRelease', { tag: release.tag_name });
     } else {
-      if (title) title.textContent = `ZKVdrive for ${platform.label}`;
-      if (desc) desc.textContent = 'No binary release published yet — check GitHub Releases or build from source.';
+      if (title) title.textContent = tr('recTitleFallback', { os: platform.label });
+      if (desc) desc.textContent = tr('recDescFallback');
       if (btn) {
         btn.href = RELEASES_PAGE;
-        btn.textContent = 'View GitHub Releases';
+        btn.textContent = tr('btnViewReleases');
       }
-      if (heroLabel) heroLabel.textContent = `Download for ${platform.label}`;
+      if (heroLabel) heroLabel.textContent = tr('btnDownloadFor', { os: platform.label });
     }
   }
 
   async function loadLatestRelease() {
-    const detectedOs = detectOS();
-    const heroMeta = document.getElementById('hero-version-meta');
-    const releaseSubtitle = document.getElementById('release-status-subtitle');
-
+    detectedOs = detectOS();
     try {
       const response = await fetch(LATEST_RELEASE_API, {
         headers: { Accept: 'application/vnd.github+json' },
       });
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
-
-      const release = await response.json();
-      const checksums = extractChecksums(release);
-
-      if (heroMeta) {
-        heroMeta.textContent = `Latest version: ${release.tag_name} • Published ${formatDate(release.published_at)}`;
-      }
-      if (releaseSubtitle) {
-        releaseSubtitle.textContent = `Version ${release.tag_name} available for direct download from GitHub Releases.`;
-      }
-
-      renderRecommended(detectedOs, release);
-      renderPlatforms(detectedOs, release);
-      renderChecksums(checksums, release);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      cachedRelease = await response.json();
+      cachedChecksums = extractChecksums(cachedRelease);
     } catch (_) {
-      if (heroMeta) {
-        heroMeta.textContent = 'Open-source code on GitHub • Official binary releases coming soon';
-      }
-      if (releaseSubtitle) {
-        releaseSubtitle.textContent = 'Official binaries will appear here automatically once the first GitHub Release is published.';
-      }
-      renderRecommended(detectedOs, null);
-      renderPlatforms(detectedOs, null);
-      renderChecksums(new Map(), null);
+      cachedRelease = null;
+      cachedChecksums = new Map();
     }
+    renderAllDynamic();
   }
 
   document.addEventListener('DOMContentLoaded', () => {
     initTheme();
+    if (window.ZkvI18n) {
+      window.ZkvI18n.onChange(() => renderAllDynamic());
+    }
     loadLatestRelease();
   });
 })();

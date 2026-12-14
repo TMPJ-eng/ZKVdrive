@@ -8,7 +8,15 @@ import '../core/crypto/crypto.dart';
 import '../core/storage/storage.dart';
 import '../core/vault/vault.dart';
 import 'biometric_vault_service.dart';
+import 'locale_preferences.dart';
 import 'secure_temp_cache.dart';
+
+/// Known localized error keys emitted by [VaultAppController].
+enum VaultUiErrorCode {
+  invalidPassword,
+  invalidRecoveryKey,
+  biometricCancelled,
+}
 
 /// High-level navigation stage of the ZKVdrive application.
 enum AppStage {
@@ -56,10 +64,12 @@ class VaultAppController extends ChangeNotifier {
     CloudStorageProvider? initialStorage,
     SecureTempCache? tempCache,
     BiometricVaultService? biometricService,
+    LocalePreferenceStore? localeStore,
     Duration? autoLockDuration = const Duration(minutes: 5),
   })  : _storage = initialStorage,
         tempCache = tempCache ?? SecureTempCache(),
         biometricService = biometricService ?? BiometricVaultService(),
+        _localeStore = localeStore ?? SharedPreferencesLocaleStore(),
         // ignore: prefer_initializing_formals
         _autoLockDuration = autoLockDuration;
 
@@ -67,12 +77,14 @@ class VaultAppController extends ChangeNotifier {
   final VaultCryptoEngine _crypto;
   final SecureTempCache tempCache;
   final BiometricVaultService biometricService;
+  final LocalePreferenceStore _localeStore;
 
   CloudStorageProvider? _storage;
   VaultManager? _vaultManager;
 
   AppStage _stage = AppStage.auth;
   ThemeMode _themeMode = ThemeMode.system;
+  Locale? _locale;
   VaultConflictStrategy _conflictStrategy = VaultConflictStrategy.pullAndMerge;
   Duration? _autoLockDuration;
   DateTime? _lastActivityAt;
@@ -83,18 +95,21 @@ class VaultAppController extends ChangeNotifier {
   bool _biometricSupported = false;
   bool _biometricEnabled = false;
   String? _remoteVaultId;
+  VaultUiErrorCode? _errorCode;
   String? _errorMessage;
   String? _pendingRecoveryKey;
   TransferProgress? _activeTransfer;
 
   AppStage get stage => _stage;
   ThemeMode get themeMode => _themeMode;
+  Locale? get locale => _locale;
   VaultConflictStrategy get conflictStrategy => _conflictStrategy;
   Duration? get autoLockDuration => _autoLockDuration;
   DateTime? get lastSyncedAt => _lastSyncedAt;
   bool get isBusy => _isBusy;
   bool get biometricSupported => _biometricSupported;
   bool get biometricEnabled => _biometricEnabled;
+  VaultUiErrorCode? get errorCode => _errorCode;
   String? get errorMessage => _errorMessage;
   String? get pendingRecoveryKey => _pendingRecoveryKey;
   TransferProgress? get activeTransfer => _activeTransfer;
@@ -115,6 +130,23 @@ class VaultAppController extends ChangeNotifier {
   void setThemeMode(ThemeMode mode) {
     _themeMode = mode;
     notifyListeners();
+  }
+
+  /// Loads any previously saved user locale from [LocalePreferenceStore].
+  Future<void> loadSavedLocale() async {
+    final code = await _localeStore.readLanguageCode();
+    if (code != null && kSupportedLanguages.any((l) => l.code == code)) {
+      _locale = Locale(code);
+      notifyListeners();
+    }
+  }
+
+  /// Sets and persists the application locale (`null` uses system language with
+  /// English fallback).
+  Future<void> setLocale(Locale? locale) async {
+    _locale = locale;
+    notifyListeners();
+    await _localeStore.writeLanguageCode(locale?.languageCode);
   }
 
   void setConflictStrategy(VaultConflictStrategy strategy) {
@@ -161,8 +193,9 @@ class VaultAppController extends ChangeNotifier {
   }
 
   void clearError() {
-    if (_errorMessage != null) {
+    if (_errorMessage != null || _errorCode != null) {
       _errorMessage = null;
+      _errorCode = null;
       notifyListeners();
     }
   }
@@ -236,6 +269,7 @@ class VaultAppController extends ChangeNotifier {
 
     _setBusy(true);
     _errorMessage = null;
+    _errorCode = null;
     try {
       await manager.unlockWithPassword(masterPassword);
       _remoteVaultId = manager.config?.vaultId;
@@ -243,7 +277,8 @@ class VaultAppController extends ChangeNotifier {
       await _refreshBiometricState(_remoteVaultId);
       _enterUnlockedStage();
     } on InvalidPasswordException {
-      _errorMessage = 'Mot de passe maître incorrect.';
+      _errorCode = VaultUiErrorCode.invalidPassword;
+      _errorMessage = 'Incorrect master password.';
     } catch (e) {
       _errorMessage = e.toString();
     } finally {
@@ -258,6 +293,7 @@ class VaultAppController extends ChangeNotifier {
 
     _setBusy(true);
     _errorMessage = null;
+    _errorCode = null;
     try {
       await manager.unlockWithRecoveryKey(recoveryKey);
       _remoteVaultId = manager.config?.vaultId;
@@ -265,7 +301,8 @@ class VaultAppController extends ChangeNotifier {
       await _refreshBiometricState(_remoteVaultId);
       _enterUnlockedStage();
     } on InvalidRecoveryKeyException {
-      _errorMessage = 'Clé de récupération invalide ou erronée.';
+      _errorCode = VaultUiErrorCode.invalidRecoveryKey;
+      _errorMessage = 'Invalid or incorrect recovery key.';
     } catch (e) {
       _errorMessage = e.toString();
     } finally {
@@ -282,21 +319,22 @@ class VaultAppController extends ChangeNotifier {
 
     _setBusy(true);
     _errorMessage = null;
+    _errorCode = null;
     try {
       final masterKey = await biometricService.unlockMasterKey(
         sodium: _sodium,
         vaultId: vaultId,
       );
       if (masterKey == null) {
-        _errorMessage =
-            'Authentification biométrique annulée ou clé indisponible.';
+        _errorCode = VaultUiErrorCode.biometricCancelled;
+        _errorMessage = 'Biometric authentication cancelled or key unavailable.';
         return;
       }
       await manager.unlockWithMasterKey(masterKey);
       _lastSyncedAt = DateTime.now().toUtc();
       _enterUnlockedStage();
     } catch (e) {
-      _errorMessage = 'Échec du déverrouillage biométrique : $e';
+      _errorMessage = e.toString();
     } finally {
       _setBusy(false);
     }

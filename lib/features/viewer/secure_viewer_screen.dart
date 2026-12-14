@@ -7,12 +7,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/vault_app_controller.dart';
 import '../../core/vault/vault.dart';
+import '../../l10n/app_localizations.dart';
 
 /// Integrated zero-knowledge secure file previewer.
-///
-/// Decrypts the file on the fly into memory (or an ephemeral [SecureTempCache]
-/// file for PDF inspection) and automatically zeros memory + wipes temporary
-/// files on close or vault lock.
 class SecureViewerScreen extends StatefulWidget {
   const SecureViewerScreen({
     super.key,
@@ -41,7 +38,6 @@ class _SecureViewerScreenState extends State<SecureViewerScreen> {
 
   @override
   void dispose() {
-    // Zero decrypted bytes in RAM immediately when closing the viewer.
     final bytes = _decryptedBytes;
     if (bytes != null) {
       bytes.fillRange(0, bytes.length, 0);
@@ -87,23 +83,25 @@ class _SecureViewerScreenState extends State<SecureViewerScreen> {
   }
 
   Future<void> _saveDecryptedCopy() async {
+    final l10n = AppLocalizations.of(context);
     final bytes = _decryptedBytes;
     if (bytes == null) return;
     final savePath = await FilePicker.platform.saveFile(
-      dialogTitle: 'Enregistrer le fichier déchiffré',
+      dialogTitle: l10n.saveDecryptedTitle,
       fileName: widget.file.name,
     );
     if (savePath == null) return;
     await File(savePath).writeAsBytes(bytes, flush: true);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Fichier enregistré : ${widget.file.name}')),
+      SnackBar(content: Text(l10n.downloadedSnackbar(widget.file.name))),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -112,7 +110,7 @@ class _SecureViewerScreenState extends State<SecureViewerScreen> {
           children: [
             Text(widget.file.name, overflow: TextOverflow.ellipsis),
             Text(
-              'Aperçu déchiffré en mémoire • Effacé à la fermeture',
+              l10n.viewerSubtitle,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
@@ -122,7 +120,7 @@ class _SecureViewerScreenState extends State<SecureViewerScreen> {
         actions: [
           if (_decryptedBytes != null)
             IconButton(
-              tooltip: 'Enregistrer une copie déchiffrée',
+              tooltip: l10n.actionDownload,
               onPressed: _saveDecryptedCopy,
               icon: const Icon(Icons.download_rounded),
             ),
@@ -133,14 +131,16 @@ class _SecureViewerScreenState extends State<SecureViewerScreen> {
   }
 
   Widget _buildBody(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     if (_loading) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CircularProgressIndicator(),
-            SizedBox(height: 16),
-            Text('Déchiffrement sécurisé en cours...'),
+            const CircularProgressIndicator(),
+            const SizedBox(height: 16),
+            Text(l10n.viewerDecrypting),
           ],
         ),
       );
@@ -151,7 +151,7 @@ class _SecureViewerScreenState extends State<SecureViewerScreen> {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            'Impossible de déchiffrer l\'aperçu :\n$_error',
+            l10n.viewerError(_error!),
             textAlign: TextAlign.center,
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
@@ -165,10 +165,7 @@ class _SecureViewerScreenState extends State<SecureViewerScreen> {
         child: InteractiveViewer(
           minScale: 0.5,
           maxScale: 5.0,
-          child: Image.memory(
-            bytes,
-            errorBuilder: (_, _, _) => const Text('Image corrompue ou format non supporté.'),
-          ),
+          child: Image.memory(bytes),
         ),
       );
     }
@@ -190,7 +187,55 @@ class _SecureViewerScreenState extends State<SecureViewerScreen> {
     }
 
     if (_isPdf(widget.file)) {
-      return _buildPdfPreview(context, bytes);
+      return Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: Card(
+            margin: const EdgeInsets.all(24),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.picture_as_pdf_rounded,
+                    size: 56,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    widget.file.name,
+                    style: Theme.of(context).textTheme.titleLarge,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.viewerPdfVerified(bytes.length),
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    l10n.viewerPdfTempNote,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton.icon(
+                    onPressed: _saveDecryptedCopy,
+                    icon: const Icon(Icons.download_rounded),
+                    label: Text(l10n.viewerExportPdf),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
     }
 
     return Center(
@@ -211,77 +256,14 @@ class _SecureViewerScreenState extends State<SecureViewerScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Aperçu intégré non disponible pour ce type (${widget.file.mimeType}). '
-                  'Le fichier a été déchiffré et vérifié avec succès (${bytes.length} octets).',
+                  l10n.viewerNoPreview(widget.file.mimeType, bytes.length),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16),
                 FilledButton.icon(
                   onPressed: _saveDecryptedCopy,
                   icon: const Icon(Icons.download_rounded),
-                  label: const Text('Enregistrer sur l\'appareil'),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPdfPreview(BuildContext context, Uint8List bytes) {
-    final header = bytes.length >= 5
-        ? latin1.decode(bytes.sublist(0, 5), allowInvalid: true)
-        : '';
-    final isValidPdfHeader = header.startsWith('%PDF-');
-    final rawLatin1 = latin1.decode(bytes, allowInvalid: true);
-    final pageCount = RegExp(r'/Type\s*/Page\b').allMatches(rawLatin1).length;
-
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
-        child: Card(
-          margin: const EdgeInsets.all(24),
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.picture_as_pdf_rounded,
-                  size: 56,
-                  color: Theme.of(context).colorScheme.error,
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  widget.file.name,
-                  style: Theme.of(context).textTheme.titleLarge,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  isValidPdfHeader
-                      ? 'Document PDF vérifié • ${pageCount > 0 ? '$pageCount page(s) détectée(s)' : 'PDF valide'} • ${bytes.length} octets'
-                      : 'Fichier PDF déchiffré (${bytes.length} octets)',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Un cache temporaire chiffré-à-la-volée a été isolé et sera '
-                  'automatiquement écrasé par des zéros et supprimé dès la fermeture.',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                ),
-                const SizedBox(height: 20),
-                FilledButton.icon(
-                  onPressed: _saveDecryptedCopy,
-                  icon: const Icon(Icons.download_rounded),
-                  label: const Text('Exporter le PDF déchiffré'),
+                  label: Text(l10n.viewerSaveToDevice),
                 ),
               ],
             ),

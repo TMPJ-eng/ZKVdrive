@@ -152,6 +152,33 @@ code {
   text-decoration: none;
 }
 
+.lang-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.85rem;
+}
+
+.lang-switcher:hover {
+  border-color: var(--primary);
+}
+
+.lang-switcher select {
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+}
+
 .icon-btn {
   display: inline-flex;
   align-items: center;
@@ -363,7 +390,7 @@ code {
 .step-badge {
   position: absolute;
   top: 18px;
-  right: 18px;
+  inset-inline-end: 18px;
   width: 28px;
   height: 28px;
   border-radius: 50%;

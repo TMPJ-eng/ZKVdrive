@@ -1,0 +1,457 @@
+// ignore_for_file: deprecated_member_use
+
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Arabic (`ar`).
+class AppLocalizationsAr extends AppLocalizations {
+  AppLocalizationsAr([String locale = 'ar']) : super(locale);
+
+  @override
+  String get appTitle => 'ZKVdrive';
+
+  @override
+  String get checkingVault => 'جاري التحقق من ZKVdrive_Vault/...';
+
+  @override
+  String get authSubtitle =>
+      'خزنة مشفّرة بالكامل بمعرفة صفرية على سحابتك الخاصة. بدون خوادم وسيطة، ومفاتيح تُشتق محليًا.';
+
+  @override
+  String get chooseCloudStorage => 'اختر مزوّد التخزين السحابي';
+
+  @override
+  String get googleDriveSubtitle =>
+      'OAuth 2.0 PKCE • وصول محصور في ZKVdrive_Vault/';
+
+  @override
+  String get activeBadge => 'نشط';
+
+  @override
+  String get comingSoonBadge => 'قريبًا';
+
+  @override
+  String get oneDriveSubtitle => 'تخزين شخصي وللأعمال';
+
+  @override
+  String get dropboxSubtitle => 'مزامنة مشفّرة من طرف إلى طرف';
+
+  @override
+  String get webDavSubtitle => 'خادم WebDAV مستضاف ذاتيًا';
+
+  @override
+  String get languageLabel => 'اللغة';
+
+  @override
+  String get systemDefaultLanguage => 'لغة النظام';
+
+  @override
+  String get createVaultTitle => 'إنشاء خزنتك';
+
+  @override
+  String get changeCloud => 'تغيير السحابة';
+
+  @override
+  String get noVaultDetectedTitle => 'لم يتم العثور على خزنة في هذا Drive';
+
+  @override
+  String get noVaultDetectedSubtitle =>
+      'اختر كلمة مرور رئيسية قوية. يتم اشتقاق مفتاح Argon2id محليًا ولا تغادر جهازك أبدًا.';
+
+  @override
+  String get masterPasswordLabel => 'كلمة المرور الرئيسية';
+
+  @override
+  String get confirmMasterPasswordLabel => 'تأكيد كلمة المرور الرئيسية';
+
+  @override
+  String get passwordsDoNotMatch => 'كلمتا المرور غير متطابقتين';
+
+  @override
+  String get argon2Moderate => 'متوسط';
+
+  @override
+  String get argon2Fast => 'سريع';
+
+  @override
+  String get generatingArgon2Keys => 'جاري توليد مفاتيح Argon2id...';
+
+  @override
+  String get createEncryptedVault => 'إنشاء الخزنة المشفّرة';
+
+  @override
+  String strengthPrefix(String label) {
+    return 'القوة: $label';
+  }
+
+  @override
+  String get strengthWeak => 'ضعيفة';
+
+  @override
+  String get strengthFair => 'متوسطة';
+
+  @override
+  String get strengthGood => 'جيدة';
+
+  @override
+  String get strengthExcellent => 'ممتازة';
+
+  @override
+  String get passwordMinHint => '8 أحرف على الأقل (يُنصح بـ 12+)';
+
+  @override
+  String get criteriaMinLength => '12+ حرفًا';
+
+  @override
+  String get criteriaUpperLower => 'أحرف كبيرة/صغيرة';
+
+  @override
+  String get criteriaDigits => 'أرقام';
+
+  @override
+  String get criteriaSymbols => 'رموز';
+
+  @override
+  String get recoveryKeyMandatoryTitle => 'مفتاح الاسترداد الإلزامي';
+
+  @override
+  String get recoveryKeyWarning =>
+      'لا يمكن لـ ZKVdrive إعادة تعيين كلمة مرورك. احفظ مفتاح الاسترداد هذا دون اتصال (ورقيًا أو في مدير كلمات المرور): سيُعرض مرة واحدة فقط.';
+
+  @override
+  String get yourRecoveryKeyLabel => 'مفتاح الاسترداد الخاص بك (256 بت)';
+
+  @override
+  String get copyRecoveryKey => 'نسخ مفتاح الاسترداد';
+
+  @override
+  String get recoveryKeyCopied => 'تم نسخ مفتاح الاسترداد إلى الحافظة';
+
+  @override
+  String get recoverySavedCheckbox =>
+      'لقد حفظت مفتاح الاسترداد في مكان آمن وأدرك أنه ضروري عند نسيان كلمة المرور.';
+
+  @override
+  String get enterMyVault => 'الدخول إلى خزنتي';
+
+  @override
+  String get unlockTitle => 'فتح قفل ZKVdrive';
+
+  @override
+  String get disconnect => 'قطع الاتصال';
+
+  @override
+  String get vaultLockedTitle => 'الخزنة المشفّرة مقفلة';
+
+  @override
+  String get vaultRecoveryTitle => 'استرداد الخزنة';
+
+  @override
+  String get unlockPasswordSubtitle =>
+      'أدخل كلمة المرور الرئيسية لفك تشفير خزنتك محليًا.';
+
+  @override
+  String get unlockRecoverySubtitle =>
+      'أدخل مفتاح الاسترداد (مجموعات من 4 أحرف) لفك تشفير المفتاح الرئيسي محليًا.';
+
+  @override
+  String get recoveryKeyInputLabel => 'مفتاح الاسترداد (XXXX-XXXX-...)';
+
+  @override
+  String get decryptingLocally => 'جاري فك التشفير محليًا...';
+
+  @override
+  String get unlockButton => 'فتح القفل';
+
+  @override
+  String get unlockWithBiometrics => 'فتح القفل بالبصمة / الوجه';
+
+  @override
+  String get useMasterPassword => 'استخدام كلمة المرور الرئيسية';
+
+  @override
+  String get forgotPasswordUseRecovery =>
+      'نسيت كلمة المرور؟ استخدم مفتاح الاسترداد';
+
+  @override
+  String get invalidPasswordError => 'كلمة المرور الرئيسية غير صحيحة.';
+
+  @override
+  String get invalidRecoveryKeyError => 'مفتاح الاسترداد غير صالح أو خاطئ.';
+
+  @override
+  String get biometricCancelledError =>
+      'تم إلغاء التحقق الحيوي أو المفتاح غير متوفر.';
+
+  @override
+  String get navMyVault => 'خزنتي';
+
+  @override
+  String get navRecents => 'الأخيرة';
+
+  @override
+  String get navSettings => 'الإعدادات';
+
+  @override
+  String get uploadAction => 'رفع';
+
+  @override
+  String get newFolderAction => 'مجلد جديد';
+
+  @override
+  String get newAction => 'جديد';
+
+  @override
+  String get lockAction => 'قفل';
+
+  @override
+  String get syncAction => 'مزامنة';
+
+  @override
+  String get syncedSnackbar => 'تمت مزامنة الخزنة مع السحابة.';
+
+  @override
+  String get searchPlaceholder => 'ابحث في الخزنة (بحث محلي 100%)...';
+
+  @override
+  String get dropOverlayText => 'أسقط الملفات هنا لتشفيرها ورفعها';
+
+  @override
+  String emptySearchTitle(String query) {
+    return 'لا توجد نتائج لـ «$query»';
+  }
+
+  @override
+  String get emptySearchSubtitle =>
+      'يجري البحث محليًا داخل الفهرس المفكوك تشفيره.';
+
+  @override
+  String get emptyFolderTitle => 'هذا المجلد فارغ';
+
+  @override
+  String get emptyFolderSubtitle => 'اسحب الملفات وأفلتها هنا أو انقر على رفع.';
+
+  @override
+  String get folderLabel => 'مجلد';
+
+  @override
+  String get actionPreview => 'معاينة آمنة';
+
+  @override
+  String get actionDownload => 'تنزيل';
+
+  @override
+  String get actionRename => 'إعادة التسمية';
+
+  @override
+  String get actionMove => 'نقل';
+
+  @override
+  String get actionDelete => 'حذف';
+
+  @override
+  String get cancelAction => 'إلغاء';
+
+  @override
+  String get createAction => 'إنشاء';
+
+  @override
+  String get saveAction => 'حفظ';
+
+  @override
+  String get folderNameLabel => 'اسم المجلد';
+
+  @override
+  String get folderNameHint => 'مثال: مستندات مالية';
+
+  @override
+  String get newNameLabel => 'الاسم الجديد';
+
+  @override
+  String moveToTitle(String name) {
+    return 'نقل «$name» إلى';
+  }
+
+  @override
+  String get vaultRootOption => 'خزنتي (الجذر)';
+
+  @override
+  String get deleteConfirmTitle => 'حذف نهائي؟';
+
+  @override
+  String deleteConfirmBody(String name) {
+    return 'سيتم حذف «$name» من الخزنة المشفّرة ومن السحابة.';
+  }
+
+  @override
+  String get saveDecryptedTitle => 'حفظ الملف المفكوك تشفيره';
+
+  @override
+  String downloadedSnackbar(String name) {
+    return 'تم التنزيل وفك التشفير: $name';
+  }
+
+  @override
+  String transferUploading(String name, int percent) {
+    return 'تشفير ورفع $name ($percent%)';
+  }
+
+  @override
+  String transferDownloading(String name, int percent) {
+    return 'تنزيل وفك تشفير $name ($percent%)';
+  }
+
+  @override
+  String get viewerSubtitle => 'مفكوك التشفير في الذاكرة • يُمسح عند الإغلاق';
+
+  @override
+  String get viewerDecrypting => 'جاري فك التشفير بأمان...';
+
+  @override
+  String viewerError(String error) {
+    return 'تعذّر فك تشفير المعاينة:\n$error';
+  }
+
+  @override
+  String viewerNoPreview(String mimeType, int bytes) {
+    return 'المعاينة المدمجة غير متاحة لهذا النوع ($mimeType). تم فك التشفير والتحقق ($bytes بايت).';
+  }
+
+  @override
+  String get viewerSaveToDevice => 'حفظ على الجهاز';
+
+  @override
+  String viewerPdfVerified(int bytes) {
+    return 'مستند PDF تم التحقق منه • $bytes بايت';
+  }
+
+  @override
+  String get viewerPdfTempNote =>
+      'سيتم الكتابة فوق الملف المؤقت بالأصفار وحذفه فور الإغلاق.';
+
+  @override
+  String get viewerExportPdf => 'تصدير ملف PDF';
+
+  @override
+  String get settingsTitle => 'الإعدادات';
+
+  @override
+  String get biometricToggleTitle => 'فتح القفل الحيوي';
+
+  @override
+  String get biometricToggleSupported =>
+      'Face ID أو Touch ID أو البصمة أو Windows Hello. يُحفظ المفتاح الرئيسي داخل المخزن الآمن للجهاز فقط.';
+
+  @override
+  String get biometricToggleUnsupported =>
+      'المصادقة الحيوية غير متوفرة على هذا الجهاز.';
+
+  @override
+  String get autoLockTitle => 'قفل تلقائي بعد الخمول';
+
+  @override
+  String get autoLockSubtitle =>
+      'يمسح المفتاح الرئيسي فورًا من الذاكرة ويحذف الملفات المؤقتة.';
+
+  @override
+  String get autoLockNever => 'أبدًا';
+
+  @override
+  String get appearanceTitle => 'المظهر';
+
+  @override
+  String get themeAuto => 'تلقائي';
+
+  @override
+  String get themeLight => 'فاتح';
+
+  @override
+  String get themeDark => 'داكن';
+
+  @override
+  String get syncSettingsTitle => 'مزامنة متعددة الأجهزة';
+
+  @override
+  String get syncSettingsSubtitle =>
+      'يتحقق من ETag وتاريخ تعديل index.enc قبل كل كتابة ويحدّث تلقائيًا عند العودة للتطبيق.';
+
+  @override
+  String get syncAutoMerge => 'دمج تلقائي';
+
+  @override
+  String get syncStrict => 'صارم';
+
+  @override
+  String get vaultIdTitle => 'معرّف الخزنة';
+
+  @override
+  String get cryptographyTitle => 'التشفير';
+
+  @override
+  String get aboutSecurityTitle => 'حول التطبيق والأمان';
+
+  @override
+  String get aboutSecuritySubtitle =>
+      'تصميم المعرفة الصفرية، رخصة GNU GPLv3 ومستودع GitHub';
+
+  @override
+  String get lockVaultNow => 'قفل الخزنة الآن';
+
+  @override
+  String get disconnectCloudAccount => 'فصل الحساب السحابي';
+
+  @override
+  String get aboutTagline => 'خزنة سحابية بمعرفة صفرية 100% • مفتوحة المصدر';
+
+  @override
+  String get aboutZkHeading => 'بنية معرفة صفرية 100%';
+
+  @override
+  String get aboutZkBullet1 =>
+      'بدون خوادم ZKVdrive: يتصل التطبيق مباشرة بين جهازك وحسابك السحابي (Google Drive).';
+
+  @override
+  String get aboutZkBullet2 =>
+      'تشفير كامل على جهاز العميل: تُشفّر ملفاتك وأسماؤها والمجلدات محليًا قبل الرفع.';
+
+  @override
+  String get aboutZkBullet3 =>
+      'اشتقاق محلي عبر Argon2id: كلمة مرورك الرئيسية لا تغادر جهازك أبدًا.';
+
+  @override
+  String get aboutZkBullet4 =>
+      'تشفير مصادق XChaCha20-Poly1305 وتدفق 64 كيلوبايت عبر libsodium: سرية وسلامة واستهلاك منخفض للذاكرة.';
+
+  @override
+  String get aboutZkBullet5 =>
+      'المخزن العتادي فقط: عند تفعيل البصمة يبقى المفتاح الرئيسي داخل المخزن الآمن ولا يُكتب كنص عادي على القرص.';
+
+  @override
+  String get aboutLicenseHeading => 'رخصة البرمجيات الحرة GNU GPLv3';
+
+  @override
+  String get aboutLicenseBullet1 =>
+      'ZKVdrive برنامج حر موزّع بموجب رخصة GNU General Public License v3.0 (GPLv3).';
+
+  @override
+  String get aboutLicenseBullet2 =>
+      'الشيفرة المصدرية قابلة للتدقيق والتعديل وإعادة التوزيع بالكامل وفق شروط GPLv3.';
+
+  @override
+  String get aboutGithubHeading => 'الشيفرة المصدرية والإبلاغ عن الثغرات';
+
+  @override
+  String get aboutOpenGithub => 'فتح مستودع GitHub';
+
+  @override
+  String get aboutGithubCopied =>
+      'تم نسخ رابط GitHub: https://github.com/TMPJ-eng/ZKVdrive';
+
+  @override
+  String get googleClientIdMissing =>
+      'قم بتعيين GOOGLE_CLIENT_ID عبر --dart-define=GOOGLE_CLIENT_ID=... لتفعيل Google Drive OAuth PKCE.';
+}

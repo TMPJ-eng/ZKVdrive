@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/locale_preferences.dart';
 import '../../app/vault_app_controller.dart';
+import '../../l10n/app_localizations.dart';
 
 /// Callback triggered when the user chooses Google Drive OAuth connection.
 typedef GoogleDriveConnectHandler = Future<void> Function(
@@ -10,9 +12,8 @@ typedef GoogleDriveConnectHandler = Future<void> Function(
 
 /// Home / Cloud Provider Connection screen.
 ///
-/// Displays ZKVdrive's zero-knowledge positioning and lets the user pick a
-/// cloud storage provider (Google Drive active; OneDrive, Dropbox, WebDAV
-/// marked as "Bientôt").
+/// Displays ZKVdrive's zero-knowledge positioning, a clean language selector
+/// for initial onboarding, and lets the user pick a cloud storage provider.
 class AuthScreen extends StatelessWidget {
   const AuthScreen({
     super.key,
@@ -27,148 +28,214 @@ class AuthScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 460),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Column(
+          children: [
+            // Discreet onboarding language picker at the top-end
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  // Logo & App Title
-                  Center(
-                    child: Container(
-                      width: 72,
-                      height: 72,
-                      decoration: BoxDecoration(
-                        color: scheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Icon(
-                        Icons.enhanced_encryption_rounded,
-                        size: 38,
-                        color: scheme.onPrimaryContainer,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    'ZKVdrive',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.5,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Coffre-fort chiffré 100 % zero-knowledge sur votre propre cloud. '
-                    'Aucun serveur intermédiaire, clé dérivée localement.',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 28),
-
-                  if (controller.errorMessage != null) ...[
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: scheme.errorContainer,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.error_outline, color: scheme.onErrorContainer),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              controller.errorMessage!,
-                              style: TextStyle(color: scheme.onErrorContainer),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-
-                  Text(
-                    'Choisissez votre stockage cloud',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Active provider: Google Drive
-                  _ProviderCard(
-                    title: 'Google Drive',
-                    subtitle: 'OAuth 2.0 PKCE • Accès limité à ZKVdrive_Vault/',
-                    icon: Icons.add_to_drive_rounded,
-                    enabled: !controller.isBusy,
-                    badge: controller.isBusy ? null : 'Actif',
-                    isLoading: controller.isBusy,
-                    onTap: () => onConnectGoogleDrive(context, controller),
-                  ),
-                  const SizedBox(height: 10),
-
-                  // Upcoming providers
-                  const _ProviderCard(
-                    title: 'Microsoft OneDrive',
-                    subtitle: 'Stockage personnel & professionnel',
-                    icon: Icons.cloud_outlined,
-                    enabled: false,
-                    badge: 'Bientôt',
-                  ),
-                  const SizedBox(height: 10),
-                  const _ProviderCard(
-                    title: 'Dropbox',
-                    subtitle: 'Synchronisation chiffrée de bout en bout',
-                    icon: Icons.inventory_2_outlined,
-                    enabled: false,
-                    badge: 'Bientôt',
-                  ),
-                  const SizedBox(height: 10),
-                  const _ProviderCard(
-                    title: 'WebDAV / Nextcloud',
-                    subtitle: 'Serveur auto-hébergé compatible WebDAV',
-                    icon: Icons.dns_outlined,
-                    enabled: false,
-                    badge: 'Bientôt',
-                  ),
-
-                  const SizedBox(height: 24),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: [
-                      Icon(
-                        Icons.verified_user_outlined,
-                        size: 16,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                      Text(
-                        'Argon2id • XChaCha20-Poly1305 • GNU GPLv3',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
+                  _OnboardingLanguagePicker(controller: controller),
                 ],
               ),
             ),
-          ),
+            Expanded(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(24),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 460),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 72,
+                            height: 72,
+                            decoration: BoxDecoration(
+                              color: scheme.primaryContainer,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Icon(
+                              Icons.enhanced_encryption_rounded,
+                              size: 38,
+                              color: scheme.onPrimaryContainer,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        Text(
+                          l10n.appTitle,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.5,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          l10n.authSubtitle,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 28),
+
+                        if (controller.errorMessage != null) ...[
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: scheme.errorContainer,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.error_outline,
+                                  color: scheme.onErrorContainer,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    controller.errorMessage!,
+                                    style: TextStyle(
+                                      color: scheme.onErrorContainer,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                        ],
+
+                        Text(
+                          l10n.chooseCloudStorage,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+
+                        _ProviderCard(
+                          title: 'Google Drive',
+                          subtitle: l10n.googleDriveSubtitle,
+                          icon: Icons.add_to_drive_rounded,
+                          enabled: !controller.isBusy,
+                          badge: controller.isBusy ? null : l10n.activeBadge,
+                          isLoading: controller.isBusy,
+                          onTap: () => onConnectGoogleDrive(context, controller),
+                        ),
+                        const SizedBox(height: 10),
+
+                        _ProviderCard(
+                          title: 'Microsoft OneDrive',
+                          subtitle: l10n.oneDriveSubtitle,
+                          icon: Icons.cloud_outlined,
+                          enabled: false,
+                          badge: l10n.comingSoonBadge,
+                        ),
+                        const SizedBox(height: 10),
+                        _ProviderCard(
+                          title: 'Dropbox',
+                          subtitle: l10n.dropboxSubtitle,
+                          icon: Icons.inventory_2_outlined,
+                          enabled: false,
+                          badge: l10n.comingSoonBadge,
+                        ),
+                        const SizedBox(height: 10),
+                        _ProviderCard(
+                          title: 'WebDAV / Nextcloud',
+                          subtitle: l10n.webDavSubtitle,
+                          icon: Icons.dns_outlined,
+                          enabled: false,
+                          badge: l10n.comingSoonBadge,
+                        ),
+
+                        const SizedBox(height: 24),
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: [
+                            Icon(
+                              Icons.verified_user_outlined,
+                              size: 16,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                            Text(
+                              'Argon2id • XChaCha20-Poly1305 • GNU GPLv3',
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
+      ),
+    );
+  }
+}
+
+class _OnboardingLanguagePicker extends StatelessWidget {
+  const _OnboardingLanguagePicker({required this.controller});
+
+  final VaultAppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final currentCode = controller.locale?.languageCode;
+    final currentLabel = currentCode == null
+        ? l10n.systemDefaultLanguage
+        : kSupportedLanguages
+            .firstWhere(
+              (lang) => lang.code == currentCode,
+              orElse: () => kSupportedLanguages.first,
+            )
+            .nativeName;
+
+    return PopupMenuButton<String>(
+      key: const Key('onboarding_language_picker'),
+      tooltip: l10n.languageLabel,
+      onSelected: (value) {
+        if (value == 'system') {
+          controller.setLocale(null);
+        } else {
+          controller.setLocale(Locale(value));
+        }
+      },
+      itemBuilder: (_) => [
+        PopupMenuItem<String>(
+          value: 'system',
+          child: Text(l10n.systemDefaultLanguage),
+        ),
+        const PopupMenuDivider(),
+        for (final lang in kSupportedLanguages)
+          PopupMenuItem<String>(
+            value: lang.code,
+            child: Text(lang.nativeName),
+          ),
+      ],
+      child: Chip(
+        avatar: const Icon(Icons.language_rounded, size: 18),
+        label: Text(currentLabel),
       ),
     );
   }

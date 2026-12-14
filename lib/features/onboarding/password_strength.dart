@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/app_localizations.dart';
+
 /// Real-time password strength evaluation for the master password gauge.
 class PasswordStrengthResult {
   const PasswordStrengthResult({
     required this.score,
-    required this.label,
     required this.color,
     required this.hasMinLength,
     required this.hasUpperAndLower,
@@ -14,18 +15,24 @@ class PasswordStrengthResult {
 
   /// Score from 0 (empty) to 4 (excellent).
   final int score;
-  final String label;
   final Color color;
   final bool hasMinLength;
   final bool hasUpperAndLower;
   final bool hasDigits;
   final bool hasSymbols;
 
+  String localizedLabel(AppLocalizations l10n) => switch (score) {
+        1 => l10n.strengthWeak,
+        2 => l10n.strengthFair,
+        3 => l10n.strengthGood,
+        4 => l10n.strengthExcellent,
+        _ => '',
+      };
+
   static PasswordStrengthResult evaluate(String password) {
     if (password.isEmpty) {
       return const PasswordStrengthResult(
         score: 0,
-        label: '',
         color: Colors.grey,
         hasMinLength: false,
         hasUpperAndLower: false,
@@ -50,30 +57,24 @@ class PasswordStrengthResult {
     if (password.length >= 16) points++;
 
     final int score;
-    final String label;
     final Color color;
 
     if (points <= 2) {
       score = 1;
-      label = 'Faible';
       color = Colors.red;
     } else if (points == 3) {
       score = 2;
-      label = 'Moyen';
       color = Colors.orange;
     } else if (points <= 4) {
       score = 3;
-      label = 'Bon';
       color = Colors.lightGreen;
     } else {
       score = 4;
-      label = 'Excellent';
       color = Colors.green;
     }
 
     return PasswordStrengthResult(
       score: score,
-      label: label,
       color: color,
       hasMinLength: hasMinLength,
       hasUpperAndLower: hasUpperAndLower,
