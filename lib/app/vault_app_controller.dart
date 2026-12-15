@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sodium_libs/sodium_libs_sumo.dart';
@@ -164,6 +165,26 @@ class VaultAppController extends ChangeNotifier {
   Duration? _autoLockDuration;
   DateTime? _lastActivityAt;
   Timer? _inactivityTimer;
+  Timer? _clipboardClearTimer;
+
+  /// Schedules automatic erasure of a copied sensitive string (such as a vault
+  /// recovery key) from the OS clipboard after [delay]. Lives on the app
+  /// controller so navigating away from [CreateVaultScreen] does NOT cancel it.
+  /// Only clears the clipboard if it still contains [expectedText].
+  void scheduleRecoveryClipboardClear(
+    String expectedText, {
+    Duration delay = const Duration(seconds: 60),
+  }) {
+    _clipboardClearTimer?.cancel();
+    _clipboardClearTimer = Timer(delay, () async {
+      try {
+        final current = await Clipboard.getData(Clipboard.kTextPlain);
+        if (current?.text == expectedText) {
+          await Clipboard.setData(const ClipboardData(text: ''));
+        }
+      } catch (_) {}
+    });
+  }
   DateTime? _lastSyncedAt;
 
   bool _isBusy = false;
@@ -305,6 +326,8 @@ class VaultAppController extends ChangeNotifier {
   @override
   void dispose() {
     _cancelInactivityTimer();
+    _clipboardClearTimer?.cancel();
+    _clipboardClearTimer = null;
     _lockAllCachedSessions();
     _vaultManager?.lock();
     super.dispose();

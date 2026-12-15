@@ -15,6 +15,8 @@ class LocalFolderStorageProvider implements CloudStorageProvider {
 
   final String rootDirectoryPath;
 
+  static int _tempFileSeq = 0;
+
   bool _connected = false;
   Directory? _vaultDir;
   Directory? _blobsDir;
@@ -122,7 +124,7 @@ class LocalFolderStorageProvider implements CloudStorageProvider {
     }
 
     final tempFile = File(
-      '${file.path}.${DateTime.now().microsecondsSinceEpoch}.tmp',
+      '${file.path}.${DateTime.now().microsecondsSinceEpoch}.${_tempFileSeq++}.tmp',
     );
     final sink = tempFile.openWrite();
     try {

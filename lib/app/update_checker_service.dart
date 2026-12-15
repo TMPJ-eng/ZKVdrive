@@ -797,7 +797,7 @@ class UpdateCheckerService {
         '  [Parameter(Mandatory=\$true)][string]\$StagingRoot\r\n'
         ')\r\n'
         'Start-Sleep -Seconds 2\r\n'
-        'Copy-Item -LiteralPath (Join-Path \$StagedPath "*") -Destination \$TargetPath -Recurse -Force\r\n'
+        'Get-ChildItem -LiteralPath \$StagedPath -Force | Copy-Item -Destination \$TargetPath -Recurse -Force\r\n'
         'Start-Process -FilePath \$ExecutablePath\r\n'
         'Remove-Item -LiteralPath \$StagingRoot -Recurse -Force -ErrorAction SilentlyContinue\r\n',
       );

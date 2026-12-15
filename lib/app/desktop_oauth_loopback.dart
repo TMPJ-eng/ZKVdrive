@@ -85,25 +85,29 @@ class DesktopOAuthLoopback {
     String? clientSecret,
     OAuthTokenStore? tokenStore,
   }) async {
-    // Probe a free loopback port and immediately close it so no TCP socket
-    // stays open when cached OAuth tokens are already valid. The loopback
-    // server is bound lazily ONLY if interactive sign-in is actually needed.
-    final probe = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    final loopbackPort = probe.port;
-    await probe.close(force: true);
-    final redirectUri =
-        Uri.parse('http://127.0.0.1:$loopbackPort/oauth2redirect');
+    // Bind an ephemeral loopback server lazily ONLY when interactive OAuth
+    // sign-in is actually required (zero idle sockets, zero TOCTOU port race).
+    HttpServer? activeServer;
 
     final oauthClient = GoogleOAuthPkceClient(
       clientId: clientId,
       clientSecret: clientSecret,
-      redirectUri: redirectUri,
+      redirectUri: Uri.parse('http://127.0.0.1/oauth2redirect'),
       tokenStore: tokenStore ?? SecureOAuthTokenStore(accountId: accountId),
-      authorizer: (authUrl, expectedRedirectUri) async {
-        final server = await HttpServer.bind(
-          InternetAddress.loopbackIPv4,
-          loopbackPort,
+      prepareRedirectUri: () async {
+        await activeServer?.close(force: true);
+        activeServer = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        return Uri.parse(
+          'http://127.0.0.1:${activeServer!.port}/oauth2redirect',
         );
+      },
+      authorizer: (authUrl, expectedRedirectUri) async {
+        final server = activeServer ??
+            await HttpServer.bind(
+              InternetAddress.loopbackIPv4,
+              expectedRedirectUri.port,
+            );
+        activeServer = null;
         try {
           final expectedState = authUrl.queryParameters['state'];
           final launched = await launchUrl(

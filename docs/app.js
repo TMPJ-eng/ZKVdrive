@@ -294,16 +294,16 @@
       if (title) title.textContent = tr('recTitleVersion', { tag: release.tag_name, os: platform.label });
       if (desc) desc.textContent = `${asset.name} • ${formatBytes(asset.size)} • ${formatDate(release.published_at)}`;
       if (btn) {
-        btn.href = asset.browser_download_url;
+        btn.href = safeExternalHref(asset.browser_download_url);
         btn.textContent = tr('btnDownloadFor', { os: platform.label });
       }
-      if (heroBtn) heroBtn.href = asset.browser_download_url;
+      if (heroBtn) heroBtn.href = safeExternalHref(asset.browser_download_url);
       if (heroLabel) heroLabel.textContent = `${tr('btnDownloadFor', { os: platform.label })} (${release.tag_name})`;
     } else if (release) {
       if (title) title.textContent = tr('recTitleVersion', { tag: release.tag_name, os: platform.label });
       if (desc) desc.textContent = tr('recDescOpenRelease', { os: platform.label });
       if (btn) {
-        btn.href = release.html_url || RELEASES_PAGE;
+        btn.href = safeExternalHref(release.html_url);
         btn.textContent = tr('btnOpenRelease', { tag: release.tag_name });
       }
       if (heroLabel) heroLabel.textContent = tr('btnOpenRelease', { tag: release.tag_name });

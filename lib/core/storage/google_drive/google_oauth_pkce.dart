@@ -69,6 +69,7 @@ class GoogleOAuthPkceClient {
     required this.clientId,
     required this.redirectUri,
     required this.authorizer,
+    this.prepareRedirectUri,
     this.clientSecret,
     OAuthTokenStore? tokenStore,
     http.Client? httpClient,
@@ -93,6 +94,9 @@ class GoogleOAuthPkceClient {
   final String? clientSecret;
   final Uri redirectUri;
   final OAuthAuthorizer authorizer;
+  /// Optional hook invoked right before interactive sign-in to bind an
+  /// ephemeral loopback port on demand (avoiding idle sockets and TOCTOU races).
+  final Future<Uri> Function()? prepareRedirectUri;
   final OAuthTokenStore _tokenStore;
   final http.Client _httpClient;
 
@@ -118,11 +122,12 @@ class GoogleOAuthPkceClient {
   Uri buildAuthorizationUrl({
     required String codeChallenge,
     required String state,
+    Uri? redirectUriOverride,
   }) {
     return _authEndpoint.replace(
       queryParameters: {
         'client_id': clientId,
-        'redirect_uri': redirectUri.toString(),
+        'redirect_uri': (redirectUriOverride ?? redirectUri).toString(),
         'response_type': 'code',
         'scope': driveFileScope,
         'code_challenge': codeChallenge,
@@ -151,14 +156,18 @@ class GoogleOAuthPkceClient {
     final codeChallenge = computeCodeChallenge(codeVerifier);
     final state = generateCodeVerifier();
 
+    final effectiveRedirectUri =
+        prepareRedirectUri != null ? await prepareRedirectUri!() : redirectUri;
+
     final authUrl = buildAuthorizationUrl(
       codeChallenge: codeChallenge,
       state: state,
+      redirectUriOverride: effectiveRedirectUri,
     );
 
     final String authCode;
     try {
-      authCode = await authorizer(authUrl, redirectUri);
+      authCode = await authorizer(authUrl, effectiveRedirectUri);
     } catch (e) {
       throw StorageAuthException('OAuth authorization cancelled or failed.', e);
     }
@@ -172,7 +181,7 @@ class GoogleOAuthPkceClient {
     // token endpoint (per Google's Installed App OAuth 2.0 specification).
     final tokenBody = <String, String>{
       'client_id': clientId,
-      'redirect_uri': redirectUri.toString(),
+      'redirect_uri': effectiveRedirectUri.toString(),
       'grant_type': 'authorization_code',
       'code': authCode,
       'code_verifier': codeVerifier,
