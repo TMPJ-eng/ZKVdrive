@@ -8,20 +8,26 @@
   const PLATFORMS = [
     {
       id: 'macos',
-      label: 'macOS',
-      subtitle: 'Apple Silicon & Intel (.dmg / .zip)',
-      matchers: [/\.dmg$/i, /macos.*\.(zip|pkg|tar\.gz)$/i, /darwin/i],
+      label: 'macOS (Standard)',
+      subtitle: '1-click auto-update & folder drag-and-drop (.dmg)',
+      matchers: [/macos\.dmg$/i, /macos.*\.(zip|pkg|tar\.gz)$/i, /darwin/i],
+    },
+    {
+      id: 'macos-sandboxed',
+      label: 'macOS (Strict Sandbox)',
+      subtitle: 'Maximum macOS App Sandbox isolation (.dmg)',
+      matchers: [/macos-sandboxed\.dmg$/i],
     },
     {
       id: 'windows',
       label: 'Windows',
-      subtitle: 'Windows 10 / 11 (.exe / .msix / .zip)',
+      subtitle: 'Windows 10 / 11 • 1-click auto-update (.zip)',
       matchers: [/\.msix$/i, /\.exe$/i, /windows.*\.zip$/i, /win64/i],
     },
     {
       id: 'linux',
       label: 'Linux',
-      subtitle: 'AppImage / .deb / .tar.gz',
+      subtitle: 'Linux x64 • 1-click auto-update (.tar.gz)',
       matchers: [/\.AppImage$/i, /\.deb$/i, /linux.*\.tar\.gz$/i, /linux.*\.zip$/i],
     },
     {
@@ -33,7 +39,7 @@
     {
       id: 'ios',
       label: 'iOS',
-      subtitle: 'iPhone & iPad (.ipa)',
+      subtitle: 'Unsigned IPA (SideStore / AltStore / TrollStore)',
       matchers: [/\.ipa$/i, /ios/i],
     },
   ];

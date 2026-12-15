@@ -47,19 +47,40 @@ class DownloadedUpdateResult {
   final bool checksumVerified;
 }
 
-/// A verified macOS `.app` bundle extracted from a downloaded `.dmg` and ready
-/// to swap in place when the user clicks "Restart to update".
-class StagedMacOsUpdate {
-  const StagedMacOsUpdate({
-    required this.targetAppPath,
-    required this.stagedAppPath,
+/// Compile-time flag set to `true` when building the macOS App Sandbox variant
+/// (`--dart-define=MACOS_SANDBOXED=true`).
+const bool _kIsMacOsSandboxed = bool.fromEnvironment('MACOS_SANDBOXED');
+
+/// A verified desktop update (macOS `.app`, Windows install dir, or Linux
+/// bundle dir) extracted from the SHA-256-verified release archive and ready to
+/// swap in place when the user clicks "Restart to update".
+class StagedDesktopUpdate {
+  const StagedDesktopUpdate({
+    required this.platform,
+    required this.targetPath,
+    required this.stagedPath,
+    required this.executablePath,
     required this.stagingRootDir,
   });
 
-  final String targetAppPath;
-  final String stagedAppPath;
+  /// `'macos'`, `'windows'`, or `'linux'`.
+  final String platform;
+
+  /// Target `.app` bundle (macOS) or application directory (Windows/Linux).
+  final String targetPath;
+
+  /// Staged `.app` bundle (macOS) or extracted directory (Windows/Linux).
+  final String stagedPath;
+
+  /// Executable or `.app` path to relaunch after replacement.
+  final String executablePath;
+
+  /// Temporary staging root directory deleted after the update completes.
   final Directory stagingRootDir;
 }
+
+/// Backward-compatible alias for macOS staged updates.
+typedef StagedMacOsUpdate = StagedDesktopUpdate;
 
 /// Result of a manual, user-initiated GitHub Releases update check.
 class UpdateCheckResult {
@@ -106,9 +127,11 @@ class UpdateCheckerService {
   UpdateCheckerService({
     http.Client? httpClient,
     String? platformOverride,
+    bool? isMacOsSandboxedOverride,
   })  : _httpClient = httpClient ?? http.Client(),
         // ignore: prefer_initializing_formals
-        _platformOverride = platformOverride;
+        _platformOverride = platformOverride,
+        _isMacOsSandboxed = isMacOsSandboxedOverride ?? _kIsMacOsSandboxed;
 
   static final Uri latestReleaseApiUri = Uri.parse(
     'https://api.github.com/repos/TMPJ-eng/ZKVdrive/releases/latest',
@@ -127,9 +150,13 @@ class UpdateCheckerService {
 
   final http.Client _httpClient;
   final String? _platformOverride;
+  final bool _isMacOsSandboxed;
 
   /// Current platform identifier (`macos`, `windows`, `linux`, `android`, `ios`).
   String get currentPlatform => _platformOverride ?? _currentPlatformName();
+
+  /// Whether this macOS build is the strict App Sandbox variant.
+  bool get isMacOsSandboxed => _isMacOsSandboxed;
 
   /// Whether this platform supports direct in-app download + SHA-256
   /// verification + launching the downloaded installer/archive.
@@ -289,7 +316,11 @@ class UpdateCheckerService {
     final releaseUrl = Uri.parse(
       'https://github.com/TMPJ-eng/ZKVdrive/releases/tag/$tagName',
     );
-    final assetName = _conventionalAssetName(tagName, currentPlatform);
+    final assetName = _conventionalAssetName(
+      tagName,
+      currentPlatform,
+      macOsSandboxed: _isMacOsSandboxed,
+    );
     final downloadUrl = assetName != null
         ? Uri.parse(
             'https://github.com/TMPJ-eng/ZKVdrive/releases/download/$tagName/$assetName',
@@ -310,12 +341,19 @@ class UpdateCheckerService {
     );
   }
 
-  static String? _conventionalAssetName(String tagName, String os) {
+  static String? _conventionalAssetName(
+    String tagName,
+    String os, {
+    bool macOsSandboxed = false,
+  }) {
     return switch (os) {
-      'macos' => 'ZKVdrive-$tagName-macos.dmg',
+      'macos' => macOsSandboxed
+          ? 'ZKVdrive-$tagName-macos-sandboxed.dmg'
+          : 'ZKVdrive-$tagName-macos.dmg',
       'linux' => 'ZKVdrive-$tagName-linux-x64.tar.gz',
       'windows' => 'ZKVdrive-$tagName-windows-x64.zip',
       'android' => 'ZKVdrive-$tagName-android.apk',
+      'ios' => 'ZKVdrive-$tagName-ios-unsigned.ipa',
       _ => null,
     };
   }
@@ -488,32 +526,40 @@ class UpdateCheckerService {
     return match?.group(1);
   }
 
+  /// Stages a SHA-256-verified desktop release archive (`.dmg` on macOS,
+  /// `.zip` on Windows, `.tar.gz` on Linux) so the user can apply the update
+  /// and relaunch ZKVdrive in one click.
+  ///
+  /// Returns `null` if in-place replacement is not permitted (for example in
+  /// the strict macOS App Sandbox variant or read-only volume), allowing the UI
+  /// to fall back seamlessly to opening the downloaded archive.
+  Future<StagedDesktopUpdate?> stageDesktopUpdate(File archiveFile) async {
+    if (Platform.isMacOS) {
+      return stageMacOsDmgUpdate(archiveFile);
+    }
+    if (Platform.isWindows) {
+      return _stageWindowsZipUpdate(archiveFile);
+    }
+    if (Platform.isLinux) {
+      return _stageLinuxTarGzUpdate(archiveFile);
+    }
+    return null;
+  }
+
   /// Mounts a verified macOS `.dmg` silently, copies the `.app` bundle into a
   /// temporary staging folder via `ditto`, and unmounts the `.dmg`.
-  ///
-  /// Returns `null` if not running from a macOS `.app` bundle or if staging is
-  /// not supported on this environment (the caller can then fall back to
-  /// opening the `.dmg` directly).
-  Future<StagedMacOsUpdate?> stageMacOsDmgUpdate(File dmgFile) async {
-    if (!Platform.isMacOS || !dmgFile.path.toLowerCase().endsWith('.dmg')) {
+  Future<StagedDesktopUpdate?> stageMacOsDmgUpdate(File dmgFile) async {
+    if (!Platform.isMacOS ||
+        _isMacOsSandboxed ||
+        !dmgFile.path.toLowerCase().endsWith('.dmg')) {
       return null;
     }
 
     final targetAppPath = resolveMacOsAppBundlePath();
     if (targetAppPath == null) return null;
 
-    // Avoid attempting to overwrite a read-only mounted DMG volume.
-    if (targetAppPath.startsWith('/Volumes/')) {
-      final targetParent = Directory(targetAppPath).parent;
-      try {
-        final probe = File(
-          '${targetParent.path}/.zkvdrive_write_probe_${DateTime.now().microsecondsSinceEpoch}',
-        );
-        await probe.writeAsString('ok');
-        await probe.delete();
-      } catch (_) {
-        return null;
-      }
+    if (!await _isDirectoryWritable(Directory(targetAppPath).parent)) {
+      return null;
     }
 
     final stagingRoot =
@@ -548,9 +594,11 @@ class UpdateCheckerService {
       final copy = await Process.run('ditto', [mountedApp.path, stagedAppPath]);
       if (copy.exitCode != 0) return null;
 
-      return StagedMacOsUpdate(
-        targetAppPath: targetAppPath,
-        stagedAppPath: stagedAppPath,
+      return StagedDesktopUpdate(
+        platform: 'macos',
+        targetPath: targetAppPath,
+        stagedPath: stagedAppPath,
+        executablePath: targetAppPath,
         stagingRootDir: stagingRoot,
       );
     } catch (_) {
@@ -572,33 +620,184 @@ class UpdateCheckerService {
     }
   }
 
-  /// Spawns a detached shell helper that waits for ZKVdrive to exit, replaces
-  /// the `.app` bundle with [staged], and relaunches ZKVdrive without stripping
-  /// macOS Gatekeeper quarantine attributes.
-  Future<void> applyStagedMacOsUpdateAndRestart(
-    StagedMacOsUpdate staged,
-  ) async {
-    await Process.start(
-      '/bin/sh',
-      [
-        '-c',
-        'sleep 1; '
-            'rm -rf "\$1" && '
-            'ditto "\$2" "\$1" && '
-            'rm -rf "\$3"; '
-            'open -n "\$1"',
-        '--',
-        staged.targetAppPath,
-        staged.stagedAppPath,
-        staged.stagingRootDir.path,
-      ],
-      mode: ProcessStartMode.detached,
-    );
-    exit(0);
+  Future<StagedDesktopUpdate?> _stageWindowsZipUpdate(File zipFile) async {
+    if (!Platform.isWindows || !zipFile.path.toLowerCase().endsWith('.zip')) {
+      return null;
+    }
+    final exeFile = File(Platform.resolvedExecutable);
+    final targetDir = exeFile.parent;
+    if (!await _isDirectoryWritable(targetDir)) return null;
+
+    final stagingRoot =
+        await Directory.systemTemp.createTemp('zkvdrive_stage_');
+    final extractDir = Directory('${stagingRoot.path}\\extracted');
+    await extractDir.create(recursive: true);
+
+    try {
+      final extract = await Process.run('powershell', [
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        'Expand-Archive -LiteralPath "${zipFile.path}" -DestinationPath "${extractDir.path}" -Force',
+      ]);
+      if (extract.exitCode != 0) {
+        await stagingRoot.delete(recursive: true);
+        return null;
+      }
+
+      return StagedDesktopUpdate(
+        platform: 'windows',
+        targetPath: targetDir.path,
+        stagedPath: extractDir.path,
+        executablePath: exeFile.path,
+        stagingRootDir: stagingRoot,
+      );
+    } catch (_) {
+      try {
+        await stagingRoot.delete(recursive: true);
+      } catch (_) {}
+      return null;
+    }
   }
+
+  Future<StagedDesktopUpdate?> _stageLinuxTarGzUpdate(File tarFile) async {
+    if (!Platform.isLinux || !tarFile.path.toLowerCase().endsWith('.tar.gz')) {
+      return null;
+    }
+    final exeFile = File(Platform.resolvedExecutable);
+    final targetDir = exeFile.parent;
+    if (!await _isDirectoryWritable(targetDir)) return null;
+
+    final stagingRoot =
+        await Directory.systemTemp.createTemp('zkvdrive_stage_');
+    final extractDir = Directory('${stagingRoot.path}/extracted');
+    await extractDir.create(recursive: true);
+
+    try {
+      final extract = await Process.run('tar', [
+        '-xzf',
+        tarFile.path,
+        '-C',
+        extractDir.path,
+      ]);
+      if (extract.exitCode != 0) {
+        await stagingRoot.delete(recursive: true);
+        return null;
+      }
+
+      return StagedDesktopUpdate(
+        platform: 'linux',
+        targetPath: targetDir.path,
+        stagedPath: extractDir.path,
+        executablePath: exeFile.path,
+        stagingRootDir: stagingRoot,
+      );
+    } catch (_) {
+      try {
+        await stagingRoot.delete(recursive: true);
+      } catch (_) {}
+      return null;
+    }
+  }
+
+  Future<bool> _isDirectoryWritable(Directory dir) async {
+    try {
+      final probe = File(
+        '${dir.path}${Platform.pathSeparator}.zkvdrive_write_probe_${DateTime.now().microsecondsSinceEpoch}',
+      );
+      await probe.writeAsString('ok');
+      await probe.delete();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Spawns a detached OS helper that waits for ZKVdrive to exit, replaces the
+  /// installed application with [staged], and relaunches ZKVdrive automatically.
+  Future<void> applyStagedDesktopUpdateAndRestart(
+    StagedDesktopUpdate staged,
+  ) async {
+    if (staged.platform == 'macos') {
+      await Process.start(
+        '/bin/sh',
+        [
+          '-c',
+          'sleep 1; '
+              'rm -rf "\$1" && '
+              'ditto "\$2" "\$1" && '
+              'rm -rf "\$3"; '
+              'open -n "\$1"',
+          '--',
+          staged.targetPath,
+          staged.stagedPath,
+          staged.stagingRootDir.path,
+        ],
+        mode: ProcessStartMode.detached,
+      );
+      exit(0);
+    }
+
+    if (staged.platform == 'windows') {
+      final script = File('${staged.stagingRootDir.path}\\apply_update.bat');
+      await script.writeAsString(
+        '@echo off\r\n'
+        'timeout /t 2 /nobreak >nul\r\n'
+        'xcopy /E /Y /I /Q "${staged.stagedPath}\\*" "${staged.targetPath}\\" >nul\r\n'
+        'start "" "${staged.executablePath}"\r\n'
+        'rmdir /S /Q "${staged.stagingRootDir.path}"\r\n',
+      );
+      await Process.start(
+        'cmd.exe',
+        ['/c', script.path],
+        mode: ProcessStartMode.detached,
+      );
+      exit(0);
+    }
+
+    if (staged.platform == 'linux') {
+      await Process.start(
+        '/bin/sh',
+        [
+          '-c',
+          'sleep 1; '
+              'cp -rf "\$1"/. "\$2"/ && '
+              'rm -rf "\$3"; '
+              '"\$4" >/dev/null 2>&1 &',
+          '--',
+          staged.stagedPath,
+          staged.targetPath,
+          staged.stagingRootDir.path,
+          staged.executablePath,
+        ],
+        mode: ProcessStartMode.detached,
+      );
+      exit(0);
+    }
+  }
+
+  /// Backward-compatible alias.
+  Future<void> applyStagedMacOsUpdateAndRestart(
+    StagedDesktopUpdate staged,
+  ) =>
+      applyStagedDesktopUpdateAndRestart(staged);
 
   _MatchedAsset? _matchAssetForCurrentOs(List<Map<String, dynamic>> assets) {
     final os = currentPlatform;
+    if (os == 'macos') {
+      final preferred = _isMacOsSandboxed
+          ? RegExp(r'macos-sandboxed\.dmg$', caseSensitive: false)
+          : RegExp(r'macos\.dmg$', caseSensitive: false);
+      for (final asset in assets) {
+        final name = asset['name'] as String? ?? '';
+        final url = asset['browser_download_url'] as String?;
+        final size = asset['size'] is int ? asset['size'] as int : null;
+        if (url != null && preferred.hasMatch(name) && !name.endsWith('.sha256')) {
+          return _MatchedAsset(name: name, url: Uri.parse(url), size: size);
+        }
+      }
+    }
+
     final patterns = switch (os) {
       'macos' => [
           RegExp(r'\.dmg$', caseSensitive: false),

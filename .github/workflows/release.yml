@@ -106,11 +106,37 @@ jobs:
 
       - run: flutter pub get
 
-      - name: Build macOS release
+      - name: Build macOS release (Strict App Sandbox)
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           flutter build macos --release \
             --build-name="$VERSION" \
+            --dart-define=MACOS_SANDBOXED=true \
+            --dart-define=GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_CLIENT_ID }}
+
+      - name: Package macOS Sandboxed DMG
+        run: |
+          mkdir -p dist
+          hdiutil create \
+            -volname "ZKVdrive (Sandboxed)" \
+            -srcfolder build/macos/Build/Products/Release/ZKVdrive.app \
+            -ov -format UDZO \
+            "dist/ZKVdrive-${{ github.ref_name }}-macos-sandboxed.dmg"
+
+      - name: Build macOS release (Standard — 1-click auto-update & folder drag-and-drop)
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          python3 -c '
+          from pathlib import Path
+          p = Path("macos/Runner/Release.entitlements")
+          p.write_text(p.read_text().replace(
+              "<key>com.apple.security.app-sandbox</key>\n\t<true/>",
+              "<key>com.apple.security.app-sandbox</key>\n\t<false/>"
+          ))
+          '
+          flutter build macos --release \
+            --build-name="$VERSION" \
+            --dart-define=MACOS_SANDBOXED=false \
             --dart-define=GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_CLIENT_ID }}
 
       # -----------------------------------------------------------------------
@@ -261,15 +287,23 @@ jobs:
           sha256sum ZKVdrive-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      - name: Prepare release body with SHA-256 checksums
+      - name: Prepare release body with edition guide & SHA-256 checksums
         working-directory: release-assets
         run: |
           {
             echo "## ZKVdrive ${{ github.ref_name }}"
             echo ""
-            echo "Coffre-fort cloud 100 % zero-knowledge (Argon2id + XChaCha20-Poly1305, GNU GPLv3)."
+            echo "100% zero-knowledge encrypted cloud vault (Argon2id + XChaCha20-Poly1305, GNU GPLv3)."
             echo ""
-            echo "### Sommes de contrôle SHA-256"
+            echo "### Which file should I choose?"
+            echo ""
+            echo "| Edition | File(s) | Security vs. Convenience |"
+            echo "| :--- | :--- | :--- |"
+            echo "| **Standard (Recommended)** | \`macos.dmg\`, \`windows-x64.zip\`, \`linux-x64.tar.gz\` | **1-click SHA-256-verified self-update + Restart** and full recursive folder drag-and-drop. Same zero-knowledge libsodium encryption. |"
+            echo "| **Strict macOS Sandbox** | \`macos-sandboxed.dmg\` | **Maximum macOS OS isolation** (\`app-sandbox = true\`). Updates verify SHA-256 and open the \`.dmg\` for manual installation. |"
+            echo "| **Mobile** | \`android.apk\`, \`ios-unsigned.ipa\` | Android APK (direct install) & unsigned iOS IPA (for SideStore / AltStore / TrollStore). |"
+            echo ""
+            echo "### SHA-256 Checksums"
             echo '```text'
             cat SHA256SUMS.txt
             echo '```'

@@ -121,10 +121,11 @@ class _AboutSecurityScreenState extends State<AboutSecurityScreen> {
       );
       if (!mounted) return;
 
-      StagedMacOsUpdate? staged;
-      if (widget.openInstallerOverride == null && Platform.isMacOS) {
+      StagedDesktopUpdate? staged;
+      if (widget.openInstallerOverride == null &&
+          (Platform.isMacOS || Platform.isWindows || Platform.isLinux)) {
         setState(() => _preparingInstall = true);
-        staged = await _checker.stageMacOsDmgUpdate(downloaded.file);
+        staged = await _checker.stageDesktopUpdate(downloaded.file);
       }
       if (!mounted) return;
 
@@ -384,7 +385,7 @@ class _AboutSecurityScreenState extends State<AboutSecurityScreen> {
                               FilledButton.icon(
                                 key: const Key('about_restart_update_button'),
                                 onPressed: () => _checker
-                                    .applyStagedMacOsUpdateAndRestart(
+                                    .applyStagedDesktopUpdateAndRestart(
                                   _stagedMacOsUpdate!,
                                 ),
                                 icon: const Icon(Icons.restart_alt_rounded),

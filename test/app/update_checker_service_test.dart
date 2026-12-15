@@ -75,6 +75,47 @@ void main() {
       );
     });
 
+    test('matches macos-sandboxed.dmg vs macos.dmg based on sandbox edition flag', () async {
+      final mockHttp = MockClient((_) async {
+        return http.Response(
+          jsonEncode({
+            'tag_name': 'v0.3.0',
+            'html_url': 'https://github.com/TMPJ-eng/ZKVdrive/releases/tag/v0.3.0',
+            'assets': [
+              {
+                'name': 'ZKVdrive-v0.3.0-macos-sandboxed.dmg',
+                'browser_download_url':
+                    'https://github.com/TMPJ-eng/ZKVdrive/releases/download/v0.3.0/ZKVdrive-v0.3.0-macos-sandboxed.dmg',
+              },
+              {
+                'name': 'ZKVdrive-v0.3.0-macos.dmg',
+                'browser_download_url':
+                    'https://github.com/TMPJ-eng/ZKVdrive/releases/download/v0.3.0/ZKVdrive-v0.3.0-macos.dmg',
+              },
+            ],
+          }),
+          200,
+        );
+      });
+
+      final standard = UpdateCheckerService(
+        httpClient: mockHttp,
+        platformOverride: 'macos',
+        isMacOsSandboxedOverride: false,
+      );
+      final sandboxed = UpdateCheckerService(
+        httpClient: mockHttp,
+        platformOverride: 'macos',
+        isMacOsSandboxedOverride: true,
+      );
+
+      final resStd = await standard.checkForUpdates(currentVersion: '0.1.20');
+      final resSbx = await sandboxed.checkForUpdates(currentVersion: '0.1.20');
+
+      expect(resStd.assetName, equals('ZKVdrive-v0.3.0-macos.dmg'));
+      expect(resSbx.assetName, equals('ZKVdrive-v0.3.0-macos-sandboxed.dmg'));
+    });
+
     test('reports up to date when local version matches latest release', () async {
       final mockHttp = MockClient(
         (_) async => http.Response(
