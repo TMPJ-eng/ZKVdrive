@@ -542,5 +542,59 @@ void main() {
         throwsA(isA<CorruptedDataException>()),
       );
     });
+
+    test('background upload to Vault A continues uninterrupted after switching to Vault B', () async {
+      final cloudA = MockCloudStorageProvider();
+      final cloudB = MockCloudStorageProvider();
+      final controller = VaultAppController(
+        sodium: sodium,
+        crypto: crypto,
+        autoLockDuration: const Duration(minutes: 5),
+        accountStore: InMemoryAccountRegistryStore(),
+      );
+      addTearDown(controller.dispose);
+
+      final accA = await controller.addGoogleDriveAccount(label: 'Drive A');
+      final accB = await controller.addGoogleDriveAccount(label: 'Drive B');
+
+      await controller.connectProvider(cloudA, account: accA);
+      await controller.createVault('PassA#2026!', profile: Argon2Profile.interactive);
+      controller.confirmRecoveryKeySaved();
+
+      await controller.connectProvider(cloudB, account: accB);
+      await controller.createVault('PassB#2026!', profile: Argon2Profile.interactive);
+      controller.confirmRecoveryKeySaved();
+
+      // Active UI is currently on Vault B, while background upload targets Vault A
+      expect(controller.activeAccount?.id, equals(accB.id));
+      final folderA = await controller.createFolder(
+        name: 'UploadsFromA',
+        accountId: accA.id,
+      );
+      final bytes = Uint8List.fromList(utf8.encode('background-file-for-A'));
+      await controller.uploadFile(
+        name: 'bg.txt',
+        plaintextStream: Stream.value(bytes),
+        plaintextSize: bytes.length,
+        mimeType: 'text/plain',
+        folderId: folderA!.id,
+        accountId: accA.id,
+      );
+
+      // Vault B MUST stay completely clean
+      expect(controller.currentIndex!.files, isEmpty);
+      expect(controller.currentIndex!.folders, isEmpty);
+
+      // Switch back to Vault A -> folder & file are right there!
+      expect(controller.trySwitchToUnlockedAccount(accA), isTrue);
+      expect(
+        controller.currentIndex!.folders.map((f) => f.name),
+        equals(['UploadsFromA']),
+      );
+      expect(
+        controller.currentIndex!.files.map((f) => f.name),
+        equals(['bg.txt']),
+      );
+    });
   });
 }

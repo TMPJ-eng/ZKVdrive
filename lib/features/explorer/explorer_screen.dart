@@ -97,6 +97,8 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
   }
 
   Future<void> _pickAndUploadFiles() async {
+    final targetAccountId = widget.controller.activeAccount?.id;
+    final targetFolderId = _currentFolderId;
     final files = await FilePicker.pickFiles();
     if (files.isEmpty) return;
 
@@ -107,12 +109,15 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
         plaintextStream: picked.readAsByteStream(),
         plaintextSize: length,
         mimeType: _guessMimeType(picked.name),
-        folderId: _currentFolderId,
+        folderId: targetFolderId,
+        accountId: targetAccountId,
       );
     }
   }
 
   Future<void> _pickAndUploadFolder() async {
+    final targetAccountId = widget.controller.activeAccount?.id;
+    final targetFolderId = _currentFolderId;
     final dirUri = await FilePicker.pickDirectory();
     if (dirUri == null || dirUri.scheme != 'file') return;
     final dirPath = dirUri.toFilePath();
@@ -121,7 +126,8 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     try {
       await _uploadDirectoryRecursively(
         Directory(dirPath),
-        parentFolderId: _currentFolderId,
+        parentFolderId: targetFolderId,
+        accountId: targetAccountId,
       );
     } catch (e) {
       if (mounted) {
@@ -135,6 +141,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
   Future<void> _uploadDirectoryRecursively(
     Directory dir, {
     required String? parentFolderId,
+    required String? accountId,
   }) async {
     final segments =
         dir.path.split(RegExp(r'[/\\]')).where((s) => s.isNotEmpty).toList();
@@ -143,6 +150,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     final createdFolder = await widget.controller.createFolder(
       name: folderName,
       parentId: parentFolderId,
+      accountId: accountId,
     );
     final targetFolderId = createdFolder?.id ?? parentFolderId;
 
@@ -159,6 +167,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
         await _uploadDirectoryRecursively(
           entity,
           parentFolderId: targetFolderId,
+          accountId: accountId,
         );
       } else if (entity is File) {
         final length = await entity.length();
@@ -168,6 +177,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
           plaintextSize: length,
           mimeType: _guessMimeType(baseName),
           folderId: targetFolderId,
+          accountId: accountId,
         );
       }
     }
@@ -175,6 +185,8 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
 
   Future<void> _handleDroppedFiles(DropDoneDetails details) async {
     setState(() => _isDragging = false);
+    final targetAccountId = widget.controller.activeAccount?.id;
+    final targetFolderId = _currentFolderId;
     try {
       for (final xfile in details.files) {
         final path = xfile.path;
@@ -182,7 +194,8 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
         if (type == FileSystemEntityType.directory) {
           await _uploadDirectoryRecursively(
             Directory(path),
-            parentFolderId: _currentFolderId,
+            parentFolderId: targetFolderId,
+            accountId: targetAccountId,
           );
         } else if (type == FileSystemEntityType.file) {
           final file = File(path);
@@ -195,7 +208,8 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
             plaintextStream: file.openRead(),
             plaintextSize: length,
             mimeType: _guessMimeType(name),
-            folderId: _currentFolderId,
+            folderId: targetFolderId,
+            accountId: targetAccountId,
           );
         } else {
           final length = await xfile.length();
@@ -204,7 +218,8 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
             plaintextStream: xfile.openRead(),
             plaintextSize: length,
             mimeType: _guessMimeType(xfile.name),
-            folderId: _currentFolderId,
+            folderId: targetFolderId,
+            accountId: targetAccountId,
           );
         }
       }

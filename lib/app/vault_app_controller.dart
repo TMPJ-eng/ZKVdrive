@@ -169,12 +169,33 @@ class VaultAppController extends ChangeNotifier {
     _remoteVaultId = session.remoteVaultId;
     _lastSyncedAt = session.lastSyncedAt;
     _pendingRecoveryKey = null;
-    _activeTransfer = null;
     _errorMessage = null;
     _errorCode = null;
     _enterUnlockedStage();
     _refreshBiometricState(_remoteVaultId).then((_) => notifyListeners());
     return true;
+  }
+
+  VaultManager? _resolveManagerForAccount(String? accountId) {
+    if (accountId != null) {
+      final session = _unlockedSessions[accountId];
+      if (session != null && session.vaultManager.isUnlocked) {
+        return session.vaultManager;
+      }
+      if (_activeAccount?.id == accountId) {
+        return _vaultManager;
+      }
+      return null;
+    }
+    return _vaultManager;
+  }
+
+  AccountProfile? _profileForAccount(String? accountId) {
+    if (accountId == null) return _activeAccount;
+    return _accounts.cast<AccountProfile?>().firstWhere(
+          (a) => a?.id == accountId,
+          orElse: () => _activeAccount?.id == accountId ? _activeAccount : null,
+        );
   }
 
   void _saveCurrentSessionIfUnlocked() {
@@ -470,7 +491,6 @@ class VaultAppController extends ChangeNotifier {
   Future<void> switchAccount() async {
     _saveCurrentSessionIfUnlocked();
     _pendingRecoveryKey = null;
-    _activeTransfer = null;
     _errorMessage = null;
     _errorCode = null;
     _stage = AppStage.auth;
@@ -809,9 +829,11 @@ class VaultAppController extends ChangeNotifier {
   Future<VaultFolderEntry?> createFolder({
     required String name,
     String? parentId,
+    String? accountId,
   }) async {
     recordUserActivity();
-    final manager = _vaultManager;
+    final effectiveAccountId = accountId ?? _activeAccount?.id;
+    final manager = _resolveManagerForAccount(effectiveAccountId);
     if (manager == null) return null;
     _errorMessage = null;
     try {
@@ -819,8 +841,14 @@ class VaultAppController extends ChangeNotifier {
         name: name,
         parentId: parentId,
       );
-      _lastSyncedAt = DateTime.now().toUtc();
-      await _autoMirrorFolderPath(manager, created.id);
+      if (effectiveAccountId == _activeAccount?.id) {
+        _lastSyncedAt = DateTime.now().toUtc();
+      }
+      await _autoMirrorFolderPath(
+        manager,
+        created.id,
+        sourceAccountId: effectiveAccountId,
+      );
       notifyListeners();
       return created;
     } catch (e) {
@@ -857,13 +885,21 @@ class VaultAppController extends ChangeNotifier {
     required int plaintextSize,
     required String mimeType,
     String? folderId,
+    String? accountId,
   }) async {
     recordUserActivity();
-    final manager = _vaultManager;
+    final effectiveAccountId = accountId ?? _activeAccount?.id;
+    final manager = _resolveManagerForAccount(effectiveAccountId);
     if (manager == null) return;
 
+    final vaultLabel = _profileForAccount(effectiveAccountId)?.label;
+    final displayFileName =
+        (vaultLabel != null && vaultLabel.isNotEmpty && effectiveAccountId != _activeAccount?.id)
+            ? '$vaultLabel • $name'
+            : name;
+
     _activeTransfer = TransferProgress(
-      fileName: name,
+      fileName: displayFileName,
       isUpload: true,
       bytesProcessed: 0,
       totalBytes: plaintextSize,
@@ -878,8 +914,15 @@ class VaultAppController extends ChangeNotifier {
         mimeType: mimeType,
         folderId: folderId,
         onProgress: (processed, total) {
+          // Keep inactivity timer alive while a transfer is actively running.
+          _lastActivityAt = DateTime.now().toUtc();
+          _resetInactivityTimer();
+          final currentLabel =
+              (vaultLabel != null && vaultLabel.isNotEmpty && effectiveAccountId != _activeAccount?.id)
+                  ? '$vaultLabel • $name'
+                  : name;
           _activeTransfer = TransferProgress(
-            fileName: name,
+            fileName: currentLabel,
             isUpload: true,
             bytesProcessed: processed,
             totalBytes: total,
@@ -887,8 +930,14 @@ class VaultAppController extends ChangeNotifier {
           notifyListeners();
         },
       );
-      _lastSyncedAt = DateTime.now().toUtc();
-      await _autoMirrorUploadedFile(manager, uploaded);
+      if (effectiveAccountId == _activeAccount?.id) {
+        _lastSyncedAt = DateTime.now().toUtc();
+      }
+      await _autoMirrorUploadedFile(
+        manager,
+        uploaded,
+        sourceAccountId: effectiveAccountId,
+      );
     } finally {
       _activeTransfer = null;
       notifyListeners();
@@ -1232,13 +1281,16 @@ class VaultAppController extends ChangeNotifier {
 
   Future<void> _autoMirrorFolderPath(
     VaultManager source,
-    String folderId,
-  ) async {
-    final targets = activeAutoMirrorTargets;
+    String folderId, {
+    String? sourceAccountId,
+  }) async {
+    final effectiveSourceId = sourceAccountId ?? _activeAccount?.id;
+    final targets =
+        _profileForAccount(effectiveSourceId)?.autoMirrorTargetIds ?? const [];
     if (targets.isEmpty) return;
 
     for (final targetId in targets) {
-      if (targetId == _activeAccount?.id) continue;
+      if (targetId == effectiveSourceId) continue;
       final session = _unlockedSessions[targetId];
       if (session == null || !session.vaultManager.isUnlocked) continue;
       try {
@@ -1256,13 +1308,16 @@ class VaultAppController extends ChangeNotifier {
 
   Future<void> _autoMirrorUploadedFile(
     VaultManager source,
-    VaultFileEntry uploaded,
-  ) async {
-    final targets = activeAutoMirrorTargets;
+    VaultFileEntry uploaded, {
+    String? sourceAccountId,
+  }) async {
+    final effectiveSourceId = sourceAccountId ?? _activeAccount?.id;
+    final targets =
+        _profileForAccount(effectiveSourceId)?.autoMirrorTargetIds ?? const [];
     if (targets.isEmpty) return;
 
     for (final targetId in targets) {
-      if (targetId == _activeAccount?.id) continue;
+      if (targetId == effectiveSourceId) continue;
       final session = _unlockedSessions[targetId];
       if (session == null || !session.vaultManager.isUnlocked) continue;
       try {
