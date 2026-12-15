@@ -205,7 +205,10 @@ class VaultAppController extends ChangeNotifier {
   String? _savedGoogleClientId;
   String? _savedGoogleClientSecret;
   final Map<String, _UnlockedVaultSession> _unlockedSessions = {};
+  static const String _uploadChunkSizePrefKey = 'zkvdrive_upload_chunk_size_bytes';
+
   VaultConflictStrategy _conflictStrategy = VaultConflictStrategy.pullAndMerge;
+  int _uploadChunkSizeBytes = GoogleDriveProvider.defaultResumableChunkSize;
   Duration? _autoLockDuration;
   DateTime? _lastActivityAt;
   Timer? _inactivityTimer;
@@ -352,6 +355,7 @@ class VaultAppController extends ChangeNotifier {
     ConsolidatedSecureStorage.instance.clearMemoryCache();
   }
   VaultConflictStrategy get conflictStrategy => _conflictStrategy;
+  int get uploadChunkSizeBytes => _uploadChunkSizeBytes;
   Duration? get autoLockDuration => _autoLockDuration;
   DateTime? get lastSyncedAt => _lastSyncedAt;
   bool get isBusy => _isBusy;
@@ -383,6 +387,19 @@ class VaultAppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Updates the resumable upload RAM buffer / chunk size (8 MiB to 2 GiB,
+  /// normalized to a multiple of 256 KiB) and persists it locally.
+  Future<void> setUploadChunkSizeBytes(int bytes) async {
+    final normalized = GoogleDriveProvider.normalizeChunkSize(bytes);
+    _uploadChunkSizeBytes = normalized;
+    GoogleDriveProvider.globalResumableChunkSize = normalized;
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_uploadChunkSizePrefKey, normalized);
+    } catch (_) {}
+  }
+
   /// Loads saved locale, multi-account list, and optional saved Google Client ID.
   Future<void> loadSavedPreferences() async {
     await loadSavedLocale();
@@ -390,6 +407,14 @@ class VaultAppController extends ChangeNotifier {
     _savedGoogleClientId = await _accountStore.readSavedGoogleClientId();
     _savedGoogleClientSecret =
         await _accountStore.readSavedGoogleClientSecret();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedChunk = prefs.getInt(_uploadChunkSizePrefKey);
+      if (savedChunk != null && savedChunk >= GoogleDriveProvider.chunkQuantumBytes) {
+        _uploadChunkSizeBytes = GoogleDriveProvider.normalizeChunkSize(savedChunk);
+        GoogleDriveProvider.globalResumableChunkSize = _uploadChunkSizeBytes;
+      }
+    } catch (_) {}
     notifyListeners();
   }
 
@@ -1163,6 +1188,8 @@ class VaultAppController extends ChangeNotifier {
     _activeTransfer = buildProgress(0, plaintextSize);
     notifyListeners();
 
+    var lastProgressNotify = DateTime.now();
+
     try {
       final uploaded = await manager.uploadFile(
         name: name,
@@ -1171,11 +1198,18 @@ class VaultAppController extends ChangeNotifier {
         mimeType: mimeType,
         folderId: folderId,
         onProgress: (processed, total) {
+          final now = DateTime.now();
           // Keep inactivity timer alive while a transfer is actively running.
-          _lastActivityAt = DateTime.now().toUtc();
+          _lastActivityAt = now.toUtc();
           _resetInactivityTimer();
           _activeTransfer = buildProgress(processed, total);
-          notifyListeners();
+          // Throttle UI rebuilds to ~10/sec (always emit on completion) so
+          // high-speed fiber uploads are never slowed down by Flutter repaints.
+          if (processed >= total ||
+              now.difference(lastProgressNotify).inMilliseconds >= 100) {
+            lastProgressNotify = now;
+            notifyListeners();
+          }
         },
       );
       if (effectiveAccountId == _activeAccount?.id) {

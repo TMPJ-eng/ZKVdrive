@@ -222,6 +222,70 @@ class SettingsScreen extends StatelessWidget {
         ),
         const SizedBox(height: 12),
 
+        // Performance: RAM / Upload chunk size selector (8 MiB -> 2 GiB)
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.speed_rounded,
+                      color: scheme.primary,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Vitesse d\'envoi & Mémoire tampon (RAM)',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Taille de chaque bloc chiffré envoyé à Google Drive (8 Mo à 2 Go). '
+                  'Plus le bloc est grand, moins il y a de requêtes réseau sur les gros fichiers '
+                  '(0 % de perte de confidentialité). Les petits fichiers n\'utilisent que leur taille réelle en RAM.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final preset in const [
+                      (label: '8 Mo', bytes: 8 * 1024 * 1024),
+                      (label: '16 Mo (Défaut)', bytes: 16 * 1024 * 1024),
+                      (label: '64 Mo', bytes: 64 * 1024 * 1024),
+                      (label: '128 Mo', bytes: 128 * 1024 * 1024),
+                      (label: '256 Mo', bytes: 256 * 1024 * 1024),
+                      (label: '512 Mo', bytes: 512 * 1024 * 1024),
+                      (label: '1 Go', bytes: 1024 * 1024 * 1024),
+                      (label: '2 Go', bytes: 2 * 1024 * 1024 * 1024),
+                    ])
+                      ChoiceChip(
+                        key: Key('upload_chunk_${preset.bytes}'),
+                        label: Text(preset.label),
+                        selected: controller.uploadChunkSizeBytes == preset.bytes,
+                        onSelected: (_) =>
+                            controller.setUploadChunkSizeBytes(preset.bytes),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+
         // Automatic multi-vault backup (Drive 1 -> Drive 2 + Local 3, etc.)
         if (controller.activeAccount != null) ...[
           Builder(

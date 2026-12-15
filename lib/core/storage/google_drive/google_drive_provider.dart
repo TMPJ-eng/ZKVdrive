@@ -19,7 +19,9 @@ class GoogleDriveProvider implements CloudStorageProvider {
   GoogleDriveProvider({
     required this._oauthClient,
     http.Client? httpClient,
-  }) : _httpClient = httpClient ?? http.Client();
+    int? resumableChunkSize,
+  })  : _httpClient = httpClient ?? http.Client(),
+        _resumableChunkSizeOverride = resumableChunkSize;
 
   static const String _driveApiBase = 'https://www.googleapis.com/drive/v3';
   static const String _driveUploadBase =
@@ -29,10 +31,31 @@ class GoogleDriveProvider implements CloudStorageProvider {
       'id,name,mimeType,size,modifiedTime,md5Checksum,version,parents';
 
   /// Google Drive resumable upload requires chunk sizes to be multiples of 256 KiB.
-  static const int _resumableChunkSize = 256 * 1024;
+  static const int chunkQuantumBytes = 256 * 1024;
+
+  /// Default resumable upload chunk size (16 MiB) — 64x larger than the 256 KiB
+  /// minimum for dramatically higher throughput while keeping RAM usage modest.
+  static const int defaultResumableChunkSize = 16 * 1024 * 1024;
+
+  /// Global user-configurable upload chunk size in bytes (normalized to a
+  /// multiple of 256 KiB). Takes effect immediately for all new uploads.
+  static int globalResumableChunkSize = defaultResumableChunkSize;
+
+  /// Normalizes any requested buffer size to a valid Google Drive chunk size
+  /// (multiple of 256 KiB, minimum 256 KiB, maximum 2 GiB).
+  static int normalizeChunkSize(int requestedBytes) {
+    const minBytes = chunkQuantumBytes;
+    const maxBytes = 2 * 1024 * 1024 * 1024; // 2 GiB
+    final clamped = requestedBytes.clamp(minBytes, maxBytes);
+    return (clamped ~/ chunkQuantumBytes) * chunkQuantumBytes;
+  }
 
   final GoogleOAuthPkceClient _oauthClient;
   final http.Client _httpClient;
+  final int? _resumableChunkSizeOverride;
+
+  int get _effectiveChunkSize =>
+      normalizeChunkSize(_resumableChunkSizeOverride ?? globalResumableChunkSize);
 
   String? _vaultFolderId;
   String? _blobsFolderId;
@@ -107,7 +130,12 @@ class GoogleDriveProvider implements CloudStorageProvider {
     String? expectedEtag,
   }) async {
     final (parentId, name) = await _resolveParentAndName(remotePath);
-    final existing = await getFileMetadata(remotePath);
+    // New encrypted file blobs use fresh random UUID v4 paths (`blobs/<uuid>.enc`):
+    // skip the redundant existence lookup when expectedEtag is null to save a
+    // full HTTP round-trip on every uploaded file.
+    final isNewBlob = expectedEtag == null &&
+        _normalizePath(remotePath).startsWith('blobs/');
+    final existing = isNewBlob ? null : await getFileMetadata(remotePath);
 
     if (expectedEtag != null) {
       if (existing == null || existing.etag != expectedEtag) {
@@ -277,31 +305,35 @@ class GoogleDriveProvider implements CloudStorageProvider {
     return Uri.parse(location);
   }
 
-  /// Streams chunks to Google Drive's resumable upload session using 256 KiB
-  /// buffers so multi-GB files never accumulate in RAM.
+  /// Streams chunks to Google Drive's resumable upload session using the
+  /// user-configured chunk size (default 16 MiB, up to 2 GiB) without
+  /// pre-allocating unused RAM for small files.
   Future<RemoteFileMetadata> _uploadChunksToSession({
     required Uri sessionUri,
     required String remotePath,
     required Stream<List<int>> dataStream,
     required String contentType,
   }) async {
-    var buffer = Uint8List(_resumableChunkSize);
-    var offset = 0;
+    final chunkSize = _effectiveChunkSize;
+    final builder = BytesBuilder(copy: false);
     Uint8List? pendingChunk;
     var uploadedBytes = 0;
 
     await for (final data in dataStream) {
+      final bytes = data is Uint8List ? data : Uint8List.fromList(data);
       var dataOffset = 0;
-      while (dataOffset < data.length) {
-        final space = _resumableChunkSize - offset;
-        final toCopy = (data.length - dataOffset) < space
-            ? (data.length - dataOffset)
-            : space;
-        buffer.setRange(offset, offset + toCopy, data, dataOffset);
-        offset += toCopy;
-        dataOffset += toCopy;
+      while (dataOffset < bytes.length) {
+        final space = chunkSize - builder.length;
+        final remaining = bytes.length - dataOffset;
+        final toTake = remaining < space ? remaining : space;
+        if (dataOffset == 0 && toTake == bytes.length) {
+          builder.add(bytes);
+        } else {
+          builder.add(Uint8List.sublistView(bytes, dataOffset, dataOffset + toTake));
+        }
+        dataOffset += toTake;
 
-        if (offset == _resumableChunkSize) {
+        if (builder.length == chunkSize) {
           if (pendingChunk != null) {
             await _putChunk(
               sessionUri: sessionUri,
@@ -312,15 +344,13 @@ class GoogleDriveProvider implements CloudStorageProvider {
             );
             uploadedBytes += pendingChunk.length;
           }
-          pendingChunk = buffer;
-          buffer = Uint8List(_resumableChunkSize);
-          offset = 0;
+          pendingChunk = builder.takeBytes();
         }
       }
     }
 
     // Flush penultimate full chunk if there is a trailing partial chunk.
-    if (pendingChunk != null && offset > 0) {
+    if (pendingChunk != null && builder.length > 0) {
       await _putChunk(
         sessionUri: sessionUri,
         chunk: pendingChunk,
@@ -332,12 +362,7 @@ class GoogleDriveProvider implements CloudStorageProvider {
       pendingChunk = null;
     }
 
-    final Uint8List finalChunk;
-    if (pendingChunk != null) {
-      finalChunk = pendingChunk;
-    } else {
-      finalChunk = Uint8List.sublistView(buffer, 0, offset);
-    }
+    final finalChunk = pendingChunk ?? builder.takeBytes();
 
     final totalBytes = uploadedBytes + finalChunk.length;
     final response = await _putChunk(

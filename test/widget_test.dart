@@ -322,9 +322,11 @@ void main() {
 
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView), const Offset(0, -1000));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const Key('open_about_security_button')));
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('open_about_security_button')),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('open_about_security_button')));
     await tester.pumpAndSettle();
