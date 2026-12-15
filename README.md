@@ -1,6 +1,6 @@
 # ZKVdrive
 
-**End-to-end encrypted access to your own cloud storage — 100% zero-knowledge, serverless, and open source.**
+**Zero-Knowledge Vault Drive** — end-to-end encrypted access to your own cloud storage: 100% zero-knowledge, serverless, and open source.
 
 [![Website](https://img.shields.io/badge/Website-tmpj--eng.github.io%2FZKVdrive-1a56db)](https://tmpj-eng.github.io/ZKVdrive/)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
@@ -13,7 +13,7 @@
 
 ## Overview
 
-**ZKVdrive** is a cross-platform Flutter application (**macOS, Windows, Linux, iOS, and Android**) that creates and syncs a **100% zero-knowledge encrypted vault** directly on your own cloud storage (starting with **Google Drive**, with an extensible `CloudStorageProvider` architecture for OneDrive, Dropbox, and WebDAV).
+**ZKVdrive** (**Z**ero-**K**nowledge **V**ault **Drive**) is a cross-platform Flutter application (**macOS, Windows, Linux, iOS, and Android**) that creates and syncs a **100% zero-knowledge encrypted vault** directly on your own cloud storage (**Google Drive**, **WebDAV / Nextcloud**, or local folder, with an extensible `CloudStorageProvider` architecture).
 
 ### Core Zero-Knowledge Guarantees
 
