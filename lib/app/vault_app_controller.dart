@@ -218,9 +218,11 @@ class VaultAppController extends ChangeNotifier {
   String? _savedGoogleClientSecret;
   final Map<String, _UnlockedVaultSession> _unlockedSessions = {};
   static const String _uploadChunkSizePrefKey = 'zkvdrive_upload_chunk_size_bytes';
+  static const String _parallelUploadsPrefKey = 'zkvdrive_parallel_uploads';
 
   VaultConflictStrategy _conflictStrategy = VaultConflictStrategy.pullAndMerge;
   int _uploadChunkSizeBytes = GoogleDriveProvider.defaultResumableChunkSize;
+  int _parallelUploads = 4;
   Duration? _autoLockDuration;
   DateTime? _lastActivityAt;
   Timer? _inactivityTimer;
@@ -368,6 +370,7 @@ class VaultAppController extends ChangeNotifier {
   }
   VaultConflictStrategy get conflictStrategy => _conflictStrategy;
   int get uploadChunkSizeBytes => _uploadChunkSizeBytes;
+  int get parallelUploads => _parallelUploads;
   Duration? get autoLockDuration => _autoLockDuration;
   DateTime? get lastSyncedAt => _lastSyncedAt;
   bool get isBusy => _isBusy;
@@ -412,6 +415,18 @@ class VaultAppController extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// Updates the number of concurrent parallel file uploads (1 to 32) and
+  /// persists it locally.
+  Future<void> setParallelUploads(int count) async {
+    final clamped = count.clamp(1, 32);
+    _parallelUploads = clamped;
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_parallelUploadsPrefKey, clamped);
+    } catch (_) {}
+  }
+
   /// Loads saved locale, multi-account list, and optional saved Google Client ID.
   Future<void> loadSavedPreferences() async {
     await loadSavedLocale();
@@ -425,6 +440,10 @@ class VaultAppController extends ChangeNotifier {
       if (savedChunk != null && savedChunk >= GoogleDriveProvider.chunkQuantumBytes) {
         _uploadChunkSizeBytes = GoogleDriveProvider.normalizeChunkSize(savedChunk);
         GoogleDriveProvider.globalResumableChunkSize = _uploadChunkSizeBytes;
+      }
+      final savedParallel = prefs.getInt(_parallelUploadsPrefKey);
+      if (savedParallel != null && savedParallel >= 1) {
+        _parallelUploads = savedParallel.clamp(1, 32);
       }
     } catch (_) {}
     notifyListeners();

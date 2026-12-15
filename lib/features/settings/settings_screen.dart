@@ -280,6 +280,82 @@ class SettingsScreen extends StatelessWidget {
                       ),
                   ],
                 ),
+                const SizedBox(height: 16),
+                const Divider(height: 1),
+                const SizedBox(height: 14),
+                Text(
+                  'Fichiers envoyés en parallèle',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Nombre de fichiers chiffrés et envoyés simultanément lors de l\'import d\'un dossier '
+                  '(chaque fichier reste enregistré individuellement dans l\'index).',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final preset in const [
+                      (label: '1', count: 1),
+                      (label: '2', count: 2),
+                      (label: '4 (Défaut)', count: 4),
+                      (label: '8', count: 8),
+                      (label: '12', count: 12),
+                      (label: '16', count: 16),
+                      (label: '32 (Extrême)', count: 32),
+                    ])
+                      ChoiceChip(
+                        key: Key('parallel_uploads_${preset.count}'),
+                        label: Text(preset.label),
+                        selected: controller.parallelUploads == preset.count,
+                        onSelected: (_) =>
+                            controller.setParallelUploads(preset.count),
+                      ),
+                  ],
+                ),
+                if (controller.parallelUploads >= 12) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.amber.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: Colors.amber.shade700.withValues(alpha: 0.5),
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.warning_amber_rounded,
+                          color: Colors.amber.shade800,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Attention (${controller.parallelUploads} fichiers simultanés) : '
+                            'un parallélisme très élevé multiplie la RAM utilisée '
+                            '(${controller.parallelUploads} × taille de bloc) et peut déclencher '
+                            'des blocages temporaires de Google Drive (erreur 429 / 403 rate limit) '
+                            'sur les dossiers de mini-fichiers. Conseillé : 4 à 8 sur Google Drive, '
+                            '12 à 32 plutôt sur NAS WebDAV ou dossier local.',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

@@ -262,7 +262,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
 
       // Upload up to 4 files in parallel (each file commits immediately to
       // index.enc via VaultManager's serialized commit queue — no batching).
-      const maxConcurrentUploads = 4;
+      final maxConcurrentUploads = widget.controller.parallelUploads;
       var nextIndex = 0;
       var failedCount = 0;
 
@@ -495,7 +495,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
         ));
       }
 
-      const maxConcurrentUploads = 4;
+      final maxConcurrentUploads = widget.controller.parallelUploads;
       var nextIndex = 0;
 
       Future<void> worker() async {
