@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -23,10 +25,12 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
   bool _obscureConfirm = true;
   bool _recoveryConfirmed = false;
   bool _copiedRecovery = false;
+  Timer? _clipboardClearTimer;
   Argon2Profile _profile = Argon2Profile.moderate;
 
   @override
   void dispose() {
+    _clipboardClearTimer?.cancel();
     _passwordController.dispose();
     _confirmController.dispose();
     super.dispose();
@@ -276,6 +280,15 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
                             onPressed: () async {
                               await Clipboard.setData(
                                 ClipboardData(text: recoveryKey),
+                              );
+                              _clipboardClearTimer?.cancel();
+                              _clipboardClearTimer = Timer(
+                                const Duration(seconds: 60),
+                                () {
+                                  Clipboard.setData(
+                                    const ClipboardData(text: ''),
+                                  );
+                                },
                               );
                               if (mounted) {
                                 setState(() => _copiedRecovery = true);

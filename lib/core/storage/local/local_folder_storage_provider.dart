@@ -121,15 +121,24 @@ class LocalFolderStorageProvider implements CloudStorageProvider {
       }
     }
 
-    final tempFile = File('${file.path}.tmp');
+    final tempFile = File(
+      '${file.path}.${DateTime.now().microsecondsSinceEpoch}.tmp',
+    );
     final sink = tempFile.openWrite();
     try {
       await sink.addStream(dataStream);
       await sink.flush();
-    } finally {
       await sink.close();
+      await tempFile.rename(file.path);
+    } catch (_) {
+      try {
+        await sink.close();
+      } catch (_) {}
+      try {
+        if (await tempFile.exists()) await tempFile.delete();
+      } catch (_) {}
+      rethrow;
     }
-    await tempFile.rename(file.path);
 
     final name = normalized.split('/').last;
     return _metadataForFile(file, normalized, name);

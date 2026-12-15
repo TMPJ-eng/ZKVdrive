@@ -78,6 +78,7 @@ void main() {
         autoLockDuration: null,
         localeStore: localeStore ?? InMemoryLocalePreferenceStore(),
         accountStore: accountStore ?? InMemoryAccountRegistryStore(),
+        revisionStore: InMemoryVaultRevisionStore(),
         biometricService: BiometricVaultService(
           authenticator: _NoOpBiometricAuth(),
           keyStore: _InMemoryKeyStore(),

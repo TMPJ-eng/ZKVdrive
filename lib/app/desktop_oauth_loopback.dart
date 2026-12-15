@@ -85,9 +85,14 @@ class DesktopOAuthLoopback {
     String? clientSecret,
     OAuthTokenStore? tokenStore,
   }) async {
-    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    // Probe a free loopback port and immediately close it so no TCP socket
+    // stays open when cached OAuth tokens are already valid. The loopback
+    // server is bound lazily ONLY if interactive sign-in is actually needed.
+    final probe = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final loopbackPort = probe.port;
+    await probe.close(force: true);
     final redirectUri =
-        Uri.parse('http://127.0.0.1:${server.port}/oauth2redirect');
+        Uri.parse('http://127.0.0.1:$loopbackPort/oauth2redirect');
 
     final oauthClient = GoogleOAuthPkceClient(
       clientId: clientId,
@@ -95,6 +100,10 @@ class DesktopOAuthLoopback {
       redirectUri: redirectUri,
       tokenStore: tokenStore ?? SecureOAuthTokenStore(accountId: accountId),
       authorizer: (authUrl, expectedRedirectUri) async {
+        final server = await HttpServer.bind(
+          InternetAddress.loopbackIPv4,
+          loopbackPort,
+        );
         try {
           final expectedState = authUrl.queryParameters['state'];
           final launched = await launchUrl(
@@ -122,7 +131,7 @@ class DesktopOAuthLoopback {
             final code = request.uri.queryParameters['code'];
 
             if (error != null) {
-              _writeHtmlResponse(
+              await _writeHtmlResponse(
                 request.response,
                 title: 'ZKVdrive — Authorization Cancelled',
                 body:
@@ -137,7 +146,7 @@ class DesktopOAuthLoopback {
             }
 
             if (expectedState != null && returnedState != expectedState) {
-              _writeHtmlResponse(
+              await _writeHtmlResponse(
                 request.response,
                 title: 'ZKVdrive — Security Check Failed',
                 body: 'Invalid OAuth state parameter. Please try again.',
@@ -151,7 +160,7 @@ class DesktopOAuthLoopback {
             }
 
             if (code == null || code.isEmpty) {
-              _writeHtmlResponse(
+              await _writeHtmlResponse(
                 request.response,
                 title: 'ZKVdrive — Missing Code',
                 body: 'No authorization code received. Please try again.',
@@ -164,7 +173,7 @@ class DesktopOAuthLoopback {
               return;
             }
 
-            _writeHtmlResponse(
+            await _writeHtmlResponse(
               request.response,
               title: 'ZKVdrive — Connected',
               body:

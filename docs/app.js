@@ -178,6 +178,21 @@
     renderChecksums(cachedChecksums, cachedRelease);
   }
 
+  function safeExternalHref(url) {
+    if (typeof url !== 'string') return RELEASES_PAGE;
+    try {
+      const parsed = new URL(url);
+      if (
+        parsed.protocol === 'https:' &&
+        (parsed.hostname === 'github.com' ||
+          parsed.hostname.endsWith('.githubusercontent.com'))
+      ) {
+        return parsed.toString();
+      }
+    } catch (_) {}
+    return RELEASES_PAGE;
+  }
+
   function renderPlatforms(os, release) {
     const grid = document.getElementById('platforms-grid');
     if (!grid) return;
@@ -186,7 +201,7 @@
     grid.innerHTML = PLATFORMS.map((p) => {
       const asset = findAssetForPlatform(assets, p);
       const isCurrent = p.id === os;
-      const href = asset ? asset.browser_download_url : RELEASES_PAGE;
+      const href = asset ? safeExternalHref(asset.browser_download_url) : RELEASES_PAGE;
       const meta = asset
         ? `${escapeHtml(asset.name)} (${formatBytes(asset.size)})`
         : p.subtitle;
@@ -219,7 +234,7 @@
         container.innerHTML = `
           <p class="muted">
             ${escapeHtml(tr('shaDownloadManifest'))}
-            <a href="${escapeHtml(shaFileAsset.browser_download_url)}" target="_blank" rel="noopener noreferrer">
+            <a href="${escapeHtml(safeExternalHref(shaFileAsset.browser_download_url))}" target="_blank" rel="noopener noreferrer">
               <code>${escapeHtml(shaFileAsset.name)}</code>
             </a>
           </p>

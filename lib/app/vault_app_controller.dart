@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sodium_libs/sodium_libs_sumo.dart';
 
 import '../core/crypto/crypto.dart';
@@ -12,6 +13,50 @@ import 'biometric_vault_service.dart';
 import 'consolidated_secure_storage.dart';
 import 'locale_preferences.dart';
 import 'secure_temp_cache.dart';
+
+/// In-memory [VaultRevisionStore] for unit and widget tests.
+class InMemoryVaultRevisionStore implements VaultRevisionStore {
+  final Map<String, int> _revisions = <String, int>{};
+
+  @override
+  Future<int> readHighestRevision(String vaultId) async =>
+      _revisions[vaultId] ?? 0;
+
+  @override
+  Future<void> writeHighestRevision(String vaultId, int revision) async {
+    final existing = _revisions[vaultId] ?? 0;
+    if (revision > existing) {
+      _revisions[vaultId] = revision;
+    }
+  }
+}
+
+/// Persists the highest seen `index.enc` revision per `vaultId` in
+/// `SharedPreferences` so rollback attacks are detected even across restarts.
+class SharedPreferencesVaultRevisionStore implements VaultRevisionStore {
+  static String _key(String vaultId) => 'zkvdrive_rev_watermark_$vaultId';
+
+  @override
+  Future<int> readHighestRevision(String vaultId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getInt(_key(vaultId)) ?? 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  @override
+  Future<void> writeHighestRevision(String vaultId, int revision) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final existing = prefs.getInt(_key(vaultId)) ?? 0;
+      if (revision > existing) {
+        await prefs.setInt(_key(vaultId), revision);
+      }
+    } catch (_) {}
+  }
+}
 
 /// Known localized error keys emitted by [VaultAppController].
 enum VaultUiErrorCode {
@@ -84,12 +129,14 @@ class VaultAppController extends ChangeNotifier {
     BiometricVaultService? biometricService,
     LocalePreferenceStore? localeStore,
     AccountRegistryStore? accountStore,
+    VaultRevisionStore? revisionStore,
     Duration? autoLockDuration = const Duration(minutes: 5),
   })  : _storage = initialStorage,
         tempCache = tempCache ?? SecureTempCache(),
         biometricService = biometricService ?? BiometricVaultService(),
         _localeStore = localeStore ?? SharedPreferencesLocaleStore(),
         _accountStore = accountStore ?? SharedPreferencesAccountRegistryStore(),
+        _revisionStore = revisionStore ?? SharedPreferencesVaultRevisionStore(),
         // ignore: prefer_initializing_formals
         _autoLockDuration = autoLockDuration;
 
@@ -99,6 +146,7 @@ class VaultAppController extends ChangeNotifier {
   final BiometricVaultService biometricService;
   final LocalePreferenceStore _localeStore;
   final AccountRegistryStore _accountStore;
+  final VaultRevisionStore _revisionStore;
 
   CloudStorageProvider? _storage;
   VaultManager? _vaultManager;
@@ -159,7 +207,8 @@ class VaultAppController extends ChangeNotifier {
 
     _activeAccount = account;
     _securityMode = account.securityMode;
-    if (_securityMode == VaultSecurityMode.chill) {
+    if (_securityMode == VaultSecurityMode.chill &&
+        !_hasAnyUltraSecureUnlockedSession()) {
       _autoLockDuration = null;
       _cancelInactivityTimer();
     } else {
@@ -212,6 +261,21 @@ class VaultAppController extends ChangeNotifier {
         lastSyncedAt: _lastSyncedAt,
       );
     }
+  }
+
+  bool _hasAnyUltraSecureUnlockedSession() {
+    if (_activeAccount?.securityMode == VaultSecurityMode.ultraSecure &&
+        _vaultManager != null &&
+        _vaultManager!.isUnlocked) {
+      return true;
+    }
+    for (final session in _unlockedSessions.values) {
+      if (session.vaultManager.isUnlocked &&
+          session.account.securityMode == VaultSecurityMode.ultraSecure) {
+        return true;
+      }
+    }
+    return false;
   }
 
   void _lockAllCachedSessions() {
@@ -575,14 +639,18 @@ class VaultAppController extends ChangeNotifier {
       _activeAccount = account;
       if (account != null) {
         _securityMode = account.securityMode;
-        if (_securityMode == VaultSecurityMode.chill) {
+        if (_securityMode == VaultSecurityMode.chill &&
+            !_hasAnyUltraSecureUnlockedSession()) {
           _autoLockDuration = null;
+        } else if (_securityMode == VaultSecurityMode.ultraSecure) {
+          _autoLockDuration ??= const Duration(minutes: 5);
         }
       }
       _vaultManager = VaultManager(
         storage: provider,
         crypto: _crypto,
         conflictStrategy: _conflictStrategy,
+        revisionStore: _revisionStore,
       );
       _stage = AppStage.checkingVault;
       notifyListeners();
@@ -771,12 +839,15 @@ class VaultAppController extends ChangeNotifier {
   Future<void> lockVault() async {
     _cancelInactivityTimer();
     _lastActivityAt = null;
+    // Refresh biometric button availability BEFORE wiping ConsolidatedSecureStorage
+    // RAM cache so locking never reloads the entire secrets bundle back into RAM.
+    await _refreshBiometricState(_remoteVaultId);
     _lockAllCachedSessions();
     _vaultManager?.lock();
     _pendingRecoveryKey = null;
     _activeTransfer = null;
     await tempCache.wipeAll();
-    await _refreshBiometricState(_remoteVaultId);
+    ConsolidatedSecureStorage.instance.clearMemoryCache();
     _stage = _storage != null ? AppStage.unlockVault : AppStage.auth;
     notifyListeners();
   }

@@ -458,7 +458,12 @@ class SettingsScreen extends StatelessWidget {
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => const AboutSecurityScreen(),
+                      builder: (_) => AboutSecurityScreen(
+                        onBeforeRestart: () async {
+                          await controller.lockVault();
+                          await controller.tempCache.wipeAll();
+                        },
+                      ),
                     ),
                   );
                 },

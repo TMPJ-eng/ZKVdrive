@@ -189,5 +189,42 @@ void main() {
       await provider.deleteFile('index.enc');
       expect(await provider.getFileMetadata('index.enc'), isNull);
     });
+
+    test('rejects deceptive cleartext hostnames starting with private IP prefixes',
+        () {
+      expect(
+        () => WebDavStorageProvider(
+          baseUrl: Uri.parse('http://10.attacker.com/dav'),
+          username: 'u',
+          password: 'p',
+        ),
+        throwsA(isA<StorageAuthException>()),
+      );
+      expect(
+        () => WebDavStorageProvider(
+          baseUrl: Uri.parse('http://192.168.evil.org/dav'),
+          username: 'u',
+          password: 'p',
+        ),
+        throwsA(isA<StorageAuthException>()),
+      );
+      expect(
+        () => WebDavStorageProvider(
+          baseUrl: Uri.parse('http://172.16.evil.org/dav'),
+          username: 'u',
+          password: 'p',
+        ),
+        throwsA(isA<StorageAuthException>()),
+      );
+      // Actual private RFC 1918 IP is still allowed.
+      expect(
+        () => WebDavStorageProvider(
+          baseUrl: Uri.parse('http://192.168.1.42/dav'),
+          username: 'u',
+          password: 'p',
+        ),
+        returnsNormally,
+      );
+    });
   });
 }

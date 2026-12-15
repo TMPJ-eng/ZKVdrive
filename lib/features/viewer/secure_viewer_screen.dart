@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -26,51 +25,47 @@ class SecureViewerScreen extends StatefulWidget {
 
 class _SecureViewerScreenState extends State<SecureViewerScreen> {
   Uint8List? _decryptedBytes;
-  File? _ephemeralPdfFile;
   String? _error;
   bool _loading = true;
 
   @override
   void initState() {
     super.initState();
+    widget.controller.addListener(_onControllerChanged);
     Future.microtask(_loadAndDecrypt);
   }
 
-  @override
-  void dispose() {
+  void _onControllerChanged() {
+    if (widget.controller.stage != AppStage.unlocked && mounted) {
+      _wipeDecryptedBytes();
+      Navigator.of(context).maybePop();
+    }
+  }
+
+  void _wipeDecryptedBytes() {
     final bytes = _decryptedBytes;
     if (bytes != null) {
       bytes.fillRange(0, bytes.length, 0);
       _decryptedBytes = null;
     }
-    final tempFile = _ephemeralPdfFile;
-    if (tempFile != null) {
-      widget.controller.tempCache.wipeFile(tempFile);
-      _ephemeralPdfFile = null;
-    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_onControllerChanged);
+    _wipeDecryptedBytes();
     super.dispose();
   }
 
   Future<void> _loadAndDecrypt() async {
     try {
       final bytes = await widget.controller.downloadFileBytes(widget.file);
-      File? pdfTemp;
-      if (_isPdf(widget.file)) {
-        pdfTemp = await widget.controller.tempCache.writeEphemeral(
-          widget.file.name,
-          bytes,
-        );
-      }
-      if (!mounted) {
+      if (!mounted || widget.controller.stage != AppStage.unlocked) {
         bytes.fillRange(0, bytes.length, 0);
-        if (pdfTemp != null) {
-          await widget.controller.tempCache.wipeFile(pdfTemp);
-        }
         return;
       }
       setState(() {
         _decryptedBytes = bytes;
-        _ephemeralPdfFile = pdfTemp;
         _loading = false;
       });
     } catch (e) {

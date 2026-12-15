@@ -29,13 +29,13 @@
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
 	<key>NSFaceIDUsageDescription</key>
-	<string>ZKVdrive uses Face ID to unlock your encrypted vault key from the hardware Secure Enclave.</string>
+	<string>ZKVdrive uses Face ID to authenticate before unlocking your encrypted vault key stored in the iOS Keychain.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>ZKVdrive uses your local network only when you connect to a local WebDAV or NAS server.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>ZKVdrive accesses your photo library only when you choose photos or videos to encrypt and upload.</string>
 	<key>UIFileSharingEnabled</key>
-	<true/>
+	<false/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

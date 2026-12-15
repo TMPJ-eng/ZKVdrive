@@ -405,36 +405,48 @@ class GoogleDriveProvider implements CloudStorageProvider {
     String query, {
     required String parentRelativePath,
   }) async {
-    final token = await _oauthClient.getValidAccessToken();
-    final uri = Uri.parse('$_driveApiBase/files').replace(
-      queryParameters: {
+    final results = <RemoteFileMetadata>[];
+    String? pageToken;
+
+    do {
+      final token = await _oauthClient.getValidAccessToken();
+      final params = <String, String>{
         'q': query,
-        'fields': 'files($_fileFields)',
+        'fields': 'nextPageToken,files($_fileFields)',
         'spaces': 'drive',
         'pageSize': '1000',
-      },
-    );
+      };
+      if (pageToken != null && pageToken.isNotEmpty) {
+        params['pageToken'] = pageToken;
+      }
 
-    final response = await _httpClient.get(
-      uri,
-      headers: {'Authorization': 'Bearer $token'},
-    );
+      final uri = Uri.parse('$_driveApiBase/files').replace(
+        queryParameters: params,
+      );
 
-    if (response.statusCode != 200) {
-      _throwForStatus(response.statusCode, 'listFiles', response.body);
-    }
+      final response = await _httpClient.get(
+        uri,
+        headers: {'Authorization': 'Bearer $token'},
+      );
 
-    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-    final rawFiles = (decoded['files'] as List<dynamic>? ?? const []);
-    return rawFiles
-        .cast<Map<String, dynamic>>()
-        .map(
-          (item) => _parseFileMetadata(
-            item,
-            parentRelativePath: parentRelativePath,
-          ),
-        )
-        .toList();
+      if (response.statusCode != 200) {
+        _throwForStatus(response.statusCode, 'listFiles', response.body);
+      }
+
+      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+      final rawFiles = (decoded['files'] as List<dynamic>? ?? const []);
+      results.addAll(
+        rawFiles.cast<Map<String, dynamic>>().map(
+              (item) => _parseFileMetadata(
+                item,
+                parentRelativePath: parentRelativePath,
+              ),
+            ),
+      );
+      pageToken = decoded['nextPageToken'] as String?;
+    } while (pageToken != null && pageToken.isNotEmpty);
+
+    return results;
   }
 
   Future<String> _resolveDirectoryId(String? directoryPath) async {

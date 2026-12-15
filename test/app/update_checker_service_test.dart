@@ -306,11 +306,11 @@ void main() {
         currentVersion: '0.1.6',
         latestVersion: 'v0.2.5',
         hasUpdate: true,
-        releaseUrl: Uri.parse('https://example.com/release'),
-        downloadUrl: Uri.parse('https://example.com/ZKVdrive-v0.2.5-macos.dmg'),
+        releaseUrl: Uri.parse('https://github.com/TMPJ-eng/ZKVdrive/releases/tag/v0.2.5'),
+        downloadUrl: Uri.parse('https://github.com/TMPJ-eng/ZKVdrive/releases/download/v0.2.5/ZKVdrive-v0.2.5-macos.dmg'),
         assetName: 'ZKVdrive-v0.2.5-macos.dmg',
         assetSize: binaryBytes.length,
-        checksumsUrl: Uri.parse('https://example.com/SHA256SUMS.txt'),
+        checksumsUrl: Uri.parse('https://github.com/TMPJ-eng/ZKVdrive/releases/download/v0.2.5/SHA256SUMS.txt'),
       );
 
       final result = await service.downloadAndVerifyUpdate(
@@ -396,10 +396,10 @@ $hashB *ZKVdrive-v0.1.7-linux-x64.tar.gz
         currentVersion: '0.1.6',
         latestVersion: 'v0.2.0',
         hasUpdate: true,
-        releaseUrl: Uri.parse('https://example.com/release'),
-        downloadUrl: Uri.parse('https://example.com/ZKVdrive-v0.2.0-macos.dmg'),
+        releaseUrl: Uri.parse('https://github.com/TMPJ-eng/ZKVdrive/releases/tag/v0.2.0'),
+        downloadUrl: Uri.parse('https://github.com/TMPJ-eng/ZKVdrive/releases/download/v0.2.0/ZKVdrive-v0.2.0-macos.dmg'),
         assetName: 'ZKVdrive-v0.2.0-macos.dmg',
-        checksumsUrl: Uri.parse('https://example.com/SHA256SUMS.txt'),
+        checksumsUrl: Uri.parse('https://github.com/TMPJ-eng/ZKVdrive/releases/download/v0.2.0/SHA256SUMS.txt'),
       );
 
       await expectLater(
@@ -436,8 +436,8 @@ $hashB *ZKVdrive-v0.1.7-linux-x64.tar.gz
         currentVersion: '0.1.15',
         latestVersion: 'v0.2.0',
         hasUpdate: true,
-        releaseUrl: Uri.parse('https://example.com/release'),
-        downloadUrl: Uri.parse('https://example.com/ZKVdrive-v0.2.0-macos.dmg'),
+        releaseUrl: Uri.parse('https://github.com/TMPJ-eng/ZKVdrive/releases/tag/v0.2.0'),
+        downloadUrl: Uri.parse('https://github.com/TMPJ-eng/ZKVdrive/releases/download/v0.2.0/ZKVdrive-v0.2.0-macos.dmg'),
         assetName: 'ZKVdrive-v0.2.0-macos.dmg',
         checksumsUrl: null,
       );

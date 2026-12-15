@@ -20,9 +20,7 @@ AGENTS.md
 **/*.keystore
 android/key.properties
 ios/Runner/GoogleService-Info.plist
-AGENTS.md
 macos/Runner/GoogleService-Info.plist
-AGENTS.md
 android/app/google-services.json
 
 # ==============================================================================

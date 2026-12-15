@@ -68,6 +68,12 @@ class ConsolidatedSecureStorage {
   /// In-memory cache of the decoded bundle for the current session.
   Map<String, String>? _cache;
 
+  /// Set to `true` if reading [bundleKey] from the OS Keychain threw an error
+  /// (e.g., user clicked "Deny" on macOS). When `true`, writes stay in memory
+  /// for the current session and NEVER overwrite [bundleKey] in the OS
+  /// Keychain, preventing accidental erasure of previously stored secrets.
+  bool _bundleLoadFailed = false;
+
   /// Tracks legacy keys already checked during this session so we never hit
   /// the OS Keychain twice for an absent legacy key.
   final Set<String> _checkedLegacyKeys = <String>{};
@@ -92,6 +98,7 @@ class ConsolidatedSecureStorage {
     if (_cache != null) return _cache!;
     try {
       final raw = await _backend.read(bundleKey);
+      _bundleLoadFailed = false;
       if (raw != null && raw.isNotEmpty) {
         final decoded = jsonDecode(raw);
         if (decoded is Map<String, dynamic>) {
@@ -102,8 +109,11 @@ class ConsolidatedSecureStorage {
         }
       }
     } catch (_) {
-      // Fall back to empty map if the OS keychain denies access or data is
-      // corrupted; callers treat missing secrets gracefully.
+      // OS Keychain denied access or threw an I/O error: keep an isolated
+      // session-only map and forbid overwriting the persisted bundle.
+      _bundleLoadFailed = true;
+      _cache = <String, String>{};
+      return _cache!;
     }
     _cache = <String, String>{};
     return _cache!;
@@ -111,6 +121,11 @@ class ConsolidatedSecureStorage {
 
   Future<void> _saveBundleLocked(Map<String, String> bundle) async {
     _cache = bundle;
+    if (_bundleLoadFailed) {
+      // Refuse to overwrite the real OS Keychain entry when we couldn't read
+      // its existing contents earlier in this session.
+      return;
+    }
     try {
       if (bundle.isEmpty) {
         await _backend.delete(bundleKey);
@@ -193,5 +208,6 @@ class ConsolidatedSecureStorage {
   /// Clears the in-memory cache (for example on explicit vault lock).
   void clearMemoryCache() {
     _cache = null;
+    _bundleLoadFailed = false;
   }
 }

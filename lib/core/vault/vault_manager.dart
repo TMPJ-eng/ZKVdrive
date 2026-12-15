@@ -22,6 +22,13 @@ enum VaultConflictStrategy {
   pullAndMerge,
 }
 
+/// Persistent store for the highest seen `index.enc` revision per `vaultId`,
+/// enabling rollback detection even across application restarts.
+abstract interface class VaultRevisionStore {
+  Future<int> readHighestRevision(String vaultId);
+  Future<void> writeHighestRevision(String vaultId, int revision);
+}
+
 /// High-level orchestrator for a ZKVdrive zero-knowledge vault.
 ///
 /// Coordinates [VaultCryptoEngine] and any [CloudStorageProvider] while
@@ -32,12 +39,17 @@ class VaultManager {
     required this._storage,
     required this._crypto,
     this.conflictStrategy = VaultConflictStrategy.pullAndMerge,
+    this.revisionStore,
     Random? random,
   }) : _random = random ?? Random.secure();
+
+  static const int maxVaultConfigBytes = 1 * 1024 * 1024; // 1 MiB
+  static const int maxVaultIndexBytes = 64 * 1024 * 1024; // 64 MiB
 
   final CloudStorageProvider _storage;
   final VaultCryptoEngine _crypto;
   final VaultConflictStrategy conflictStrategy;
+  final VaultRevisionStore? revisionStore;
   final Random _random;
 
   VaultConfig? _config;
@@ -207,6 +219,7 @@ class VaultManager {
 
     final encryptedBytes = await _collectBytes(
       _storage.downloadStream(VaultRemotePaths.vaultIndex),
+      maxBytes: maxVaultIndexBytes,
     );
     final decodedMap = _crypto.decryptMetadata(
       encryptedBytes,
@@ -215,6 +228,12 @@ class VaultManager {
     );
 
     final index = VaultIndex.fromJson(decodedMap);
+    if (revisionStore != null) {
+      final persisted = await revisionStore!.readHighestRevision(config.vaultId);
+      if (persisted > _highestSeenRevision) {
+        _highestSeenRevision = persisted;
+      }
+    }
     if (index.revision < _highestSeenRevision) {
       throw VaultSyncConflictException(
         'Remote index.enc rollback detected '
@@ -222,6 +241,9 @@ class VaultManager {
       );
     }
     _highestSeenRevision = index.revision;
+    if (revisionStore != null) {
+      await revisionStore!.writeHighestRevision(config.vaultId, index.revision);
+    }
     _index = index;
     _lastSyncedIndexMeta = remoteMeta;
     return index;
@@ -581,6 +603,12 @@ class VaultManager {
         _index = nextIndex;
         if (nextIndex.revision > _highestSeenRevision) {
           _highestSeenRevision = nextIndex.revision;
+          if (revisionStore != null) {
+            await revisionStore!.writeHighestRevision(
+              config.vaultId,
+              nextIndex.revision,
+            );
+          }
         }
         _lastSyncedIndexMeta = uploadedMeta;
         return nextIndex;
@@ -622,6 +650,7 @@ class VaultManager {
 
     final bytes = await _collectBytes(
       _storage.downloadStream(VaultRemotePaths.vaultConfig),
+      maxBytes: maxVaultConfigBytes,
     );
     return VaultConfig.fromJsonString(utf8.decode(bytes));
   }
@@ -646,9 +675,19 @@ class VaultManager {
 
   String _indexAad(String vaultId) => 'index.enc:$vaultId';
 
-  Future<Uint8List> _collectBytes(Stream<Uint8List> stream) async {
+  Future<Uint8List> _collectBytes(
+    Stream<Uint8List> stream, {
+    required int maxBytes,
+  }) async {
     final builder = BytesBuilder(copy: false);
+    var total = 0;
     await for (final chunk in stream) {
+      total += chunk.length;
+      if (total > maxBytes) {
+        throw FormatException(
+          'Remote metadata exceeds maximum allowed size ($maxBytes bytes).',
+        );
+      }
       builder.add(chunk);
     }
     return builder.takeBytes();

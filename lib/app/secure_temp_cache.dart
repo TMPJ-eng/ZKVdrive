@@ -7,8 +7,8 @@ import 'dart:typed_data';
 class SecureTempCache {
   final Set<String> _trackedPaths = {};
 
-  /// Deletes any orphaned `zkvdrive_preview_*` temp directories left behind by
-  /// a previous crash or unexpected termination.
+  /// Overwrites and deletes any orphaned `zkvdrive_preview_*` temp directories
+  /// left behind by a previous crash or unexpected termination.
   static Future<void> purgeOrphanedCaches([Directory? baseDir]) async {
     final root = baseDir ?? Directory.systemTemp;
     try {
@@ -17,6 +17,11 @@ class SecureTempCache {
         final name = entity.path.split(Platform.pathSeparator).last;
         if (entity is Directory && name.startsWith('zkvdrive_preview_')) {
           try {
+            await for (final child in entity.list(recursive: true)) {
+              if (child is File) {
+                await _secureDeleteFileStatic(child);
+              }
+            }
             await entity.delete(recursive: true);
           } catch (_) {}
         }
@@ -27,9 +32,13 @@ class SecureTempCache {
   /// Writes [bytes] into an isolated temporary file and tracks it for automatic
   /// wiping when [wipeFile] or [wipeAll] is called.
   Future<File> writeEphemeral(String filename, Uint8List bytes) async {
-    final safeName = filename.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+    final base = filename.split('/').last.split(r'\').last;
+    var safeName = base.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+    if (safeName.isEmpty || safeName == '.' || safeName == '..') {
+      safeName = 'preview.bin';
+    }
     final dir = await Directory.systemTemp.createTemp('zkvdrive_preview_');
-    final file = File('${dir.path}/$safeName');
+    final file = File('${dir.path}${Platform.pathSeparator}$safeName');
     await file.writeAsBytes(bytes, flush: true);
     _trackedPaths.add(dir.path);
     return file;
@@ -67,7 +76,9 @@ class SecureTempCache {
     }
   }
 
-  Future<void> _secureDeleteFile(File file) async {
+  Future<void> _secureDeleteFile(File file) => _secureDeleteFileStatic(file);
+
+  static Future<void> _secureDeleteFileStatic(File file) async {
     try {
       if (!await file.exists()) return;
       final length = await file.length();

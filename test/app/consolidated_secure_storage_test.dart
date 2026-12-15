@@ -4,10 +4,14 @@ import 'package:zkvdrive/app/consolidated_secure_storage.dart';
 class _RecordingKeychainBackend implements RawKeychainBackend {
   final Map<String, String> store = <String, String>{};
   final List<String> readKeys = <String>[];
+  bool failBundleRead = false;
 
   @override
   Future<String?> read(String key) async {
     readKeys.add(key);
+    if (failBundleRead && key == ConsolidatedSecureStorage.bundleKey) {
+      throw Exception('OS Keychain denied');
+    }
     return store[key];
   }
 
@@ -111,6 +115,26 @@ void main() {
 
       await storage.delete('b');
       expect(backend.store, isEmpty);
+    });
+
+    test('never overwrites persisted bundle when initial Keychain read fails',
+        () async {
+      final backend = _RecordingKeychainBackend();
+      backend.store[ConsolidatedSecureStorage.bundleKey] =
+          '{"existing_secret":"precious"}';
+      backend.failBundleRead = true;
+
+      final storage = ConsolidatedSecureStorage(backend: backend);
+      expect(await storage.read('existing_secret'), isNull);
+
+      // Writing a new key while Keychain read failed must stay in RAM and
+      // NEVER overwrite the real persisted bundle.
+      await storage.write('new_token', 'temp-val');
+      expect(await storage.read('new_token'), equals('temp-val'));
+      expect(
+        backend.store[ConsolidatedSecureStorage.bundleKey],
+        equals('{"existing_secret":"precious"}'),
+      );
     });
   });
 }

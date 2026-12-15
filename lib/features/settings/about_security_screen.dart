@@ -17,11 +17,13 @@ class AboutSecurityScreen extends StatefulWidget {
     this.updateChecker,
     this.currentVersionOverride,
     this.openInstallerOverride,
+    this.onBeforeRestart,
   });
 
   final UpdateCheckerService? updateChecker;
   final String? currentVersionOverride;
   final Future<bool> Function(File file)? openInstallerOverride;
+  final Future<void> Function()? onBeforeRestart;
 
   static final Uri githubRepoUri =
       Uri.parse('https://github.com/TMPJ-eng/ZKVdrive');
@@ -384,10 +386,15 @@ class _AboutSecurityScreenState extends State<AboutSecurityScreen> {
                               const SizedBox(height: 10),
                               FilledButton.icon(
                                 key: const Key('about_restart_update_button'),
-                                onPressed: () => _checker
-                                    .applyStagedDesktopUpdateAndRestart(
-                                  _stagedMacOsUpdate!,
-                                ),
+                                onPressed: () async {
+                                  try {
+                                    await widget.onBeforeRestart?.call();
+                                  } catch (_) {}
+                                  await _checker
+                                      .applyStagedDesktopUpdateAndRestart(
+                                    _stagedMacOsUpdate!,
+                                  );
+                                },
                                 icon: const Icon(Icons.restart_alt_rounded),
                                 label: Text(l10n.restartToUpdateButton),
                               ),

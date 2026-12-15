@@ -362,7 +362,29 @@ class UpdateCheckerService {
   /// single pass, and verifies it against `SHA256SUMS.txt` when published.
   ///
   /// If verification fails, the downloaded file is immediately deleted and an
-  /// [UpdateCheckException] is thrown.
+  /// Validates that an update asset or checksum URL uses HTTPS on an official
+  /// GitHub download host so a tampered response cannot redirect downloads to
+  /// an untrusted origin.
+  static bool isAllowedGitHubDownloadUrl(Uri uri) {
+    if (uri.scheme.toLowerCase() != 'https') return false;
+    final host = uri.host.toLowerCase();
+    return host == 'github.com' ||
+        host == 'api.github.com' ||
+        host == 'objects.githubusercontent.com' ||
+        host == 'release-assets.githubusercontent.com' ||
+        host.endsWith('.githubusercontent.com');
+  }
+
+  /// Escapes a string for safe embedding inside a PowerShell single-quoted
+  /// literal (`'...'`), where no variable (`$`) or backtick expansion occurs.
+  static String escapePowerShellSingleQuoted(String value) =>
+      value.replaceAll("'", "''");
+
+  /// Downloads [update.downloadUrl] to [destinationDir] (or a temporary folder),
+  /// computes its SHA-256 in streaming, and verifies it against `SHA256SUMS.txt`
+  /// when published by the release. If the checksum does not match, the
+  /// downloaded file is immediately deleted and an [UpdateCheckException] is
+  /// thrown.
   Future<DownloadedUpdateResult> downloadAndVerifyUpdate({
     required UpdateCheckResult update,
     Directory? destinationDir,
@@ -372,6 +394,11 @@ class UpdateCheckerService {
     if (downloadUrl == null) {
       throw const UpdateCheckException(
         'No downloadable binary asset is available for this platform.',
+      );
+    }
+    if (!isAllowedGitHubDownloadUrl(downloadUrl)) {
+      throw UpdateCheckException(
+        'Refusing to download update from untrusted URL: $downloadUrl',
       );
     }
 
@@ -447,6 +474,12 @@ class UpdateCheckerService {
       if (await partFile.exists()) await partFile.delete();
       throw const UpdateCheckException(
         'Release does not provide SHA256SUMS.txt; refusing unverified binary.',
+      );
+    }
+    if (!isAllowedGitHubDownloadUrl(checksumsUrl)) {
+      if (await partFile.exists()) await partFile.delete();
+      throw UpdateCheckException(
+        'Refusing to fetch SHA256SUMS.txt from untrusted URL: $checksumsUrl',
       );
     }
 
@@ -634,11 +667,13 @@ class UpdateCheckerService {
     await extractDir.create(recursive: true);
 
     try {
+      final safeZip = escapePowerShellSingleQuoted(zipFile.path);
+      final safeDest = escapePowerShellSingleQuoted(extractDir.path);
       final extract = await Process.run('powershell', [
         '-NoProfile',
         '-NonInteractive',
         '-Command',
-        'Expand-Archive -LiteralPath "${zipFile.path}" -DestinationPath "${extractDir.path}" -Force',
+        "Expand-Archive -LiteralPath '$safeZip' -DestinationPath '$safeDest' -Force",
       ]);
       if (extract.exitCode != 0) {
         await stagingRoot.delete(recursive: true);
@@ -719,15 +754,27 @@ class UpdateCheckerService {
     StagedDesktopUpdate staged,
   ) async {
     if (staged.platform == 'macos') {
+      // Atomic rollback-safe swap: stage into "$1.new", back up "$1" to
+      // "$1.bak", move "$1.new" into place, and restore "$1.bak" on error.
       await Process.start(
         '/bin/sh',
         [
           '-c',
           'sleep 1; '
-              'rm -rf "\$1" && '
-              'ditto "\$2" "\$1" && '
-              'rm -rf "\$3"; '
-              'open -n "\$1"',
+              'target="\$1"; staged="\$2"; root="\$3"; '
+              'new_app="\${target}.new"; bak_app="\${target}.bak"; '
+              'rm -rf "\$new_app" "\$bak_app"; '
+              'if ditto "\$staged" "\$new_app"; then '
+              '  if mv "\$target" "\$bak_app" && mv "\$new_app" "\$target"; then '
+              '    rm -rf "\$bak_app" "\$root"; '
+              '  else '
+              '    [ -d "\$bak_app" ] && [ ! -d "\$target" ] && mv "\$bak_app" "\$target"; '
+              '    rm -rf "\$new_app" "\$root"; '
+              '  fi; '
+              'else '
+              '  rm -rf "\$new_app" "\$root"; '
+              'fi; '
+              'open -n "\$target"',
           '--',
           staged.targetPath,
           staged.stagedPath,
@@ -739,17 +786,39 @@ class UpdateCheckerService {
     }
 
     if (staged.platform == 'windows') {
-      final script = File('${staged.stagingRootDir.path}\\apply_update.bat');
+      // Parameterized PowerShell script with arguments passed via argv —
+      // eliminates cmd.exe / batch metacharacter injection (%, &, ^, ", $).
+      final script = File('${staged.stagingRootDir.path}\\apply_update.ps1');
       await script.writeAsString(
-        '@echo off\r\n'
-        'timeout /t 2 /nobreak >nul\r\n'
-        'xcopy /E /Y /I /Q "${staged.stagedPath}\\*" "${staged.targetPath}\\" >nul\r\n'
-        'start "" "${staged.executablePath}"\r\n'
-        'rmdir /S /Q "${staged.stagingRootDir.path}"\r\n',
+        'param(\r\n'
+        '  [Parameter(Mandatory=\$true)][string]\$StagedPath,\r\n'
+        '  [Parameter(Mandatory=\$true)][string]\$TargetPath,\r\n'
+        '  [Parameter(Mandatory=\$true)][string]\$ExecutablePath,\r\n'
+        '  [Parameter(Mandatory=\$true)][string]\$StagingRoot\r\n'
+        ')\r\n'
+        'Start-Sleep -Seconds 2\r\n'
+        'Copy-Item -LiteralPath (Join-Path \$StagedPath "*") -Destination \$TargetPath -Recurse -Force\r\n'
+        'Start-Process -FilePath \$ExecutablePath\r\n'
+        'Remove-Item -LiteralPath \$StagingRoot -Recurse -Force -ErrorAction SilentlyContinue\r\n',
       );
       await Process.start(
-        'cmd.exe',
-        ['/c', script.path],
+        'powershell',
+        [
+          '-NoProfile',
+          '-NonInteractive',
+          '-ExecutionPolicy',
+          'Bypass',
+          '-File',
+          script.path,
+          '-StagedPath',
+          staged.stagedPath,
+          '-TargetPath',
+          staged.targetPath,
+          '-ExecutablePath',
+          staged.executablePath,
+          '-StagingRoot',
+          staged.stagingRootDir.path,
+        ],
         mode: ProcessStartMode.detached,
       );
       exit(0);
@@ -793,7 +862,10 @@ class UpdateCheckerService {
         final url = asset['browser_download_url'] as String?;
         final size = asset['size'] is int ? asset['size'] as int : null;
         if (url != null && preferred.hasMatch(name) && !name.endsWith('.sha256')) {
-          return _MatchedAsset(name: name, url: Uri.parse(url), size: size);
+          final parsed = Uri.tryParse(url);
+          if (parsed != null && isAllowedGitHubDownloadUrl(parsed)) {
+            return _MatchedAsset(name: name, url: parsed, size: size);
+          }
         }
       }
     }
@@ -824,11 +896,14 @@ class UpdateCheckerService {
         final url = asset['browser_download_url'] as String?;
         final size = asset['size'] is int ? asset['size'] as int : null;
         if (url != null && pattern.hasMatch(name) && !name.endsWith('.sha256')) {
-          return _MatchedAsset(
-            name: name,
-            url: Uri.parse(url),
-            size: size,
-          );
+          final parsed = Uri.tryParse(url);
+          if (parsed != null && isAllowedGitHubDownloadUrl(parsed)) {
+            return _MatchedAsset(
+              name: name,
+              url: parsed,
+              size: size,
+            );
+          }
         }
       }
     }
@@ -840,7 +915,10 @@ class UpdateCheckerService {
       final name = (asset['name'] as String? ?? '').trim();
       final url = asset['browser_download_url'] as String?;
       if (url != null && name.toUpperCase() == 'SHA256SUMS.TXT') {
-        return Uri.parse(url);
+        final parsed = Uri.tryParse(url);
+        if (parsed != null && isAllowedGitHubDownloadUrl(parsed)) {
+          return parsed;
+        }
       }
     }
     return null;

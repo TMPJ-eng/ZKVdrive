@@ -83,19 +83,34 @@ class WebDavStorageProvider implements CloudStorageProvider {
 
   static bool _isPrivateOrLocalHost(String host) {
     final lower = host.toLowerCase();
-    if (lower == 'localhost' ||
-        lower == '127.0.0.1' ||
-        lower == '::1' ||
-        lower.endsWith('.local')) {
+    if (lower == 'localhost' || lower.endsWith('.local')) {
       return true;
     }
-    if (lower.startsWith('10.') || lower.startsWith('192.168.')) {
-      return true;
+    // Strip IPv6 brackets if present (e.g. "[::1]").
+    final normalized = (lower.startsWith('[') && lower.endsWith(']'))
+        ? lower.substring(1, lower.length - 1)
+        : lower;
+    final ip = InternetAddress.tryParse(normalized);
+    if (ip == null) {
+      // Public hostnames (including deceptive ones like "10.attacker.com" or
+      // "192.168.evil.org") are NOT private IPs and must use HTTPS.
+      return false;
     }
-    final m172 = RegExp(r'^172\.(\d{1,3})\.').firstMatch(lower);
-    if (m172 != null) {
-      final second = int.tryParse(m172.group(1)!) ?? -1;
-      if (second >= 16 && second <= 31) return true;
+    if (ip.isLoopback || ip.isLinkLocal) return true;
+    final bytes = ip.rawAddress;
+    if (ip.type == InternetAddressType.IPv4 && bytes.length == 4) {
+      // 10.0.0.0/8
+      if (bytes[0] == 10) return true;
+      // 172.16.0.0/12
+      if (bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31) return true;
+      // 192.168.0.0/16
+      if (bytes[0] == 192 && bytes[1] == 168) return true;
+      return false;
+    }
+    if (ip.type == InternetAddressType.IPv6 && bytes.length == 16) {
+      // Unique local addresses fc00::/7
+      if ((bytes[0] & 0xfe) == 0xfc) return true;
+      return false;
     }
     return false;
   }
@@ -564,7 +579,18 @@ class WebDavStorageProvider implements CloudStorageProvider {
       caseSensitive: false,
     );
     final m = regex.firstMatch(xml);
-    return m?.group(2)?.trim();
+    final raw = m?.group(2)?.trim();
+    if (raw == null) return null;
+    return _decodeXmlEntities(raw);
+  }
+
+  static String _decodeXmlEntities(String value) {
+    return value
+        .replaceAll('&quot;', '"')
+        .replaceAll('&apos;', "'")
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>')
+        .replaceAll('&amp;', '&');
   }
 
   static String _stripTrailingSlash(String path) {

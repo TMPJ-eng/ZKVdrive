@@ -52,14 +52,31 @@ class ZKVdriveApp extends StatefulWidget {
 }
 
 class _ZKVdriveAppState extends State<ZKVdriveApp> with WidgetsBindingObserver {
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  AppStage? _lastStage;
+
   @override
   void initState() {
     super.initState();
+    _lastStage = widget.controller.stage;
+    widget.controller.addListener(_onControllerChanged);
     WidgetsBinding.instance.addObserver(this);
+  }
+
+  void _onControllerChanged() {
+    final stage = widget.controller.stage;
+    // When transitioning out of unlocked (e.g. inactivity auto-lock or manual
+    // lock), immediately pop any pushed routes such as SecureViewerScreen so
+    // decrypted previews can never remain visible on top of UnlockVaultScreen.
+    if (_lastStage == AppStage.unlocked && stage != AppStage.unlocked) {
+      _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    }
+    _lastStage = stage;
   }
 
   @override
   void dispose() {
+    widget.controller.removeListener(_onControllerChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -244,6 +261,7 @@ class _ZKVdriveAppState extends State<ZKVdriveApp> with WidgetsBindingObserver {
         listenable: widget.controller,
         builder: (context, _) {
           return MaterialApp(
+            navigatorKey: _navigatorKey,
             title: 'ZKVdrive',
             debugShowCheckedModeBanner: false,
             theme: ZkvAppTheme.light(),
@@ -376,6 +394,7 @@ class _GoogleDriveSetupDialogState extends State<_GoogleDriveSetupDialog> {
             const SizedBox(height: 10),
             TextField(
               controller: _clientSecretCtrl,
+              obscureText: true,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 labelText: l10n.googleClientSecretLabel,
