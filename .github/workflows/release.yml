@@ -203,12 +203,48 @@ jobs:
           path: dist/ZKVdrive-*.apk
 
   # ---------------------------------------------------------------------------
+  # 4b. iOS build (unsigned .ipa for SideStore / AltStore / TrollStore)
+  # ---------------------------------------------------------------------------
+  build-ios:
+    name: Build iOS (unsigned IPA)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Build iOS release (no codesign)
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          flutter build ios --release --no-codesign \
+            --build-name="$VERSION" \
+            --dart-define=GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_CLIENT_ID }}
+
+      - name: Package unsigned IPA (SideStore / AltStore / TrollStore)
+        run: |
+          mkdir -p dist/Payload
+          cp -R build/ios/iphoneos/Runner.app dist/Payload/
+          cd dist
+          zip -r -q "ZKVdrive-${{ github.ref_name }}-ios-unsigned.ipa" Payload
+          rm -rf Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zkvdrive-ios
+          path: dist/ZKVdrive-*.ipa
+
+  # ---------------------------------------------------------------------------
   # 5. Generate SHA256SUMS.txt & Publish GitHub Release on TMPJ-eng/ZKVdrive
   # ---------------------------------------------------------------------------
   publish-release:
     name: Publish GitHub Release
     runs-on: ubuntu-latest
-    needs: [build-linux, build-windows, build-macos, build-android]
+    needs: [build-linux, build-windows, build-macos, build-android, build-ios]
     permissions:
       contents: write
 

@@ -26,6 +26,16 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
+	<key>NSFaceIDUsageDescription</key>
+	<string>ZKVdrive uses Face ID to unlock your encrypted vault key from the hardware Secure Enclave.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>ZKVdrive uses your local network only when you connect to a local WebDAV or NAS server.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>ZKVdrive accesses your photo library only when you choose photos or videos to encrypt and upload.</string>
+	<key>UIFileSharingEnabled</key>
+	<true/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
