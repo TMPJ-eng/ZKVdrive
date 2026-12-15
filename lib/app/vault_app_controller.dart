@@ -160,6 +160,18 @@ class _FolderBatchState {
   String? rootFolderId;
   int completedFiles = 0;
   int completedBytes = 0;
+  int _nextToken = 0;
+  final Map<int, int> inFlightBytes = <int, int>{};
+
+  int allocateToken() => _nextToken++;
+
+  int get totalBytesProcessed {
+    var sum = completedBytes;
+    for (final v in inFlightBytes.values) {
+      sum += v;
+    }
+    return sum;
+  }
 }
 
 /// Central application state controller coordinating [CloudStorageProvider],
@@ -1163,8 +1175,12 @@ class VaultAppController extends ChangeNotifier {
     final batch = (_folderBatch != null && _folderBatch!.accountId == effectiveAccountId)
         ? _folderBatch
         : null;
+    final uploadToken = batch?.allocateToken();
 
     TransferProgress buildProgress(int processed, int total) {
+      if (batch != null && uploadToken != null) {
+        batch.inFlightBytes[uploadToken] = processed;
+      }
       final displayFileName =
           (vaultLabel != null && vaultLabel.isNotEmpty && effectiveAccountId != _activeAccount?.id)
               ? '$vaultLabel • $name'
@@ -1177,8 +1193,7 @@ class VaultAppController extends ChangeNotifier {
         batchLabel: batch?.label,
         batchCompletedFiles: batch?.completedFiles,
         batchTotalFiles: batch?.totalFiles,
-        batchBytesProcessed:
-            batch != null ? batch.completedBytes + processed : null,
+        batchBytesProcessed: batch?.totalBytesProcessed,
         batchTotalBytes: batch?.totalBytes,
         targetAccountId: effectiveAccountId,
         targetFolderId: batch?.rootFolderId ?? folderId,
@@ -1215,13 +1230,34 @@ class VaultAppController extends ChangeNotifier {
       if (effectiveAccountId == _activeAccount?.id) {
         _lastSyncedAt = DateTime.now().toUtc();
       }
+      if (batch != null && uploadToken != null) {
+        batch.inFlightBytes.remove(uploadToken);
+        batch.completedFiles += 1;
+        batch.completedBytes += plaintextSize;
+        _activeTransfer = TransferProgress(
+          fileName: _activeTransfer?.fileName ?? name,
+          isUpload: true,
+          bytesProcessed: plaintextSize,
+          totalBytes: plaintextSize,
+          batchLabel: batch.label,
+          batchCompletedFiles: batch.completedFiles,
+          batchTotalFiles: batch.totalFiles,
+          batchBytesProcessed: batch.totalBytesProcessed,
+          batchTotalBytes: batch.totalBytes,
+          targetAccountId: effectiveAccountId,
+          targetFolderId: batch.rootFolderId ?? folderId,
+        );
+        notifyListeners();
+      }
       await _autoMirrorUploadedFile(
         manager,
         uploaded,
         sourceAccountId: effectiveAccountId,
       );
     } finally {
-      if (batch == null) {
+      if (batch != null && uploadToken != null) {
+        batch.inFlightBytes.remove(uploadToken);
+      } else if (batch == null) {
         _activeTransfer = null;
         notifyListeners();
       }

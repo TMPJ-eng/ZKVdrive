@@ -284,5 +284,49 @@ void main() {
         iphone.lock();
       }
     });
+
+    test('concurrent parallel uploads commit individually with zero ETag conflicts',
+        () async {
+      final cloud = MockCloudStorageProvider();
+      await cloud.connect();
+      final vault = VaultManager(
+        storage: cloud,
+        crypto: crypto,
+        conflictStrategy: VaultConflictStrategy.failOnConflict,
+      );
+
+      await vault.createVault(
+        'Parallel-Upload-Password-2026!',
+        profile: Argon2Profile.interactive,
+      );
+
+      try {
+        final uploads = List.generate(8, (i) {
+          final data = Uint8List.fromList(utf8.encode('mini-file-payload-$i'));
+          return vault.uploadFile(
+            name: 'mini_$i.txt',
+            plaintextStream: Stream.value(data),
+            plaintextSize: data.length,
+            mimeType: 'text/plain',
+          );
+        });
+
+        final entries = await Future.wait(uploads);
+        expect(entries.length, equals(8));
+        expect(vault.currentIndex.files.length, equals(8));
+        expect(
+          vault.currentIndex.files.map((f) => f.name),
+          unorderedEquals([for (var i = 0; i < 8; i++) 'mini_$i.txt']),
+        );
+
+        for (var i = 0; i < 8; i++) {
+          final entry = entries[i];
+          final decrypted = await _collect(vault.downloadFile(entry.id));
+          expect(utf8.decode(decrypted), equals('mini-file-payload-$i'));
+        }
+      } finally {
+        vault.lock();
+      }
+    });
   });
 }

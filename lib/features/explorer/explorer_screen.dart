@@ -229,8 +229,11 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
       final rootVaultFolderId = createdRoot?.id ?? parentFolderId;
       widget.controller.updateFolderBatchRootFolder(rootVaultFolderId);
 
-      // Cache created subfolder IDs by relative path to avoid duplicate lookups.
+      // Pre-create all needed subfolders once so the parallel file workers can
+      // encrypt & upload blobs concurrently without creating duplicate folders.
       final folderIdByRelPath = <String, String?>{'': rootVaultFolderId};
+      final queuedItems =
+          <({File file, String name, int size, String? folderId})>[];
 
       for (final item in scan.files) {
         String? currentParentId = rootVaultFolderId;
@@ -249,27 +252,57 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
             folderIdByRelPath[pathAcc] = currentParentId;
           }
         }
-
-        await widget.controller.uploadFile(
+        queuedItems.add((
+          file: item.file,
           name: item.name,
-          plaintextStream: item.file.openRead(),
-          plaintextSize: item.size,
-          mimeType: _guessMimeType(item.name),
+          size: item.size,
           folderId: currentParentId,
-          accountId: accountId,
-        );
-        uploadedCount += 1;
-        widget.controller.advanceFolderBatchFile(item.size);
+        ));
       }
+
+      // Upload up to 4 files in parallel (each file commits immediately to
+      // index.enc via VaultManager's serialized commit queue — no batching).
+      const maxConcurrentUploads = 4;
+      var nextIndex = 0;
+      var failedCount = 0;
+
+      Future<void> worker() async {
+        while (true) {
+          if (nextIndex >= queuedItems.length) return;
+          final task = queuedItems[nextIndex++];
+          try {
+            await widget.controller.uploadFile(
+              name: task.name,
+              plaintextStream: task.file.openRead(),
+              plaintextSize: task.size,
+              mimeType: _guessMimeType(task.name),
+              folderId: task.folderId,
+              accountId: accountId,
+            );
+            uploadedCount += 1;
+          } catch (_) {
+            failedCount += 1;
+          }
+        }
+      }
+
+      final workerCount = queuedItems.length < maxConcurrentUploads
+          ? queuedItems.length
+          : maxConcurrentUploads;
+      await Future.wait([
+        for (var i = 0; i < workerCount; i++) worker(),
+      ]);
 
       if (mounted) {
         final pct = scan.totalFiles == 0
             ? 100
             : ((uploadedCount / scan.totalFiles) * 100).round();
+        final errSuffix =
+            failedCount > 0 ? ' • $failedCount erreur(s)' : '';
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Dossier "$folderName" : $pct % ($uploadedCount/${scan.totalFiles} fichiers envoyés)',
+              'Dossier "$folderName" : $pct % ($uploadedCount/${scan.totalFiles} fichiers envoyés$errSuffix)',
             ),
           ),
         );
@@ -432,8 +465,11 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     );
 
     var uploadedCount = 0;
+    var failedCount = 0;
     try {
       final folderIdByRelPath = <String, String?>{'': folder.id};
+      final queuedItems =
+          <({File file, String name, int size, String? folderId})>[];
       for (final item in missing) {
         String? currentParentId = folder.id;
         var pathAcc = '';
@@ -451,26 +487,50 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
             folderIdByRelPath[pathAcc] = currentParentId;
           }
         }
-
-        await widget.controller.uploadFile(
+        queuedItems.add((
+          file: item.file,
           name: item.name,
-          plaintextStream: item.file.openRead(),
-          plaintextSize: item.size,
-          mimeType: _guessMimeType(item.name),
+          size: item.size,
           folderId: currentParentId,
-          accountId: targetAccountId,
-        );
-        uploadedCount += 1;
-        widget.controller.advanceFolderBatchFile(item.size);
+        ));
       }
 
+      const maxConcurrentUploads = 4;
+      var nextIndex = 0;
+
+      Future<void> worker() async {
+        while (true) {
+          if (nextIndex >= queuedItems.length) return;
+          final task = queuedItems[nextIndex++];
+          try {
+            await widget.controller.uploadFile(
+              name: task.name,
+              plaintextStream: task.file.openRead(),
+              plaintextSize: task.size,
+              mimeType: _guessMimeType(task.name),
+              folderId: task.folderId,
+              accountId: targetAccountId,
+            );
+            uploadedCount += 1;
+          } catch (_) {
+            failedCount += 1;
+          }
+        }
+      }
+
+      final workerCount = queuedItems.length < maxConcurrentUploads
+          ? queuedItems.length
+          : maxConcurrentUploads;
+      await Future.wait([
+        for (var i = 0; i < workerCount; i++) worker(),
+      ]);
+
       if (mounted) {
+        final msg = failedCount > 0
+            ? 'Dossier "${folder.name}" : +$uploadedCount/${missing.length} fichier(s) ($failedCount erreur(s))'
+            : 'Dossier "${folder.name}" complété à 100 % (+$uploadedCount fichier(s))';
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Dossier "${folder.name}" complété à 100 % (+$uploadedCount fichier(s))',
-            ),
-          ),
+          SnackBar(content: Text(msg)),
         );
       }
     } catch (e) {

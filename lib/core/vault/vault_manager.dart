@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
@@ -57,6 +58,23 @@ class VaultManager {
   VaultIndex? _index;
   RemoteFileMetadata? _lastSyncedIndexMeta;
   int _highestSeenRevision = 0;
+
+  /// Serializes `index.enc` read-modify-write commits so multiple parallel
+  /// `uploadFile()` calls encrypt & upload their `blobs/<uuid>.enc` concurrently
+  /// without racing on `index.enc`'s ETag.
+  Future<void> _indexCommitQueue = Future<void>.value();
+
+  Future<T> _runIndexCommitSerialized<T>(Future<T> Function() action) {
+    final completer = Completer<T>();
+    _indexCommitQueue = _indexCommitQueue.then((_) async {
+      try {
+        completer.complete(await action());
+      } catch (e, st) {
+        completer.completeError(e, st);
+      }
+    });
+    return completer.future;
+  }
 
   bool get isUnlocked => _masterKey != null && _config != null && _index != null;
   VaultConfig? get config => _config;
@@ -561,6 +579,12 @@ class VaultManager {
   /// Verifies the remote ETag / `modifiedAt` of `index.enc` before applying
   /// [mutate] and uploading the new encrypted `index.enc`.
   Future<VaultIndex> _commitIndexMutation(
+    VaultIndex Function(VaultIndex current) mutate,
+  ) {
+    return _runIndexCommitSerialized(() => _commitIndexMutationUnlocked(mutate));
+  }
+
+  Future<VaultIndex> _commitIndexMutationUnlocked(
     VaultIndex Function(VaultIndex current) mutate,
   ) async {
     final masterKey = _requireMasterKey();
