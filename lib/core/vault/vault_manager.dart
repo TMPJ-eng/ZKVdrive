@@ -293,6 +293,76 @@ class VaultManager {
     return entry;
   }
 
+  /// Ensures all nested [relativeFolderPaths] (each a list of folder names
+  /// relative to [baseParentId]) exist inside `index.enc` in **ONE SINGLE
+  /// atomic `index.enc` commit** — avoiding hundreds of sequential HTTP writes
+  /// when uploading large nested directories.
+  ///
+  /// Existing folders with matching `(parentId, name)` are reused without
+  /// creating duplicates. Returns a map of `'seg1/seg2/...' -> folderId`.
+  Future<Map<String, String>> ensureFolderTree({
+    required String? baseParentId,
+    required List<List<String>> relativeFolderPaths,
+  }) async {
+    _requireMasterKey();
+    final resolvedIds = <String, String>{};
+    if (relativeFolderPaths.isEmpty) return resolvedIds;
+
+    await _commitIndexMutation((current) {
+      final now = DateTime.now().toUtc();
+      final folders = [...current.folders];
+      var addedAny = false;
+
+      for (final segments in relativeFolderPaths) {
+        String? cursorParent = baseParentId;
+        final pathParts = <String>[];
+        for (final rawName in segments) {
+          final name = rawName.trim();
+          if (name.isEmpty) continue;
+          pathParts.add(name);
+          final key = pathParts.join('/');
+          final cached = resolvedIds[key];
+          if (cached != null) {
+            cursorParent = cached;
+            continue;
+          }
+          final existingIdx = folders.indexWhere(
+            (f) => f.parentId == cursorParent && f.name == name,
+          );
+          if (existingIdx != -1) {
+            final id = folders[existingIdx].id;
+            resolvedIds[key] = id;
+            cursorParent = id;
+          } else {
+            final newFolder = VaultFolderEntry(
+              id: _generateUuidV4(),
+              name: name,
+              parentId: cursorParent,
+              createdAt: now,
+              modifiedAt: now,
+            );
+            folders.add(newFolder);
+            resolvedIds[key] = newFolder.id;
+            cursorParent = newFolder.id;
+            addedAny = true;
+          }
+        }
+      }
+
+      if (!addedAny) {
+        return current;
+      }
+
+      return current.copyWith(
+        revision: current.revision + 1,
+        updatedAt: DateTime.now().toUtc(),
+        folders: folders,
+      );
+    });
+
+    return resolvedIds;
+  }
+
   /// Encrypts [plaintextStream] in 64 KiB streaming chunks, uploads it to
   /// `blobs/<uuid>.enc`, and records the file entry in `index.enc` (checking
   /// remote ETag / `modifiedAt` first).
@@ -675,7 +745,11 @@ class VaultManager {
         await syncIndex();
       }
 
-      final nextIndex = mutate(_requireIndex());
+      final currentIndex = _requireIndex();
+      final nextIndex = mutate(currentIndex);
+      if (identical(nextIndex, currentIndex)) {
+        return currentIndex;
+      }
       final encryptedBytes = _crypto.encryptMetadata(
         nextIndex.toJson(),
         masterKey: masterKey,

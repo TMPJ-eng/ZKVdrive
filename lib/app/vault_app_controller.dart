@@ -1228,6 +1228,35 @@ class VaultAppController extends ChangeNotifier {
     return manager.currentIndex;
   }
 
+  /// Ensures an entire nested folder tree exists in ONE SINGLE `index.enc`
+  /// commit (fast and atomic even for hundreds of subfolders).
+  Future<Map<String, String>> ensureFolderTree({
+    required String? baseParentId,
+    required List<List<String>> relativeFolderPaths,
+    String? accountId,
+  }) async {
+    recordUserActivity();
+    final effectiveAccountId = accountId ?? _activeAccount?.id;
+    final manager = _resolveManagerForAccount(effectiveAccountId);
+    if (manager == null) return const {};
+    _errorMessage = null;
+    try {
+      final result = await manager.ensureFolderTree(
+        baseParentId: baseParentId,
+        relativeFolderPaths: relativeFolderPaths,
+      );
+      if (effectiveAccountId == _activeAccount?.id) {
+        _lastSyncedAt = DateTime.now().toUtc();
+      }
+      notifyListeners();
+      return result;
+    } catch (e) {
+      _errorMessage = e.toString();
+      notifyListeners();
+      rethrow;
+    }
+  }
+
   /// Returns an existing subfolder named [name] under [parentId], or creates it.
   Future<VaultFolderEntry?> ensureFolderByName({
     required String name,

@@ -378,5 +378,48 @@ void main() {
         vault.lock();
       }
     });
+
+    test('ensureFolderTree creates deep nested folders in 1 single commit and reuses existing ones',
+        () async {
+      final cloud = MockCloudStorageProvider();
+      await cloud.connect();
+      final vault = VaultManager(storage: cloud, crypto: crypto);
+
+      await vault.createVault(
+        'Tree-Commit-Password-2026!',
+        profile: Argon2Profile.interactive,
+      );
+
+      try {
+        final revBefore = vault.currentIndex.revision;
+        final paths = <List<String>>[
+          for (var i = 0; i < 15; i++) ['BigFolder', 'Sub_$i', 'Nested_$i'],
+        ];
+
+        final first = await vault.ensureFolderTree(
+          baseParentId: null,
+          relativeFolderPaths: paths,
+        );
+        // 1 root + 15 Sub_i + 15 Nested_i = 31 folders created in ONE revision bump!
+        expect(vault.currentIndex.folders.length, equals(31));
+        expect(vault.currentIndex.revision, equals(revBefore + 1));
+        expect(first['BigFolder'], isNotNull);
+        expect(first['BigFolder/Sub_14/Nested_14'], isNotNull);
+
+        // Calling again with the exact same tree reuses all folders with ZERO new revision!
+        final second = await vault.ensureFolderTree(
+          baseParentId: null,
+          relativeFolderPaths: paths,
+        );
+        expect(vault.currentIndex.folders.length, equals(31));
+        expect(vault.currentIndex.revision, equals(revBefore + 1));
+        expect(
+          second['BigFolder/Sub_14/Nested_14'],
+          equals(first['BigFolder/Sub_14/Nested_14']),
+        );
+      } finally {
+        vault.lock();
+      }
+    });
   });
 }
