@@ -328,5 +328,55 @@ void main() {
         vault.lock();
       }
     });
+
+    test('moveFolder moves folders cleanly and rejects self/descendant cycles',
+        () async {
+      final cloud = MockCloudStorageProvider();
+      await cloud.connect();
+      final vault = VaultManager(storage: cloud, crypto: crypto);
+
+      await vault.createVault(
+        'Move-Folder-Password-2026!',
+        profile: Argon2Profile.interactive,
+      );
+
+      try {
+        final f1 = await vault.createFolder(name: 'Dossier 1');
+        final f2 = await vault.createFolder(name: 'Dossier 2');
+        final childOfF1 =
+            await vault.createFolder(name: 'Sous-dossier', parentId: f1.id);
+
+        // Move Dossier 1 into Dossier 2
+        final moved = await vault.moveFolder(
+          folderId: f1.id,
+          targetParentId: f2.id,
+        );
+        expect(moved.parentId, equals(f2.id));
+
+        // Reject moving Dossier 2 into Dossier 1 or Sous-dossier (cycle)
+        await expectLater(
+          vault.moveFolder(folderId: f2.id, targetParentId: f1.id),
+          throwsArgumentError,
+        );
+        await expectLater(
+          vault.moveFolder(folderId: f2.id, targetParentId: childOfF1.id),
+          throwsArgumentError,
+        );
+        // Reject self-move
+        await expectLater(
+          vault.moveFolder(folderId: f1.id, targetParentId: f1.id),
+          throwsArgumentError,
+        );
+
+        // Move Dossier 1 back to vault root (null)
+        final backToRoot = await vault.moveFolder(
+          folderId: f1.id,
+          targetParentId: null,
+        );
+        expect(backToRoot.parentId, isNull);
+      } finally {
+        vault.lock();
+      }
+    });
   });
 }

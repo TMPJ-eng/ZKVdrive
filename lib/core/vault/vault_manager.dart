@@ -437,6 +437,70 @@ class VaultManager {
     return updatedEntry;
   }
 
+  /// Moves a folder to [targetParentId] (`null` for vault root), rejecting
+  /// self-moves or moves into any of its own descendants (prevents cycles).
+  Future<VaultFolderEntry> moveFolder({
+    required String folderId,
+    required String? targetParentId,
+  }) async {
+    _requireMasterKey();
+    late VaultFolderEntry updatedEntry;
+
+    await _commitIndexMutation((current) {
+      final idx = current.folders.indexWhere((f) => f.id == folderId);
+      if (idx == -1) {
+        throw VaultEntryNotFoundException(
+          'Folder not found in index: $folderId',
+        );
+      }
+      if (targetParentId == folderId) {
+        throw ArgumentError('Cannot move a folder into itself.');
+      }
+      if (targetParentId != null) {
+        final targetExists =
+            current.folders.any((f) => f.id == targetParentId);
+        if (!targetExists) {
+          throw VaultEntryNotFoundException(
+            'Target parent folder not found: $targetParentId',
+          );
+        }
+        // Walk up ancestors of targetParentId to guarantee no cycle is created.
+        String? cursor = targetParentId;
+        final visited = <String>{};
+        while (cursor != null && visited.add(cursor)) {
+          if (cursor == folderId) {
+            throw ArgumentError(
+              'Cannot move a folder into one of its own subfolders.',
+            );
+          }
+          final parentIdx = current.folders.indexWhere((f) => f.id == cursor);
+          if (parentIdx == -1) break;
+          cursor = current.folders[parentIdx].parentId;
+        }
+      }
+
+      if (current.folders[idx].parentId == targetParentId) {
+        updatedEntry = current.folders[idx];
+        return current;
+      }
+
+      final updatedFolders = [...current.folders];
+      updatedEntry = updatedFolders[idx].copyWith(
+        parentId: targetParentId,
+        modifiedAt: DateTime.now().toUtc(),
+      );
+      updatedFolders[idx] = updatedEntry;
+
+      return current.copyWith(
+        revision: current.revision + 1,
+        updatedAt: DateTime.now().toUtc(),
+        folders: updatedFolders,
+      );
+    });
+
+    return updatedEntry;
+  }
+
   /// Renames a folder inside `index.enc`.
   Future<VaultFolderEntry> renameFolder({
     required String folderId,

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
@@ -207,6 +208,37 @@ class GoogleDriveProvider implements CloudStorageProvider {
     }
   }
 
+  /// Executes a Google Drive HTTP request with automatic exponential backoff
+  /// (1s -> 2s -> 4s -> 8s + jitter) on transient rate limits (HTTP 429,
+  /// 403 userRateLimitExceeded/rateLimitExceeded), 5xx server errors, or
+  /// transient network hiccups — essential for high-parallelism folder uploads.
+  Future<http.Response> _sendWithRetry(
+    Future<http.Response> Function() send, {
+    int maxAttempts = 5,
+  }) async {
+    final rng = Random();
+    for (var attempt = 0; attempt < maxAttempts; attempt++) {
+      try {
+        final response = await send();
+        final isRetryableStatus = response.statusCode == 429 ||
+            (response.statusCode >= 500 && response.statusCode < 600) ||
+            (response.statusCode == 403 &&
+                (response.body.contains('RateLimitExceeded') ||
+                    response.body.contains('rateLimitExceeded')));
+        if (!isRetryableStatus || attempt == maxAttempts - 1) {
+          return response;
+        }
+      } catch (e) {
+        if (attempt == maxAttempts - 1) rethrow;
+      }
+      final baseMs = 1000 * (1 << attempt); // 1s, 2s, 4s, 8s
+      final jitterMs = rng.nextInt(450);
+      await Future<void>.delayed(Duration(milliseconds: baseMs + jitterMs));
+    }
+    // Unreachable, kept for static analysis completeness.
+    return send();
+  }
+
   Future<RemoteFileMetadata> _findOrCreateFolder({
     required String name,
     required String? parentId,
@@ -276,17 +308,19 @@ class GoogleDriveProvider implements CloudStorageProvider {
       'X-Upload-Content-Type': contentType,
     };
 
-    final response = isUpdate
-        ? await _httpClient.patch(
-            uri,
-            headers: headers,
-            body: jsonEncode(metadataBody),
-          )
-        : await _httpClient.post(
-            uri,
-            headers: headers,
-            body: jsonEncode(metadataBody),
-          );
+    final response = await _sendWithRetry(
+      () => isUpdate
+          ? _httpClient.patch(
+              uri,
+              headers: headers,
+              body: jsonEncode(metadataBody),
+            )
+          : _httpClient.post(
+              uri,
+              headers: headers,
+              body: jsonEncode(metadataBody),
+            ),
+    );
 
     if (response.statusCode != 200 && response.statusCode != 201) {
       _throwForStatus(
@@ -396,10 +430,12 @@ class GoogleDriveProvider implements CloudStorageProvider {
       headers['Content-Range'] = 'bytes */0';
     }
 
-    final response = await _httpClient.put(
-      sessionUri,
-      headers: headers,
-      body: chunk,
+    final response = await _sendWithRetry(
+      () => _httpClient.put(
+        sessionUri,
+        headers: headers,
+        body: chunk,
+      ),
     );
 
     final isIntermediate = totalBytes == null;
@@ -449,9 +485,11 @@ class GoogleDriveProvider implements CloudStorageProvider {
         queryParameters: params,
       );
 
-      final response = await _httpClient.get(
-        uri,
-        headers: {'Authorization': 'Bearer $token'},
+      final response = await _sendWithRetry(
+        () => _httpClient.get(
+          uri,
+          headers: {'Authorization': 'Bearer $token'},
+        ),
       );
 
       if (response.statusCode != 200) {

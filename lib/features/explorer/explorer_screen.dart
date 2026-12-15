@@ -28,6 +28,10 @@ class ExplorerScreen extends StatefulWidget {
   State<ExplorerScreen> createState() => _ExplorerScreenState();
 }
 
+enum _ExplorerSortMode { nameAsc, nameDesc, dateDesc, sizeDesc }
+
+enum _ExplorerTypeFilter { all, images, pdf, videos, documents }
+
 class _ExplorerScreenState extends State<ExplorerScreen> {
   int _selectedNavIndex = 0; // 0 = My Vault, 1 = Recents, 2 = Settings
   String? _currentFolderId;
@@ -35,6 +39,11 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
   String _searchQuery = '';
   bool _isDragging = false;
   bool _isGridView = true;
+  _ExplorerSortMode _sortMode = _ExplorerSortMode.nameAsc;
+  _ExplorerTypeFilter _typeFilter = _ExplorerTypeFilter.all;
+  bool _showInspector = false;
+  VaultFileEntry? _inspectedFile;
+  VaultFolderEntry? _inspectedFolder;
   final _searchController = TextEditingController();
 
   @override
@@ -210,6 +219,13 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
         dir.path.split(RegExp(r'[/\\]')).where((s) => s.isNotEmpty).toList();
     final folderName = segments.isEmpty ? 'Folder' : segments.last;
 
+    widget.controller.showTransferPreparationStatus(
+      label: folderName,
+      statusDetail: 'Analyse du dossier « $folderName »…',
+      accountId: accountId,
+      rootFolderId: parentFolderId,
+    );
+
     final scan = await _scanLocalDirectory(dir);
     widget.controller.beginFolderBatch(
       label: folderName,
@@ -221,11 +237,37 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
 
     var uploadedCount = 0;
     try {
+      // Count unique subfolders to create so we can show live tree-creation progress.
+      final uniqueSubfolderPaths = <String>[];
+      final seenPaths = <String>{};
+      for (final item in scan.files) {
+        var acc = '';
+        for (final subName in item.relFolders) {
+          acc = acc.isEmpty ? subName : '$acc/$subName';
+          if (seenPaths.add(acc)) {
+            uniqueSubfolderPaths.add(acc);
+          }
+        }
+      }
+      final totalFoldersToCreate = uniqueSubfolderPaths.length + 1;
+      var createdFolders = 0;
+
+      widget.controller.showTransferPreparationStatus(
+        label: folderName,
+        statusDetail:
+            'Création de l\'arborescence : $createdFolders/$totalFoldersToCreate dossier(s)…',
+        accountId: accountId,
+        rootFolderId: parentFolderId,
+        completedSteps: createdFolders,
+        totalSteps: totalFoldersToCreate,
+      );
+
       final createdRoot = await widget.controller.createFolder(
         name: folderName,
         parentId: parentFolderId,
         accountId: accountId,
       );
+      createdFolders += 1;
       final rootVaultFolderId = createdRoot?.id ?? parentFolderId;
       widget.controller.updateFolderBatchRootFolder(rootVaultFolderId);
 
@@ -243,11 +285,21 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
           if (folderIdByRelPath.containsKey(pathAcc)) {
             currentParentId = folderIdByRelPath[pathAcc];
           } else {
+            widget.controller.showTransferPreparationStatus(
+              label: folderName,
+              statusDetail:
+                  'Création de l\'arborescence : $createdFolders/$totalFoldersToCreate dossier(s) ($subName)…',
+              accountId: accountId,
+              rootFolderId: rootVaultFolderId,
+              completedSteps: createdFolders,
+              totalSteps: totalFoldersToCreate,
+            );
             final sub = await widget.controller.createFolder(
               name: subName,
               parentId: currentParentId,
               accountId: accountId,
             );
+            createdFolders += 1;
             currentParentId = sub?.id ?? currentParentId;
             folderIdByRelPath[pathAcc] = currentParentId;
           }
@@ -259,6 +311,9 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
           folderId: currentParentId,
         ));
       }
+
+      // Start ETA clock right when actual file encryption & upload begins.
+      widget.controller.resetFolderBatchClock();
 
       // Upload up to 4 files in parallel (each file commits immediately to
       // index.enc via VaultManager's serialized commit queue — no batching).
@@ -494,6 +549,9 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
           folderId: currentParentId,
         ));
       }
+
+      // Start ETA clock right when actual missing-file uploads begin.
+      widget.controller.resetFolderBatchClock();
 
       final maxConcurrentUploads = widget.controller.parallelUploads;
       var nextIndex = 0;
@@ -1318,6 +1376,16 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
               _isGridView ? Icons.view_list_rounded : Icons.grid_view_rounded,
             ),
           ),
+          if (_isDesktopLayout)
+            IconButton(
+              key: const Key('explorer_inspector_toggle'),
+              tooltip: 'Inspecteur / Détails',
+              onPressed: () => setState(() => _showInspector = !_showInspector),
+              icon: Icon(
+                _showInspector ? Icons.info_rounded : Icons.info_outline_rounded,
+                color: _showInspector ? scheme.primary : null,
+              ),
+            ),
           IconButton(
             key: const Key('explorer_multi_sync_button'),
             tooltip: l10n.multiSyncAction,
@@ -1356,6 +1424,233 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     );
   }
 
+  bool _isDescendantFolder(
+    VaultIndex index, {
+    required String ancestorId,
+    required String? candidateId,
+  }) {
+    var cursor = candidateId;
+    final visited = <String>{};
+    while (cursor != null && visited.add(cursor)) {
+      if (cursor == ancestorId) return true;
+      final idx = index.folders.indexWhere((f) => f.id == cursor);
+      if (idx == -1) break;
+      cursor = index.folders[idx].parentId;
+    }
+    return false;
+  }
+
+  bool _canAcceptDragPayload(
+    _VaultDragPayload payload, {
+    required String? targetFolderId,
+    required VaultIndex index,
+  }) {
+    if (payload.isFolder) {
+      final folder = payload.folder!;
+      if (folder.id == targetFolderId) return false;
+      if (folder.parentId == targetFolderId) return false;
+      if (_isDescendantFolder(
+        index,
+        ancestorId: folder.id,
+        candidateId: targetFolderId,
+      )) {
+        return false;
+      }
+      return true;
+    } else {
+      final file = payload.file!;
+      return file.folderId != targetFolderId;
+    }
+  }
+
+  Future<void> _handleInternalMove(
+    _VaultDragPayload payload, {
+    required String? targetFolderId,
+    required String targetLabel,
+  }) async {
+    try {
+      if (payload.isFolder) {
+        await widget.controller.moveFolder(
+          folderId: payload.folder!.id,
+          targetParentId: targetFolderId,
+        );
+      } else {
+        await widget.controller.moveFile(
+          fileId: payload.file!.id,
+          targetFolderId: targetFolderId,
+        );
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('« ${payload.name} » déplacé dans « $targetLabel »'),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString())),
+        );
+      }
+    }
+  }
+
+  Future<void> _promptMoveFolder(
+    VaultFolderEntry folder,
+    VaultIndex index,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final eligibleTargets = index.folders
+        .where(
+          (f) =>
+              f.id != folder.id &&
+              !_isDescendantFolder(
+                index,
+                ancestorId: folder.id,
+                candidateId: f.id,
+              ),
+        )
+        .toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+
+    final chosen = await showDialog<String?>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(l10n.moveToTitle(folder.name)),
+        children: [
+          SimpleDialogOption(
+            onPressed: () => Navigator.of(ctx).pop('__ROOT__'),
+            child: Row(
+              children: [
+                const Icon(Icons.home_outlined, size: 20),
+                const SizedBox(width: 10),
+                Text(l10n.vaultRootOption),
+              ],
+            ),
+          ),
+          for (final target in eligibleTargets)
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(ctx).pop(target.id),
+              child: Row(
+                children: [
+                  const Icon(Icons.folder_outlined, size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(target.name, overflow: TextOverflow.ellipsis),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+    if (chosen == null) return;
+    await widget.controller.moveFolder(
+      folderId: folder.id,
+      targetParentId: chosen == '__ROOT__' ? null : chosen,
+    );
+  }
+
+  Widget _wrapDraggable(
+    BuildContext context, {
+    required _VaultDragPayload payload,
+    required Widget child,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final feedback = Material(
+      elevation: 8,
+      borderRadius: BorderRadius.circular(12),
+      color: scheme.primaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              payload.isFolder
+                  ? Icons.folder_rounded
+                  : _iconForFile(payload.file!),
+              size: 20,
+              color: scheme.onPrimaryContainer,
+            ),
+            const SizedBox(width: 8),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 220),
+              child: Text(
+                payload.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: scheme.onPrimaryContainer,
+                      fontWeight: FontWeight.w600,
+                    ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final isDesktop =
+        Platform.isMacOS || Platform.isWindows || Platform.isLinux;
+    if (isDesktop) {
+      return Draggable<_VaultDragPayload>(
+        data: payload,
+        dragAnchorStrategy: pointerDragAnchorStrategy,
+        feedback: feedback,
+        childWhenDragging: Opacity(opacity: 0.4, child: child),
+        child: child,
+      );
+    }
+
+    return LongPressDraggable<_VaultDragPayload>(
+      data: payload,
+      dragAnchorStrategy: pointerDragAnchorStrategy,
+      feedback: feedback,
+      childWhenDragging: Opacity(opacity: 0.4, child: child),
+      child: child,
+    );
+  }
+
+  Widget _wrapFolderDropTarget(
+    BuildContext context, {
+    required String? targetFolderId,
+    required String targetLabel,
+    required VaultIndex index,
+    required Widget child,
+    BorderRadius borderRadius = const BorderRadius.all(Radius.circular(14)),
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return DragTarget<_VaultDragPayload>(
+      onWillAcceptWithDetails: (details) => _canAcceptDragPayload(
+        details.data,
+        targetFolderId: targetFolderId,
+        index: index,
+      ),
+      onAcceptWithDetails: (details) => _handleInternalMove(
+        details.data,
+        targetFolderId: targetFolderId,
+        targetLabel: targetLabel,
+      ),
+      builder: (ctx, candidateData, _) {
+        final isHovering = candidateData.isNotEmpty;
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          decoration: isHovering
+              ? BoxDecoration(
+                  borderRadius: borderRadius,
+                  border: Border.all(color: scheme.primary, width: 2),
+                  color: scheme.primaryContainer.withValues(alpha: 0.35),
+                )
+              : null,
+          child: child,
+        );
+      },
+    );
+  }
+
   Widget _buildDriveView(BuildContext context, VaultIndex index) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -1374,17 +1669,49 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
           .toList();
     } else if (_selectedNavIndex == 1) {
       visibleFolders = const [];
-      visibleFiles = [...index.files]
-        ..sort((a, b) => b.modifiedAt.compareTo(a.modifiedAt));
+      visibleFiles = [...index.files];
     } else {
       visibleFolders = index.folders
           .where((f) => f.parentId == _currentFolderId)
-          .toList()
-        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+          .toList();
       visibleFiles = index.files
           .where((f) => f.folderId == _currentFolderId)
-          .toList()
-        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+          .toList();
+    }
+
+    // Apply quick type filter (images, PDF, videos, documents).
+    if (_typeFilter != _ExplorerTypeFilter.all) {
+      visibleFiles.retainWhere((f) => _matchesTypeFilter(f, _typeFilter));
+    }
+
+    // Apply user-selected sorting.
+    int compareFolders(VaultFolderEntry a, VaultFolderEntry b) =>
+        switch (_sortMode) {
+          _ExplorerSortMode.nameAsc =>
+            a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+          _ExplorerSortMode.nameDesc =>
+            b.name.toLowerCase().compareTo(a.name.toLowerCase()),
+          _ExplorerSortMode.dateDesc => b.modifiedAt.compareTo(a.modifiedAt),
+          _ExplorerSortMode.sizeDesc =>
+            a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+        };
+
+    int compareFiles(VaultFileEntry a, VaultFileEntry b) => switch (_sortMode) {
+          _ExplorerSortMode.nameAsc =>
+            a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+          _ExplorerSortMode.nameDesc =>
+            b.name.toLowerCase().compareTo(a.name.toLowerCase()),
+          _ExplorerSortMode.dateDesc => b.modifiedAt.compareTo(a.modifiedAt),
+          _ExplorerSortMode.sizeDesc => b.size.compareTo(a.size),
+        };
+
+    if (visibleFolders.isNotEmpty) {
+      visibleFolders.sort(compareFolders);
+    }
+    if (_selectedNavIndex == 1 && _sortMode == _ExplorerSortMode.nameAsc) {
+      visibleFiles.sort((a, b) => b.modifiedAt.compareTo(a.modifiedAt));
+    } else {
+      visibleFiles.sort(compareFiles);
     }
 
     final breadcrumbs = _buildBreadcrumbs(index);
@@ -1406,20 +1733,35 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
-                      ActionChip(
-                        avatar: const Icon(Icons.home_outlined, size: 16),
-                        label: Text(l10n.navMyVault),
-                        onPressed: () => setState(() => _currentFolderId = null),
+                      _wrapFolderDropTarget(
+                        context,
+                        targetFolderId: null,
+                        targetLabel: l10n.navMyVault,
+                        index: index,
+                        borderRadius: BorderRadius.circular(10),
+                        child: ActionChip(
+                          avatar: const Icon(Icons.home_outlined, size: 16),
+                          label: Text(l10n.navMyVault),
+                          onPressed: () =>
+                              setState(() => _currentFolderId = null),
+                        ),
                       ),
                       for (final crumb in breadcrumbs) ...[
                         const Padding(
                           padding: EdgeInsets.symmetric(horizontal: 4),
                           child: Icon(Icons.chevron_right_rounded, size: 18),
                         ),
-                        ActionChip(
-                          label: Text(crumb.name),
-                          onPressed: () =>
-                              setState(() => _currentFolderId = crumb.id),
+                        _wrapFolderDropTarget(
+                          context,
+                          targetFolderId: crumb.id,
+                          targetLabel: crumb.name,
+                          index: index,
+                          borderRadius: BorderRadius.circular(10),
+                          child: ActionChip(
+                            label: Text(crumb.name),
+                            onPressed: () =>
+                                setState(() => _currentFolderId = crumb.id),
+                          ),
                         ),
                       ],
                     ],
@@ -1427,68 +1769,199 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                 ),
               ),
 
-            Expanded(
-              child: visibleFolders.isEmpty && visibleFiles.isEmpty
-                  ? _buildEmptyState(context, isSearch: query.isNotEmpty)
-                  : ListView(
-                      padding: const EdgeInsetsDirectional.fromSTEB(
-                        20,
-                        6,
-                        20,
-                        88,
+            // Quick type filter chips + Sort selector
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(20, 2, 20, 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          for (final f in const [
+                            (val: _ExplorerTypeFilter.all, label: 'Tout'),
+                            (val: _ExplorerTypeFilter.images, label: 'Images'),
+                            (val: _ExplorerTypeFilter.pdf, label: 'PDF'),
+                            (val: _ExplorerTypeFilter.videos, label: 'Vidéos'),
+                            (
+                              val: _ExplorerTypeFilter.documents,
+                              label: 'Documents',
+                            ),
+                          ])
+                            Padding(
+                              padding: const EdgeInsetsDirectional.only(end: 6),
+                              child: FilterChip(
+                                label: Text(f.label),
+                                selected: _typeFilter == f.val,
+                                visualDensity: VisualDensity.compact,
+                                onSelected: (_) =>
+                                    setState(() => _typeFilter = f.val),
+                              ),
+                            ),
+                        ],
                       ),
-                      children: [
-                        if (visibleFolders.isNotEmpty) ...[
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: Text(
-                              l10n.foldersSectionLabel,
-                              style: theme.textTheme.labelLarge?.copyWith(
-                                color: scheme.onSurfaceVariant,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          if (_isGridView)
-                            Wrap(
-                              spacing: 12,
-                              runSpacing: 12,
-                              children: [
-                                for (final folder in visibleFolders)
-                                  _buildDriveFolderCard(context, folder),
-                              ],
-                            )
-                          else
-                            for (final folder in visibleFolders)
-                              _buildDriveFolderListTile(context, folder),
-                          const SizedBox(height: 20),
-                        ],
-                        if (visibleFiles.isNotEmpty) ...[
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: Text(
-                              l10n.filesSectionLabel,
-                              style: theme.textTheme.labelLarge?.copyWith(
-                                color: scheme.onSurfaceVariant,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          if (_isGridView)
-                            Wrap(
-                              spacing: 12,
-                              runSpacing: 12,
-                              children: [
-                                for (final file in visibleFiles)
-                                  _buildDriveFileCard(context, file, index),
-                              ],
-                            )
-                          else
-                            for (final file in visibleFiles)
-                              _buildDriveFileListTile(context, file, index),
-                        ],
-                      ],
                     ),
+                  ),
+                  const SizedBox(width: 8),
+                  PopupMenuButton<_ExplorerSortMode>(
+                    tooltip: 'Trier',
+                    initialValue: _sortMode,
+                    onSelected: (mode) => setState(() => _sortMode = mode),
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(
+                        value: _ExplorerSortMode.nameAsc,
+                        child: Text('Nom (A → Z)'),
+                      ),
+                      PopupMenuItem(
+                        value: _ExplorerSortMode.nameDesc,
+                        child: Text('Nom (Z → A)'),
+                      ),
+                      PopupMenuItem(
+                        value: _ExplorerSortMode.dateDesc,
+                        child: Text('Plus récents'),
+                      ),
+                      PopupMenuItem(
+                        value: _ExplorerSortMode.sizeDesc,
+                        child: Text('Plus lourds'),
+                      ),
+                    ],
+                    child: Chip(
+                      avatar: const Icon(Icons.sort_rounded, size: 16),
+                      label: Text(
+                        switch (_sortMode) {
+                          _ExplorerSortMode.nameAsc => 'A → Z',
+                          _ExplorerSortMode.nameDesc => 'Z → A',
+                          _ExplorerSortMode.dateDesc => 'Récents',
+                          _ExplorerSortMode.sizeDesc => 'Taille',
+                        },
+                      ),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            Expanded(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: visibleFolders.isEmpty && visibleFiles.isEmpty
+                        ? _buildEmptyState(context, isSearch: query.isNotEmpty)
+                        : ListView(
+                            padding: const EdgeInsetsDirectional.fromSTEB(
+                              20,
+                              6,
+                              20,
+                              88,
+                            ),
+                            children: [
+                              if (visibleFolders.isNotEmpty) ...[
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 10),
+                                  child: Text(
+                                    l10n.foldersSectionLabel,
+                                    style:
+                                        theme.textTheme.labelLarge?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                if (_isGridView)
+                                  Wrap(
+                                    spacing: 12,
+                                    runSpacing: 12,
+                                    children: [
+                                      for (final folder in visibleFolders)
+                                        _wrapFolderDropTarget(
+                                          context,
+                                          targetFolderId: folder.id,
+                                          targetLabel: folder.name,
+                                          index: index,
+                                          child: _wrapDraggable(
+                                            context,
+                                            payload:
+                                                _VaultDragPayload.folder(folder),
+                                            child: _buildDriveFolderCard(
+                                              context,
+                                              folder,
+                                              index,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  )
+                                else
+                                  for (final folder in visibleFolders)
+                                    _wrapFolderDropTarget(
+                                      context,
+                                      targetFolderId: folder.id,
+                                      targetLabel: folder.name,
+                                      index: index,
+                                      borderRadius: BorderRadius.circular(10),
+                                      child: _wrapDraggable(
+                                        context,
+                                        payload:
+                                            _VaultDragPayload.folder(folder),
+                                        child: _buildDriveFolderListTile(
+                                          context,
+                                          folder,
+                                          index,
+                                        ),
+                                      ),
+                                    ),
+                                const SizedBox(height: 20),
+                              ],
+                              if (visibleFiles.isNotEmpty) ...[
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 10),
+                                  child: Text(
+                                    l10n.filesSectionLabel,
+                                    style:
+                                        theme.textTheme.labelLarge?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                if (_isGridView)
+                                  Wrap(
+                                    spacing: 12,
+                                    runSpacing: 12,
+                                    children: [
+                                      for (final file in visibleFiles)
+                                        _wrapDraggable(
+                                          context,
+                                          payload: _VaultDragPayload.file(file),
+                                          child: _buildDriveFileCard(
+                                            context,
+                                            file,
+                                            index,
+                                          ),
+                                        ),
+                                    ],
+                                  )
+                                else
+                                  for (final file in visibleFiles)
+                                    _wrapDraggable(
+                                      context,
+                                      payload: _VaultDragPayload.file(file),
+                                      child: _buildDriveFileListTile(
+                                        context,
+                                        file,
+                                        index,
+                                      ),
+                                    ),
+                              ],
+                            ],
+                          ),
+                  ),
+                  if (_isDesktopLayout && _showInspector)
+                    _buildInspectorPanel(context, index),
+                ],
+              ),
             ),
           ],
         ),
@@ -1542,15 +2015,27 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     );
   }
 
-  Widget _buildFolderMenu(BuildContext context, VaultFolderEntry folder) {
+  Widget _buildFolderMenu(
+    BuildContext context,
+    VaultFolderEntry folder,
+    VaultIndex index,
+  ) {
     final l10n = AppLocalizations.of(context);
     return PopupMenuButton<String>(
       iconSize: 20,
       onSelected: (action) {
-        if (action == 'verify_resume') {
+        if (action == 'details') {
+          setState(() {
+            _inspectedFolder = folder;
+            _inspectedFile = null;
+            _showInspector = true;
+          });
+        } else if (action == 'verify_resume') {
           _verifyOrResumeFolder(folder);
         } else if (action == 'multi_sync') {
           _promptMultiVaultSync(folderId: folder.id);
+        } else if (action == 'move') {
+          _promptMoveFolder(folder, index);
         } else if (action == 'rename') {
           _promptRename(
             initialName: folder.name,
@@ -1567,6 +2052,16 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
         }
       },
       itemBuilder: (_) => [
+        const PopupMenuItem(
+          value: 'details',
+          child: Row(
+            children: [
+              Icon(Icons.info_outline_rounded, size: 18),
+              SizedBox(width: 8),
+              Text('Détails'),
+            ],
+          ),
+        ),
         const PopupMenuItem(
           value: 'verify_resume',
           child: Row(
@@ -1589,6 +2084,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
         ),
         const PopupMenuDivider(),
         PopupMenuItem(value: 'rename', child: Text(l10n.actionRename)),
+        PopupMenuItem(value: 'move', child: Text(l10n.actionMove)),
         PopupMenuItem(value: 'delete', child: Text(l10n.actionDelete)),
       ],
     );
@@ -1603,7 +2099,13 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     return PopupMenuButton<String>(
       iconSize: 20,
       onSelected: (action) {
-        if (action == 'preview') {
+        if (action == 'details') {
+          setState(() {
+            _inspectedFile = file;
+            _inspectedFolder = null;
+            _showInspector = true;
+          });
+        } else if (action == 'preview') {
           _openViewer(file);
         } else if (action == 'download') {
           _downloadAndSaveFile(file);
@@ -1629,6 +2131,16 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
       itemBuilder: (_) => [
         PopupMenuItem(value: 'preview', child: Text(l10n.actionPreview)),
         PopupMenuItem(value: 'download', child: Text(l10n.actionDownload)),
+        const PopupMenuItem(
+          value: 'details',
+          child: Row(
+            children: [
+              Icon(Icons.info_outline_rounded, size: 18),
+              SizedBox(width: 8),
+              Text('Détails'),
+            ],
+          ),
+        ),
         PopupMenuItem(
           value: 'multi_sync',
           child: Row(
@@ -1647,7 +2159,244 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     );
   }
 
-  Widget _buildDriveFolderCard(BuildContext context, VaultFolderEntry folder) {
+  bool _matchesTypeFilter(VaultFileEntry file, _ExplorerTypeFilter filter) {
+    final mime = file.mimeType.toLowerCase();
+    final name = file.name.toLowerCase();
+    return switch (filter) {
+      _ExplorerTypeFilter.all => true,
+      _ExplorerTypeFilter.images => mime.startsWith('image/') ||
+          name.endsWith('.jpg') ||
+          name.endsWith('.jpeg') ||
+          name.endsWith('.png') ||
+          name.endsWith('.webp') ||
+          name.endsWith('.gif') ||
+          name.endsWith('.heic'),
+      _ExplorerTypeFilter.pdf =>
+        mime == 'application/pdf' || name.endsWith('.pdf'),
+      _ExplorerTypeFilter.videos => mime.startsWith('video/') ||
+          name.endsWith('.mp4') ||
+          name.endsWith('.mov') ||
+          name.endsWith('.mkv') ||
+          name.endsWith('.avi') ||
+          name.endsWith('.webm'),
+      _ExplorerTypeFilter.documents => mime.startsWith('text/') ||
+          name.endsWith('.txt') ||
+          name.endsWith('.md') ||
+          name.endsWith('.doc') ||
+          name.endsWith('.docx') ||
+          name.endsWith('.xls') ||
+          name.endsWith('.xlsx') ||
+          name.endsWith('.csv') ||
+          name.endsWith('.json') ||
+          name.endsWith('.pptx'),
+    };
+  }
+
+  Widget _buildInspectorPanel(BuildContext context, VaultIndex index) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
+
+    // Resolve live references in case the item was renamed or deleted.
+    final file = _inspectedFile == null
+        ? null
+        : index.files.cast<VaultFileEntry?>().firstWhere(
+              (f) => f?.id == _inspectedFile!.id,
+              orElse: () => null,
+            );
+    final folder = _inspectedFolder == null
+        ? null
+        : index.folders.cast<VaultFolderEntry?>().firstWhere(
+              (f) => f?.id == _inspectedFolder!.id,
+              orElse: () => null,
+            );
+
+    Widget detailRow(String label, String value) => Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 2),
+              SelectableText(
+                value,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        );
+
+    return Container(
+      width: 280,
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        border: Border(left: BorderSide(color: scheme.outlineVariant)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+            child: Row(
+              children: [
+                Icon(Icons.info_outline_rounded, size: 18, color: scheme.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Détails',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close_rounded, size: 18),
+                  onPressed: () => setState(() => _showInspector = false),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: file != null
+                ? ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 64,
+                          height: 64,
+                          decoration: BoxDecoration(
+                            color: scheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Icon(
+                            _iconForFile(file),
+                            size: 32,
+                            color: scheme.onPrimaryContainer,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        file.name,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      detailRow('Taille', _formatBytes(file.size)),
+                      detailRow('Type MIME', file.mimeType),
+                      detailRow('Modifié le', _formatDate(file.modifiedAt)),
+                      detailRow('Créé le', _formatDate(file.createdAt)),
+                      if (file.ciphertextSha256 != null)
+                        detailRow(
+                          'Empreinte chiffrée (SHA-256)',
+                          '${file.ciphertextSha256!.substring(0, 16)}…',
+                        ),
+                      const SizedBox(height: 8),
+                      FilledButton.tonalIcon(
+                        onPressed: () => _openViewer(file),
+                        icon: const Icon(Icons.visibility_outlined, size: 18),
+                        label: Text(l10n.actionPreview),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: () => _downloadAndSaveFile(file),
+                        icon: const Icon(Icons.download_rounded, size: 18),
+                        label: Text(l10n.actionDownload),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: () => _promptMoveFile(file, index),
+                        icon: const Icon(Icons.drive_file_move_outlined, size: 18),
+                        label: Text(l10n.actionMove),
+                      ),
+                    ],
+                  )
+                : folder != null
+                    ? ListView(
+                        padding: const EdgeInsets.all(16),
+                        children: [
+                          Center(
+                            child: Container(
+                              width: 64,
+                              height: 64,
+                              decoration: BoxDecoration(
+                                color: scheme.primaryContainer,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Icon(
+                                Icons.folder_rounded,
+                                size: 34,
+                                color: scheme.onPrimaryContainer,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            folder.name,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          detailRow(
+                            'Contenu direct',
+                            '${index.folders.where((f) => f.parentId == folder.id).length} dossier(s), '
+                                '${index.files.where((f) => f.folderId == folder.id).length} fichier(s)',
+                          ),
+                          detailRow('Modifié le', _formatDate(folder.modifiedAt)),
+                          detailRow('Créé le', _formatDate(folder.createdAt)),
+                          const SizedBox(height: 8),
+                          FilledButton.tonalIcon(
+                            onPressed: () => _verifyOrResumeFolder(folder),
+                            icon: const Icon(Icons.fact_check_outlined, size: 18),
+                            label: const Text('Vérifier / Compléter (100 %)'),
+                          ),
+                          const SizedBox(height: 8),
+                          OutlinedButton.icon(
+                            onPressed: () => _promptMoveFolder(folder, index),
+                            icon: const Icon(
+                              Icons.drive_file_move_outlined,
+                              size: 18,
+                            ),
+                            label: Text(l10n.actionMove),
+                          ),
+                        ],
+                      )
+                    : Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Text(
+                            'Faites un clic droit ou ouvrez le menu ⋮ → Détails sur un fichier ou un dossier pour afficher ses informations.',
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDriveFolderCard(
+    BuildContext context,
+    VaultFolderEntry folder,
+    VaultIndex index,
+  ) {
     final scheme = Theme.of(context).colorScheme;
     return SizedBox(
       width: 224,
@@ -1676,7 +2425,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ),
-                _buildFolderMenu(context, folder),
+                _buildFolderMenu(context, folder, index),
               ],
             ),
           ),
@@ -1688,6 +2437,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
   Widget _buildDriveFolderListTile(
     BuildContext context,
     VaultFolderEntry folder,
+    VaultIndex index,
   ) {
     final scheme = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context);
@@ -1706,7 +2456,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
           _selectedNavIndex = 0;
           _currentFolderId = folder.id;
         }),
-        trailing: _buildFolderMenu(context, folder),
+        trailing: _buildFolderMenu(context, folder, index),
       ),
     );
   }
@@ -1914,6 +2664,17 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
   }
 }
 
+class _VaultDragPayload {
+  const _VaultDragPayload.folder(this.folder) : file = null;
+  const _VaultDragPayload.file(this.file) : folder = null;
+
+  final VaultFolderEntry? folder;
+  final VaultFileEntry? file;
+
+  bool get isFolder => folder != null;
+  String get name => folder?.name ?? file!.name;
+}
+
 String _formatByteSize(int bytes) {
   if (bytes < 1024) return '$bytes B';
   if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
@@ -1960,6 +2721,23 @@ class _TransferProgressBanner extends StatelessWidget {
   final TransferProgress progress;
   final VoidCallback? onOpenFolder;
 
+  static String _formatSpeed(double bps) {
+    if (bps < 1024) return '${bps.round()} B/s';
+    if (bps < 1024 * 1024) return '${(bps / 1024).toStringAsFixed(1)} KB/s';
+    return '${(bps / (1024 * 1024)).toStringAsFixed(1)} MB/s';
+  }
+
+  static String _formatEta(Duration eta) {
+    if (eta.inSeconds <= 1) return '< 1 s';
+    if (eta.inSeconds < 60) return '~${eta.inSeconds} s';
+    final mins = eta.inMinutes;
+    final secs = eta.inSeconds % 60;
+    if (mins < 60) return '~$mins min ${secs.toString().padLeft(2, '0')} s';
+    final hours = eta.inHours;
+    final remMins = mins % 60;
+    return '~$hours h ${remMins.toString().padLeft(2, '0')} min';
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -1967,15 +2745,35 @@ class _TransferProgressBanner extends StatelessWidget {
     final filePercent = (progress.fraction * 100).round();
     final batchPercent = (progress.batchFraction * 100).round();
 
-    final primaryLabel = progress.isBatch
-        ? '${progress.batchLabel} — ${progress.batchCompletedFiles ?? 0}/${progress.batchTotalFiles} fichiers • $batchPercent %'
-            '${(progress.batchTotalBytes ?? 0) > 0 ? ' (${_formatByteSize(progress.batchBytesProcessed ?? 0)} / ${_formatByteSize(progress.batchTotalBytes ?? 0)})' : ''}'
-        : (progress.isUpload
-            ? l10n.transferUploading(progress.fileName, filePercent)
-            : l10n.transferDownloading(progress.fileName, filePercent));
+    final isPrepPhase =
+        progress.statusDetail != null && progress.statusDetail!.isNotEmpty;
+
+    final primaryLabel = isPrepPhase
+        ? progress.statusDetail!
+        : (progress.isBatch
+            ? '${progress.batchLabel} — ${progress.batchCompletedFiles ?? 0}/${progress.batchTotalFiles} fichiers • $batchPercent %'
+                '${(progress.batchTotalBytes ?? 0) > 0 ? ' (${_formatByteSize(progress.batchBytesProcessed ?? 0)} / ${_formatByteSize(progress.batchTotalBytes ?? 0)})' : ''}'
+            : (progress.isUpload
+                ? l10n.transferUploading(progress.fileName, filePercent)
+                : l10n.transferDownloading(progress.fileName, filePercent)));
+
+    final speedEtaParts = <String>[];
+    if (!isPrepPhase && progress.bytesPerSecond != null) {
+      speedEtaParts.add(_formatSpeed(progress.bytesPerSecond!));
+    }
+    if (!isPrepPhase && progress.estimatedRemaining != null) {
+      speedEtaParts.add('${_formatEta(progress.estimatedRemaining!)} restant');
+    }
+    final speedEtaText = speedEtaParts.join(' • ');
 
     final canJumpToFolder = onOpenFolder != null &&
         (progress.targetFolderId != null || progress.targetAccountId != null);
+
+    final double? barValue = progress.isIndeterminate
+        ? null
+        : (isPrepPhase
+            ? progress.fraction
+            : (progress.isBatch ? progress.batchFraction : progress.fraction));
 
     return Container(
       color: scheme.surfaceContainerHighest,
@@ -1986,11 +2784,13 @@ class _TransferProgressBanner extends StatelessWidget {
           Row(
             children: [
               Icon(
-                progress.isBatch
-                    ? Icons.drive_folder_upload_rounded
-                    : (progress.isUpload
-                        ? Icons.lock_clock_outlined
-                        : Icons.downloading_rounded),
+                isPrepPhase
+                    ? Icons.create_new_folder_outlined
+                    : (progress.isBatch
+                        ? Icons.drive_folder_upload_rounded
+                        : (progress.isUpload
+                            ? Icons.lock_clock_outlined
+                            : Icons.downloading_rounded)),
                 size: 18,
                 color: scheme.primary,
               ),
@@ -2006,9 +2806,17 @@ class _TransferProgressBanner extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                           ),
                     ),
-                    if (progress.isBatch)
+                    if (!isPrepPhase &&
+                        (progress.isBatch || speedEtaText.isNotEmpty))
                       Text(
-                        l10n.transferUploading(progress.fileName, filePercent),
+                        [
+                          if (progress.isBatch)
+                            l10n.transferUploading(
+                              progress.fileName,
+                              filePercent,
+                            ),
+                          if (speedEtaText.isNotEmpty) speedEtaText,
+                        ].join('  •  '),
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: scheme.onSurfaceVariant,
@@ -2036,9 +2844,7 @@ class _TransferProgressBanner extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          LinearProgressIndicator(
-            value: progress.isBatch ? progress.batchFraction : progress.fraction,
-          ),
+          LinearProgressIndicator(value: barValue),
         ],
       ),
     );

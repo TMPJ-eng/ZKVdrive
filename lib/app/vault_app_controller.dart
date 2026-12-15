@@ -114,6 +114,10 @@ class TransferProgress {
     this.batchTotalBytes,
     this.targetAccountId,
     this.targetFolderId,
+    this.statusDetail,
+    this.bytesPerSecond,
+    this.estimatedRemaining,
+    this.isIndeterminate = false,
   });
 
   final String fileName;
@@ -129,6 +133,19 @@ class TransferProgress {
   final int? batchTotalBytes;
   final String? targetAccountId;
   final String? targetFolderId;
+
+  /// Optional human-readable phase description (e.g. "Analyse du dossier...",
+  /// "Création de l'arborescence : 12/45 dossiers...").
+  final String? statusDetail;
+
+  /// Instantaneous/average transfer throughput in bytes per second.
+  final double? bytesPerSecond;
+
+  /// Estimated time remaining for the active file or folder batch.
+  final Duration? estimatedRemaining;
+
+  /// True while scanning a folder before total bytes are known.
+  final bool isIndeterminate;
 
   bool get isBatch => batchTotalFiles != null && batchTotalFiles! > 0;
 
@@ -151,13 +168,14 @@ class _FolderBatchState {
     required this.totalBytes,
     required this.accountId,
     required this.rootFolderId,
-  });
+  }) : startedAt = DateTime.now();
 
   final String label;
   final int totalFiles;
   final int totalBytes;
   final String? accountId;
   String? rootFolderId;
+  DateTime startedAt;
   int completedFiles = 0;
   int completedBytes = 0;
   int _nextToken = 0;
@@ -171,6 +189,23 @@ class _FolderBatchState {
       sum += v;
     }
     return sum;
+  }
+
+  ({double? bytesPerSecond, Duration? eta}) computeRateAndEta() {
+    final elapsedMs = DateTime.now().difference(startedAt).inMilliseconds;
+    final processed = totalBytesProcessed;
+    if (elapsedMs < 400 || processed <= 0) {
+      return (bytesPerSecond: null, eta: null);
+    }
+    final bps = processed / (elapsedMs / 1000.0);
+    final remainingBytes = totalBytes - processed;
+    if (bps <= 1 || remainingBytes <= 0) {
+      return (bytesPerSecond: bps, eta: Duration.zero);
+    }
+    return (
+      bytesPerSecond: bps,
+      eta: Duration(seconds: (remainingBytes / bps).ceil()),
+    );
   }
 }
 
@@ -1078,6 +1113,42 @@ class VaultAppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Shows an immediate preparation banner (e.g. scanning local folder or
+  /// creating subfolder tree) so the user never sees a frozen "0%" bar.
+  void showTransferPreparationStatus({
+    required String label,
+    required String statusDetail,
+    required String? accountId,
+    required String? rootFolderId,
+    int? completedSteps,
+    int? totalSteps,
+  }) {
+    final hasRatio =
+        completedSteps != null && totalSteps != null && totalSteps > 0;
+    _activeTransfer = TransferProgress(
+      fileName: label,
+      isUpload: true,
+      bytesProcessed: hasRatio ? completedSteps : 0,
+      totalBytes: hasRatio ? totalSteps : 0,
+      batchLabel: label,
+      batchCompletedFiles: _folderBatch?.completedFiles,
+      batchTotalFiles: _folderBatch?.totalFiles,
+      batchBytesProcessed: _folderBatch?.totalBytesProcessed,
+      batchTotalBytes: _folderBatch?.totalBytes,
+      targetAccountId: accountId,
+      targetFolderId: rootFolderId,
+      statusDetail: statusDetail,
+      isIndeterminate: !hasRatio,
+    );
+    notifyListeners();
+  }
+
+  /// Resets the batch ETA clock right when actual file uploads begin (after
+  /// subfolder creation finishes) so the ETA reflects real upload speed.
+  void resetFolderBatchClock() {
+    _folderBatch?.startedAt = DateTime.now();
+  }
+
   /// Starts tracking overall progress for a multi-file folder upload or resume.
   void beginFolderBatch({
     required String label,
@@ -1196,6 +1267,8 @@ class VaultAppController extends ChangeNotifier {
         : null;
     final uploadToken = batch?.allocateToken();
 
+    final uploadStartedAt = DateTime.now();
+
     TransferProgress buildProgress(int processed, int total) {
       if (batch != null && uploadToken != null) {
         batch.inFlightBytes[uploadToken] = processed;
@@ -1204,6 +1277,25 @@ class VaultAppController extends ChangeNotifier {
           (vaultLabel != null && vaultLabel.isNotEmpty && effectiveAccountId != _activeAccount?.id)
               ? '$vaultLabel • $name'
               : name;
+
+      double? bps;
+      Duration? eta;
+      if (batch != null) {
+        final metrics = batch.computeRateAndEta();
+        bps = metrics.bytesPerSecond;
+        eta = metrics.eta;
+      } else {
+        final elapsedMs =
+            DateTime.now().difference(uploadStartedAt).inMilliseconds;
+        if (elapsedMs >= 400 && processed > 0) {
+          bps = processed / (elapsedMs / 1000.0);
+          final remaining = total - processed;
+          eta = (bps > 1 && remaining > 0)
+              ? Duration(seconds: (remaining / bps).ceil())
+              : Duration.zero;
+        }
+      }
+
       return TransferProgress(
         fileName: displayFileName,
         isUpload: true,
@@ -1216,6 +1308,8 @@ class VaultAppController extends ChangeNotifier {
         batchTotalBytes: batch?.totalBytes,
         targetAccountId: effectiveAccountId,
         targetFolderId: batch?.rootFolderId ?? folderId,
+        bytesPerSecond: bps,
+        estimatedRemaining: eta,
       );
     }
 
@@ -1253,6 +1347,7 @@ class VaultAppController extends ChangeNotifier {
         batch.inFlightBytes.remove(uploadToken);
         batch.completedFiles += 1;
         batch.completedBytes += plaintextSize;
+        final metrics = batch.computeRateAndEta();
         _activeTransfer = TransferProgress(
           fileName: _activeTransfer?.fileName ?? name,
           isUpload: true,
@@ -1265,6 +1360,8 @@ class VaultAppController extends ChangeNotifier {
           batchTotalBytes: batch.totalBytes,
           targetAccountId: effectiveAccountId,
           targetFolderId: batch.rootFolderId ?? folderId,
+          bytesPerSecond: metrics.bytesPerSecond,
+          estimatedRemaining: metrics.eta,
         );
         notifyListeners();
       }
@@ -1290,11 +1387,16 @@ class VaultAppController extends ChangeNotifier {
       throw const VaultLockedException();
     }
 
+    final downloadStartedAt = DateTime.now();
+    var lastProgressNotify = downloadStartedAt;
+
     _activeTransfer = TransferProgress(
       fileName: file.name,
       isUpload: false,
       bytesProcessed: 0,
       totalBytes: file.size,
+      targetAccountId: _activeAccount?.id,
+      targetFolderId: file.folderId,
     );
     notifyListeners();
 
@@ -1303,13 +1405,32 @@ class VaultAppController extends ChangeNotifier {
       final stream = manager.downloadFile(
         file.id,
         onProgress: (processed, total) {
+          final now = DateTime.now();
+          final elapsedMs = now.difference(downloadStartedAt).inMilliseconds;
+          double? bps;
+          Duration? eta;
+          if (elapsedMs >= 400 && processed > 0) {
+            bps = processed / (elapsedMs / 1000.0);
+            final remaining = total - processed;
+            eta = (bps > 1 && remaining > 0)
+                ? Duration(seconds: (remaining / bps).ceil())
+                : Duration.zero;
+          }
           _activeTransfer = TransferProgress(
             fileName: file.name,
             isUpload: false,
             bytesProcessed: processed,
             totalBytes: total,
+            targetAccountId: _activeAccount?.id,
+            targetFolderId: file.folderId,
+            bytesPerSecond: bps,
+            estimatedRemaining: eta,
           );
-          notifyListeners();
+          if (processed >= total ||
+              now.difference(lastProgressNotify).inMilliseconds >= 100) {
+            lastProgressNotify = now;
+            notifyListeners();
+          }
         },
       );
       await for (final chunk in stream) {
@@ -1342,6 +1463,21 @@ class VaultAppController extends ChangeNotifier {
     final manager = _vaultManager;
     if (manager == null) return;
     await manager.moveFile(fileId: fileId, targetFolderId: targetFolderId);
+    _lastSyncedAt = DateTime.now().toUtc();
+    notifyListeners();
+  }
+
+  Future<void> moveFolder({
+    required String folderId,
+    required String? targetParentId,
+  }) async {
+    recordUserActivity();
+    final manager = _vaultManager;
+    if (manager == null) return;
+    await manager.moveFolder(
+      folderId: folderId,
+      targetParentId: targetParentId,
+    );
     _lastSyncedAt = DateTime.now().toUtc();
     notifyListeners();
   }
