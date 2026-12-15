@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
@@ -1149,13 +1150,14 @@ class VaultAppController extends ChangeNotifier {
     _folderBatch?.startedAt = DateTime.now();
   }
 
-  /// Starts tracking overall progress for a multi-file folder upload or resume.
+  /// Starts tracking overall progress for a multi-file folder upload or download.
   void beginFolderBatch({
     required String label,
     required int totalFiles,
     required int totalBytes,
     required String? accountId,
     required String? rootFolderId,
+    bool isUpload = true,
   }) {
     _folderBatch = _FolderBatchState(
       label: label,
@@ -1166,7 +1168,7 @@ class VaultAppController extends ChangeNotifier {
     );
     _activeTransfer = TransferProgress(
       fileName: label,
-      isUpload: true,
+      isUpload: isUpload,
       bytesProcessed: 0,
       totalBytes: totalBytes,
       batchLabel: label,
@@ -1440,6 +1442,140 @@ class VaultAppController extends ChangeNotifier {
     } finally {
       _activeTransfer = null;
       notifyListeners();
+    }
+  }
+
+  /// Streams and decrypts [file] directly to [destinationFile] on disk with
+  /// constant RAM usage (no full-file RAM buffering). Writes to a `.zkvpart`
+  /// staging file and renames atomically ONLY after AEAD + SHA-256 verification
+  /// succeeds.
+  Future<void> downloadFileToFile(
+    VaultFileEntry file,
+    File destinationFile, {
+    String? accountId,
+  }) async {
+    recordUserActivity();
+    final effectiveAccountId = accountId ?? _activeAccount?.id;
+    final manager = _resolveManagerForAccount(effectiveAccountId);
+    if (manager == null) {
+      throw const VaultLockedException();
+    }
+
+    final batch =
+        (_folderBatch != null && _folderBatch!.accountId == effectiveAccountId)
+            ? _folderBatch
+            : null;
+    final downloadToken = batch?.allocateToken();
+    final startedAt = DateTime.now();
+    var lastProgressNotify = startedAt;
+
+    TransferProgress buildProgress(int processed, int total) {
+      if (batch != null && downloadToken != null) {
+        batch.inFlightBytes[downloadToken] = processed;
+      }
+      double? bps;
+      Duration? eta;
+      if (batch != null) {
+        final metrics = batch.computeRateAndEta();
+        bps = metrics.bytesPerSecond;
+        eta = metrics.eta;
+      } else {
+        final elapsedMs = DateTime.now().difference(startedAt).inMilliseconds;
+        if (elapsedMs >= 400 && processed > 0) {
+          bps = processed / (elapsedMs / 1000.0);
+          final remaining = total - processed;
+          eta = (bps > 1 && remaining > 0)
+              ? Duration(seconds: (remaining / bps).ceil())
+              : Duration.zero;
+        }
+      }
+      return TransferProgress(
+        fileName: file.name,
+        isUpload: false,
+        bytesProcessed: processed,
+        totalBytes: total,
+        batchLabel: batch?.label,
+        batchCompletedFiles: batch?.completedFiles,
+        batchTotalFiles: batch?.totalFiles,
+        batchBytesProcessed: batch?.totalBytesProcessed,
+        batchTotalBytes: batch?.totalBytes,
+        targetAccountId: effectiveAccountId,
+        targetFolderId: batch?.rootFolderId ?? file.folderId,
+        bytesPerSecond: bps,
+        estimatedRemaining: eta,
+      );
+    }
+
+    _activeTransfer = buildProgress(0, file.size);
+    notifyListeners();
+
+    await destinationFile.parent.create(recursive: true);
+    final partFile = File('${destinationFile.path}.zkvpart');
+    final sink = partFile.openWrite();
+
+    try {
+      final stream = manager.downloadFile(
+        file.id,
+        onProgress: (processed, total) {
+          final now = DateTime.now();
+          _lastActivityAt = now.toUtc();
+          _resetInactivityTimer();
+          _activeTransfer = buildProgress(processed, total);
+          if (processed >= total ||
+              now.difference(lastProgressNotify).inMilliseconds >= 100) {
+            lastProgressNotify = now;
+            notifyListeners();
+          }
+        },
+      );
+      await for (final chunk in stream) {
+        sink.add(chunk);
+      }
+      await sink.flush();
+      await sink.close();
+
+      if (await destinationFile.exists()) {
+        await destinationFile.delete();
+      }
+      await partFile.rename(destinationFile.path);
+
+      if (batch != null && downloadToken != null) {
+        batch.inFlightBytes.remove(downloadToken);
+        batch.completedFiles += 1;
+        batch.completedBytes += file.size;
+        final metrics = batch.computeRateAndEta();
+        _activeTransfer = TransferProgress(
+          fileName: file.name,
+          isUpload: false,
+          bytesProcessed: file.size,
+          totalBytes: file.size,
+          batchLabel: batch.label,
+          batchCompletedFiles: batch.completedFiles,
+          batchTotalFiles: batch.totalFiles,
+          batchBytesProcessed: batch.totalBytesProcessed,
+          batchTotalBytes: batch.totalBytes,
+          targetAccountId: effectiveAccountId,
+          targetFolderId: batch.rootFolderId ?? file.folderId,
+          bytesPerSecond: metrics.bytesPerSecond,
+          estimatedRemaining: metrics.eta,
+        );
+        notifyListeners();
+      }
+    } catch (_) {
+      try {
+        await sink.close();
+      } catch (_) {}
+      try {
+        if (await partFile.exists()) await partFile.delete();
+      } catch (_) {}
+      rethrow;
+    } finally {
+      if (batch != null && downloadToken != null) {
+        batch.inFlightBytes.remove(downloadToken);
+      } else if (batch == null) {
+        _activeTransfer = null;
+        notifyListeners();
+      }
     }
   }
 

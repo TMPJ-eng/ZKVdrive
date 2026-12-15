@@ -759,6 +759,127 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     }
   }
 
+  String _sanitizeLocalSegment(String raw) {
+    final cleaned = raw
+        .replaceAll(RegExp(r'[/\\:*?"<>|\x00]'), '_')
+        .trim();
+    if (cleaned.isEmpty || cleaned == '.' || cleaned == '..') {
+      return '_item';
+    }
+    return cleaned;
+  }
+
+  /// Recursively downloads and decrypts a vault folder (and all its subfolders
+  /// and files) to a user-chosen local directory using streaming I/O + parallel
+  /// workers + live ETA/speed progress.
+  Future<void> _downloadFolder(
+    VaultFolderEntry folder,
+    VaultIndex index,
+  ) async {
+    final targetAccountId = widget.controller.activeAccount?.id;
+    final destUri = await FilePicker.pickDirectory();
+    if (destUri == null || destUri.scheme != 'file') return;
+    final destBasePath = destUri.toFilePath();
+    if (destBasePath.isEmpty) return;
+
+    final sep = Platform.pathSeparator;
+    final rootLocalDir = Directory(
+      '$destBasePath$sep${_sanitizeLocalSegment(folder.name)}',
+    );
+    await rootLocalDir.create(recursive: true);
+
+    final tasks = <({VaultFileEntry file, File localFile})>[];
+    final dirsToCreate = <Directory>[];
+    var totalBytes = 0;
+
+    void collect(String folderId, String currentLocalPath) {
+      for (final f in index.files.where((x) => x.folderId == folderId)) {
+        final safeName = _sanitizeLocalSegment(f.name);
+        tasks.add((
+          file: f,
+          localFile: File('$currentLocalPath$sep$safeName'),
+        ));
+        totalBytes += f.size;
+      }
+      for (final sub in index.folders.where((x) => x.parentId == folderId)) {
+        final subPath =
+            '$currentLocalPath$sep${_sanitizeLocalSegment(sub.name)}';
+        dirsToCreate.add(Directory(subPath));
+        collect(sub.id, subPath);
+      }
+    }
+
+    collect(folder.id, rootLocalDir.path);
+
+    for (final dir in dirsToCreate) {
+      await dir.create(recursive: true);
+    }
+
+    if (tasks.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Dossier « ${folder.name} » créé (dossier vide).'),
+          ),
+        );
+      }
+      return;
+    }
+
+    widget.controller.beginFolderBatch(
+      label: folder.name,
+      totalFiles: tasks.length,
+      totalBytes: totalBytes,
+      accountId: targetAccountId,
+      rootFolderId: folder.id,
+      isUpload: false,
+    );
+
+    var downloadedCount = 0;
+    var failedCount = 0;
+    try {
+      final maxConcurrent = widget.controller.parallelUploads;
+      var nextIndex = 0;
+
+      Future<void> worker() async {
+        while (true) {
+          if (nextIndex >= tasks.length) return;
+          final task = tasks[nextIndex++];
+          try {
+            await widget.controller.downloadFileToFile(
+              task.file,
+              task.localFile,
+              accountId: targetAccountId,
+            );
+            downloadedCount += 1;
+          } catch (_) {
+            failedCount += 1;
+          }
+        }
+      }
+
+      final workerCount =
+          tasks.length < maxConcurrent ? tasks.length : maxConcurrent;
+      await Future.wait([
+        for (var i = 0; i < workerCount; i++) worker(),
+      ]);
+
+      if (mounted) {
+        final errSuffix =
+            failedCount > 0 ? ' • $failedCount erreur(s)' : '';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Dossier « ${folder.name} » téléchargé ($downloadedCount/${tasks.length} fichiers$errSuffix)',
+            ),
+          ),
+        );
+      }
+    } finally {
+      widget.controller.endFolderBatch();
+    }
+  }
+
   Future<void> _downloadAndSaveFile(VaultFileEntry file) async {
     final l10n = AppLocalizations.of(context);
     final bytes = await widget.controller.downloadFileBytes(file);
@@ -2024,7 +2145,9 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     return PopupMenuButton<String>(
       iconSize: 20,
       onSelected: (action) {
-        if (action == 'details') {
+        if (action == 'download_folder') {
+          _downloadFolder(folder, index);
+        } else if (action == 'details') {
           setState(() {
             _inspectedFolder = folder;
             _inspectedFile = null;
@@ -2052,6 +2175,16 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
         }
       },
       itemBuilder: (_) => [
+        PopupMenuItem(
+          value: 'download_folder',
+          child: Row(
+            children: [
+              const Icon(Icons.download_rounded, size: 18),
+              const SizedBox(width: 8),
+              Text(l10n.actionDownload),
+            ],
+          ),
+        ),
         const PopupMenuItem(
           value: 'details',
           child: Row(
@@ -2357,6 +2490,12 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                           ),
                           detailRow('Modifié le', _formatDate(folder.modifiedAt)),
                           detailRow('Créé le', _formatDate(folder.createdAt)),
+                          const SizedBox(height: 8),
+                          FilledButton.icon(
+                            onPressed: () => _downloadFolder(folder, index),
+                            icon: const Icon(Icons.download_rounded, size: 18),
+                            label: Text(l10n.actionDownload),
+                          ),
                           const SizedBox(height: 8),
                           FilledButton.tonalIcon(
                             onPressed: () => _verifyOrResumeFolder(folder),
@@ -2811,10 +2950,15 @@ class _TransferProgressBanner extends StatelessWidget {
                       Text(
                         [
                           if (progress.isBatch)
-                            l10n.transferUploading(
-                              progress.fileName,
-                              filePercent,
-                            ),
+                            progress.isUpload
+                                ? l10n.transferUploading(
+                                    progress.fileName,
+                                    filePercent,
+                                  )
+                                : l10n.transferDownloading(
+                                    progress.fileName,
+                                    filePercent,
+                                  ),
                           if (speedEtaText.isNotEmpty) speedEtaText,
                         ].join('  •  '),
                         overflow: TextOverflow.ellipsis,
