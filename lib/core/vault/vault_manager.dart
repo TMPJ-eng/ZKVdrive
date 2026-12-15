@@ -654,7 +654,8 @@ class VaultManager {
     final masterKey = _requireMasterKey();
     final config = _requireConfig();
 
-    for (var attempt = 0; attempt < 2; attempt++) {
+    const maxAttempts = 4;
+    for (var attempt = 0; attempt < maxAttempts; attempt++) {
       final remoteMeta = await _storage.getFileMetadata(
         VaultRemotePaths.vaultIndex,
       );
@@ -702,12 +703,15 @@ class VaultManager {
         return nextIndex;
       } on StorageConflictException catch (e) {
         if (conflictStrategy == VaultConflictStrategy.failOnConflict ||
-            attempt == 1) {
+            attempt == maxAttempts - 1) {
           throw VaultSyncConflictException(
             'Concurrent write conflict while uploading index.enc.',
             e,
           );
         }
+        await Future<void>.delayed(
+          Duration(milliseconds: 300 * (1 << attempt)),
+        );
         await syncIndex();
       }
     }

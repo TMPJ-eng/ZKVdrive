@@ -61,6 +61,11 @@ class GoogleDriveProvider implements CloudStorageProvider {
   String? _vaultFolderId;
   String? _blobsFolderId;
 
+  /// Maps normalized remote paths (e.g. `index.enc`, `vault.json`) to their
+  /// Google Drive file IDs so `getFileMetadata` can use strongly-consistent
+  /// `files.get(id)` instead of eventually-consistent `files.list` search.
+  final Map<String, String> _knownFileIds = <String, String>{};
+
   @override
   String get providerId => 'google_drive';
 
@@ -76,6 +81,7 @@ class GoogleDriveProvider implements CloudStorageProvider {
   Future<void> disconnect() async {
     _vaultFolderId = null;
     _blobsFolderId = null;
+    _knownFileIds.clear();
     await _oauthClient.signOut();
   }
 
@@ -108,6 +114,31 @@ class GoogleDriveProvider implements CloudStorageProvider {
 
   @override
   Future<RemoteFileMetadata?> getFileMetadata(String remotePath) async {
+    final normalized = _normalizePath(remotePath);
+    final cachedId = _knownFileIds[normalized];
+    if (cachedId != null) {
+      final token = await _oauthClient.getValidAccessToken();
+      final uri = Uri.parse(
+        '$_driveApiBase/files/$cachedId?fields=$_fileFields,trashed',
+      );
+      final response = await _sendWithRetry(
+        () => _httpClient.get(
+          uri,
+          headers: {'Authorization': 'Bearer $token'},
+        ),
+      );
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+        if (decoded['trashed'] == true) {
+          _knownFileIds.remove(normalized);
+          return null;
+        }
+        return _parseFileMetadata(decoded, explicitPath: normalized);
+      }
+      // File removed or endpoint not mocked in tests: clear cache & fall back.
+      _knownFileIds.remove(normalized);
+    }
+
     final (parentId, name) = await _resolveParentAndName(remotePath);
     final escapedName = _escapeDriveQueryValue(name);
     final query =
@@ -119,7 +150,9 @@ class GoogleDriveProvider implements CloudStorageProvider {
     if (matches.isEmpty) {
       return null;
     }
-    return matches.first;
+    final found = matches.first;
+    _knownFileIds[normalized] = found.id;
+    return found;
   }
 
   @override
@@ -154,12 +187,14 @@ class GoogleDriveProvider implements CloudStorageProvider {
       contentType: contentType,
     );
 
-    return _uploadChunksToSession(
+    final uploaded = await _uploadChunksToSession(
       sessionUri: sessionUri,
       remotePath: remotePath,
       dataStream: dataStream,
       contentType: contentType,
     );
+    _knownFileIds[_normalizePath(remotePath)] = uploaded.id;
+    return uploaded;
   }
 
   @override
@@ -206,6 +241,7 @@ class GoogleDriveProvider implements CloudStorageProvider {
         response.body,
       );
     }
+    _knownFileIds.remove(_normalizePath(remotePath));
   }
 
   /// Executes a Google Drive HTTP request with automatic exponential backoff

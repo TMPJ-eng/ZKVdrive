@@ -163,6 +163,28 @@ void main() {
           );
         }
 
+        // Strongly-consistent direct file metadata lookup (files.get)
+        if (request.method == 'GET' &&
+            request.url.path == '/drive/v3/files/file_vault' &&
+            request.url.queryParameters['alt'] != 'media') {
+          if (!storedBytes.containsKey('file_vault')) {
+            return http.Response('Not found', 404);
+          }
+          return http.Response(
+            jsonEncode({
+              'id': 'file_vault',
+              'name': 'vault.json',
+              'mimeType': 'application/json',
+              'size': '${storedBytes['file_vault']!.length}',
+              'modifiedTime': '2026-12-14T16:00:01Z',
+              'version': '2',
+              'md5Checksum': 'abc123',
+              'trashed': false,
+            }),
+            200,
+          );
+        }
+
         // Download file media
         if (request.method == 'GET' &&
             request.url.path == '/drive/v3/files/file_vault' &&
