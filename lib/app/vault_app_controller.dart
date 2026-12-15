@@ -107,6 +107,13 @@ class TransferProgress {
     required this.isUpload,
     required this.bytesProcessed,
     required this.totalBytes,
+    this.batchLabel,
+    this.batchCompletedFiles,
+    this.batchTotalFiles,
+    this.batchBytesProcessed,
+    this.batchTotalBytes,
+    this.targetAccountId,
+    this.targetFolderId,
   });
 
   final String fileName;
@@ -114,8 +121,45 @@ class TransferProgress {
   final int bytesProcessed;
   final int totalBytes;
 
+  /// Optional folder-level batch progress when uploading or resuming a folder.
+  final String? batchLabel;
+  final int? batchCompletedFiles;
+  final int? batchTotalFiles;
+  final int? batchBytesProcessed;
+  final int? batchTotalBytes;
+  final String? targetAccountId;
+  final String? targetFolderId;
+
+  bool get isBatch => batchTotalFiles != null && batchTotalFiles! > 0;
+
   double get fraction =>
       totalBytes <= 0 ? 0.0 : (bytesProcessed / totalBytes).clamp(0.0, 1.0);
+
+  double get batchFraction {
+    if (!isBatch) return fraction;
+    if (batchTotalBytes != null && batchTotalBytes! > 0) {
+      return ((batchBytesProcessed ?? 0) / batchTotalBytes!).clamp(0.0, 1.0);
+    }
+    return ((batchCompletedFiles ?? 0) / batchTotalFiles!).clamp(0.0, 1.0);
+  }
+}
+
+class _FolderBatchState {
+  _FolderBatchState({
+    required this.label,
+    required this.totalFiles,
+    required this.totalBytes,
+    required this.accountId,
+    required this.rootFolderId,
+  });
+
+  final String label;
+  final int totalFiles;
+  final int totalBytes;
+  final String? accountId;
+  String? rootFolderId;
+  int completedFiles = 0;
+  int completedBytes = 0;
 }
 
 /// Central application state controller coordinating [CloudStorageProvider],
@@ -195,6 +239,7 @@ class VaultAppController extends ChangeNotifier {
   String? _errorMessage;
   String? _pendingRecoveryKey;
   TransferProgress? _activeTransfer;
+  _FolderBatchState? _folderBatch;
 
   AppStage get stage => _stage;
   ThemeMode get themeMode => _themeMode;
@@ -868,6 +913,7 @@ class VaultAppController extends ChangeNotifier {
     _lockAllCachedSessions();
     _vaultManager?.lock();
     _pendingRecoveryKey = null;
+    _folderBatch = null;
     _activeTransfer = null;
     await tempCache.wipeAll();
     ConsolidatedSecureStorage.instance.clearMemoryCache();
@@ -889,6 +935,7 @@ class VaultAppController extends ChangeNotifier {
     }
     _vaultManager?.lock();
     _pendingRecoveryKey = null;
+    _folderBatch = null;
     _activeTransfer = null;
     _biometricEnabled = false;
     _remoteVaultId = null;
@@ -975,6 +1022,105 @@ class VaultAppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Starts tracking overall progress for a multi-file folder upload or resume.
+  void beginFolderBatch({
+    required String label,
+    required int totalFiles,
+    required int totalBytes,
+    required String? accountId,
+    required String? rootFolderId,
+  }) {
+    _folderBatch = _FolderBatchState(
+      label: label,
+      totalFiles: totalFiles,
+      totalBytes: totalBytes,
+      accountId: accountId,
+      rootFolderId: rootFolderId,
+    );
+    _activeTransfer = TransferProgress(
+      fileName: label,
+      isUpload: true,
+      bytesProcessed: 0,
+      totalBytes: totalBytes,
+      batchLabel: label,
+      batchCompletedFiles: 0,
+      batchTotalFiles: totalFiles,
+      batchBytesProcessed: 0,
+      batchTotalBytes: totalBytes,
+      targetAccountId: accountId,
+      targetFolderId: rootFolderId,
+    );
+    notifyListeners();
+  }
+
+  /// Updates the root vault folder ID for the active folder batch once created.
+  void updateFolderBatchRootFolder(String? rootFolderId) {
+    final batch = _folderBatch;
+    if (batch == null) return;
+    batch.rootFolderId = rootFolderId;
+    final current = _activeTransfer;
+    if (current != null && current.isBatch) {
+      _activeTransfer = TransferProgress(
+        fileName: current.fileName,
+        isUpload: current.isUpload,
+        bytesProcessed: current.bytesProcessed,
+        totalBytes: current.totalBytes,
+        batchLabel: batch.label,
+        batchCompletedFiles: batch.completedFiles,
+        batchTotalFiles: batch.totalFiles,
+        batchBytesProcessed: batch.completedBytes,
+        batchTotalBytes: batch.totalBytes,
+        targetAccountId: batch.accountId,
+        targetFolderId: rootFolderId,
+      );
+      notifyListeners();
+    }
+  }
+
+  /// Records completion of one file within the active folder batch.
+  void advanceFolderBatchFile(int completedFileBytes) {
+    final batch = _folderBatch;
+    if (batch == null) return;
+    batch.completedFiles += 1;
+    batch.completedBytes += completedFileBytes;
+  }
+
+  /// Ends the active folder batch and clears the transfer banner.
+  void endFolderBatch() {
+    _folderBatch = null;
+    _activeTransfer = null;
+    notifyListeners();
+  }
+
+  /// Returns the decrypted [VaultIndex] for [accountId] if unlocked.
+  VaultIndex? indexForAccount(String? accountId) {
+    final manager = _resolveManagerForAccount(accountId ?? _activeAccount?.id);
+    if (manager == null || !manager.isUnlocked) return null;
+    return manager.currentIndex;
+  }
+
+  /// Returns an existing subfolder named [name] under [parentId], or creates it.
+  Future<VaultFolderEntry?> ensureFolderByName({
+    required String name,
+    String? parentId,
+    String? accountId,
+  }) async {
+    final effectiveAccountId = accountId ?? _activeAccount?.id;
+    final idx = indexForAccount(effectiveAccountId);
+    if (idx != null) {
+      for (final f in idx.folders) {
+        if (f.parentId == parentId && f.name == name) {
+          return f;
+        }
+      }
+    }
+    return createFolder(
+      name: name,
+      parentId: parentId,
+      accountId: effectiveAccountId,
+    );
+  }
+
   Future<void> uploadFile({
     required String name,
     required Stream<List<int>> plaintextStream,
@@ -989,17 +1135,32 @@ class VaultAppController extends ChangeNotifier {
     if (manager == null) return;
 
     final vaultLabel = _profileForAccount(effectiveAccountId)?.label;
-    final displayFileName =
-        (vaultLabel != null && vaultLabel.isNotEmpty && effectiveAccountId != _activeAccount?.id)
-            ? '$vaultLabel • $name'
-            : name;
+    final batch = (_folderBatch != null && _folderBatch!.accountId == effectiveAccountId)
+        ? _folderBatch
+        : null;
 
-    _activeTransfer = TransferProgress(
-      fileName: displayFileName,
-      isUpload: true,
-      bytesProcessed: 0,
-      totalBytes: plaintextSize,
-    );
+    TransferProgress buildProgress(int processed, int total) {
+      final displayFileName =
+          (vaultLabel != null && vaultLabel.isNotEmpty && effectiveAccountId != _activeAccount?.id)
+              ? '$vaultLabel • $name'
+              : name;
+      return TransferProgress(
+        fileName: displayFileName,
+        isUpload: true,
+        bytesProcessed: processed,
+        totalBytes: total,
+        batchLabel: batch?.label,
+        batchCompletedFiles: batch?.completedFiles,
+        batchTotalFiles: batch?.totalFiles,
+        batchBytesProcessed:
+            batch != null ? batch.completedBytes + processed : null,
+        batchTotalBytes: batch?.totalBytes,
+        targetAccountId: effectiveAccountId,
+        targetFolderId: batch?.rootFolderId ?? folderId,
+      );
+    }
+
+    _activeTransfer = buildProgress(0, plaintextSize);
     notifyListeners();
 
     try {
@@ -1013,16 +1174,7 @@ class VaultAppController extends ChangeNotifier {
           // Keep inactivity timer alive while a transfer is actively running.
           _lastActivityAt = DateTime.now().toUtc();
           _resetInactivityTimer();
-          final currentLabel =
-              (vaultLabel != null && vaultLabel.isNotEmpty && effectiveAccountId != _activeAccount?.id)
-                  ? '$vaultLabel • $name'
-                  : name;
-          _activeTransfer = TransferProgress(
-            fileName: currentLabel,
-            isUpload: true,
-            bytesProcessed: processed,
-            totalBytes: total,
-          );
+          _activeTransfer = buildProgress(processed, total);
           notifyListeners();
         },
       );
@@ -1035,8 +1187,10 @@ class VaultAppController extends ChangeNotifier {
         sourceAccountId: effectiveAccountId,
       );
     } finally {
-      _activeTransfer = null;
-      notifyListeners();
+      if (batch == null) {
+        _activeTransfer = null;
+        notifyListeners();
+      }
     }
   }
 

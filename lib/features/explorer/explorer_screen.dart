@@ -115,6 +115,28 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     }
   }
 
+  Future<void> _jumpToTransferFolder(
+    String? accountId,
+    String? folderId,
+  ) async {
+    if (accountId != null && accountId != widget.controller.activeAccount?.id) {
+      final target = widget.controller.accounts
+          .cast<AccountProfile?>()
+          .firstWhere((a) => a?.id == accountId, orElse: () => null);
+      if (target != null) {
+        widget.controller.trySwitchToUnlockedAccount(target);
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _selectedNavIndex = 0;
+      _searchQuery = '';
+      _searchController.clear();
+      _currentFolderId = folderId;
+      _lastActiveAccountId = widget.controller.activeAccount?.id;
+    });
+  }
+
   Future<void> _pickAndUploadFolder() async {
     final targetAccountId = widget.controller.activeAccount?.id;
     final targetFolderId = _currentFolderId;
@@ -124,7 +146,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     if (dirPath.isEmpty) return;
 
     try {
-      await _uploadDirectoryRecursively(
+      await _uploadFolderWithGlobalProgress(
         Directory(dirPath),
         parentFolderId: targetFolderId,
         accountId: targetAccountId,
@@ -138,7 +160,48 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     }
   }
 
-  Future<void> _uploadDirectoryRecursively(
+  Future<
+      ({
+        int totalFiles,
+        int totalBytes,
+        List<({List<String> relFolders, File file, String name, int size})>
+            files,
+      })> _scanLocalDirectory(Directory rootDir) async {
+    final collected =
+        <({List<String> relFolders, File file, String name, int size})>[];
+    var totalBytes = 0;
+
+    Future<void> walk(Directory dir, List<String> relFolders) async {
+      final entries = await dir.list(followLinks: false).toList();
+      entries.sort((a, b) => a.path.compareTo(b.path));
+      for (final entity in entries) {
+        final baseName =
+            entity.path.split(RegExp(r'[/\\]')).where((s) => s.isNotEmpty).last;
+        if (baseName == '.DS_Store' || baseName == 'Thumbs.db') continue;
+        if (entity is Directory) {
+          await walk(entity, [...relFolders, baseName]);
+        } else if (entity is File) {
+          final size = await entity.length();
+          totalBytes += size;
+          collected.add((
+            relFolders: relFolders,
+            file: entity,
+            name: baseName,
+            size: size,
+          ));
+        }
+      }
+    }
+
+    await walk(rootDir, const []);
+    return (
+      totalFiles: collected.length,
+      totalBytes: totalBytes,
+      files: collected,
+    );
+  }
+
+  Future<void> _uploadFolderWithGlobalProgress(
     Directory dir, {
     required String? parentFolderId,
     required String? accountId,
@@ -147,39 +210,277 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
         dir.path.split(RegExp(r'[/\\]')).where((s) => s.isNotEmpty).toList();
     final folderName = segments.isEmpty ? 'Folder' : segments.last;
 
-    final createdFolder = await widget.controller.createFolder(
-      name: folderName,
-      parentId: parentFolderId,
+    final scan = await _scanLocalDirectory(dir);
+    widget.controller.beginFolderBatch(
+      label: folderName,
+      totalFiles: scan.totalFiles,
+      totalBytes: scan.totalBytes,
       accountId: accountId,
+      rootFolderId: parentFolderId,
     );
-    final targetFolderId = createdFolder?.id ?? parentFolderId;
 
-    final entries = await dir.list(followLinks: false).toList();
-    entries.sort((a, b) => a.path.compareTo(b.path));
+    var uploadedCount = 0;
+    try {
+      final createdRoot = await widget.controller.createFolder(
+        name: folderName,
+        parentId: parentFolderId,
+        accountId: accountId,
+      );
+      final rootVaultFolderId = createdRoot?.id ?? parentFolderId;
+      widget.controller.updateFolderBatchRootFolder(rootVaultFolderId);
 
-    for (final entity in entries) {
-      final baseName =
-          entity.path.split(RegExp(r'[/\\]')).where((s) => s.isNotEmpty).last;
-      // Skip OS metadata noise files
-      if (baseName == '.DS_Store' || baseName == 'Thumbs.db') continue;
+      // Cache created subfolder IDs by relative path to avoid duplicate lookups.
+      final folderIdByRelPath = <String, String?>{'': rootVaultFolderId};
 
-      if (entity is Directory) {
-        await _uploadDirectoryRecursively(
-          entity,
-          parentFolderId: targetFolderId,
+      for (final item in scan.files) {
+        String? currentParentId = rootVaultFolderId;
+        var pathAcc = '';
+        for (final subName in item.relFolders) {
+          pathAcc = pathAcc.isEmpty ? subName : '$pathAcc/$subName';
+          if (folderIdByRelPath.containsKey(pathAcc)) {
+            currentParentId = folderIdByRelPath[pathAcc];
+          } else {
+            final sub = await widget.controller.createFolder(
+              name: subName,
+              parentId: currentParentId,
+              accountId: accountId,
+            );
+            currentParentId = sub?.id ?? currentParentId;
+            folderIdByRelPath[pathAcc] = currentParentId;
+          }
+        }
+
+        await widget.controller.uploadFile(
+          name: item.name,
+          plaintextStream: item.file.openRead(),
+          plaintextSize: item.size,
+          mimeType: _guessMimeType(item.name),
+          folderId: currentParentId,
           accountId: accountId,
         );
-      } else if (entity is File) {
-        final length = await entity.length();
-        await widget.controller.uploadFile(
-          name: baseName,
-          plaintextStream: entity.openRead(),
-          plaintextSize: length,
-          mimeType: _guessMimeType(baseName),
-          folderId: targetFolderId,
-          accountId: accountId,
+        uploadedCount += 1;
+        widget.controller.advanceFolderBatchFile(item.size);
+      }
+
+      if (mounted) {
+        final pct = scan.totalFiles == 0
+            ? 100
+            : ((uploadedCount / scan.totalFiles) * 100).round();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Dossier "$folderName" : $pct % ($uploadedCount/${scan.totalFiles} fichiers envoyés)',
+            ),
+          ),
         );
       }
+    } finally {
+      widget.controller.endFolderBatch();
+    }
+  }
+
+  /// Compares a vault folder against a local folder on disk to verify 100%
+  /// completeness and optionally resume uploading only missing files.
+  Future<void> _verifyOrResumeFolder(VaultFolderEntry folder) async {
+    final targetAccountId = widget.controller.activeAccount?.id;
+    final dirUri = await FilePicker.pickDirectory();
+    if (dirUri == null || dirUri.scheme != 'file') return;
+    final dirPath = dirUri.toFilePath();
+    if (dirPath.isEmpty) return;
+
+    final index = widget.controller.indexForAccount(targetAccountId);
+    if (index == null) return;
+
+    // Build set of "rel/path/to/file.ext" -> sizes already present in this vault folder.
+    final presentByRelPath = <String, Set<int>>{};
+    void collectVaultTree(String folderId, String prefix) {
+      for (final f in index.files.where((x) => x.folderId == folderId)) {
+        final rel = prefix.isEmpty ? f.name : '$prefix/${f.name}';
+        presentByRelPath.putIfAbsent(rel, () => <int>{}).add(f.size);
+      }
+      for (final sub in index.folders.where((x) => x.parentId == folderId)) {
+        final nextPrefix = prefix.isEmpty ? sub.name : '$prefix/${sub.name}';
+        collectVaultTree(sub.id, nextPrefix);
+      }
+    }
+
+    collectVaultTree(folder.id, '');
+
+    final scan = await _scanLocalDirectory(Directory(dirPath));
+    final missing =
+        <({List<String> relFolders, File file, String name, int size})>[];
+    var presentCount = 0;
+    var presentBytes = 0;
+    var missingBytes = 0;
+
+    for (final item in scan.files) {
+      final rel = item.relFolders.isEmpty
+          ? item.name
+          : '${item.relFolders.join('/')}/${item.name}';
+      final sizes = presentByRelPath[rel];
+      if (sizes != null && sizes.contains(item.size)) {
+        presentCount += 1;
+        presentBytes += item.size;
+      } else {
+        missing.add(item);
+        missingBytes += item.size;
+      }
+    }
+
+    if (!mounted) return;
+    final totalFiles = scan.totalFiles;
+    final fraction = totalFiles == 0
+        ? 1.0
+        : (scan.totalBytes > 0
+            ? (presentBytes / scan.totalBytes).clamp(0.0, 1.0)
+            : (presentCount / totalFiles).clamp(0.0, 1.0));
+    final pct = (fraction * 100).round();
+    final isComplete = missing.isEmpty;
+
+    final shouldResume = await showDialog<bool>(
+      context: context,
+      builder: (ctx) {
+        final scheme = Theme.of(ctx).colorScheme;
+        return AlertDialog(
+          title: Row(
+            children: [
+              Icon(
+                isComplete
+                    ? Icons.verified_rounded
+                    : Icons.pending_actions_rounded,
+                color: isComplete ? Colors.green : scheme.primary,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  folder.name,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      isComplete
+                          ? 'Complet à 100 %'
+                          : 'Progression actuelle : $pct %',
+                      style: Theme.of(ctx).textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: isComplete ? Colors.green : scheme.primary,
+                          ),
+                    ),
+                    Text(
+                      '$presentCount / $totalFiles fichiers',
+                      style: Theme.of(ctx).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                LinearProgressIndicator(
+                  value: fraction,
+                  color: isComplete ? Colors.green : null,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Déjà dans le coffre : ${_formatBytes(presentBytes)} / ${_formatBytes(scan.totalBytes)}',
+                  style: Theme.of(ctx).textTheme.bodySmall,
+                ),
+                if (!isComplete) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    'Manquants : ${missing.length} fichier(s) (${_formatBytes(missingBytes)})',
+                    style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(AppLocalizations.of(ctx).cancelAction),
+            ),
+            if (!isComplete)
+              FilledButton.icon(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                icon: const Icon(Icons.play_arrow_rounded),
+                label: Text('Compléter (${missing.length})'),
+              ),
+          ],
+        );
+      },
+    );
+
+    if (shouldResume != true || missing.isEmpty) return;
+
+    widget.controller.beginFolderBatch(
+      label: folder.name,
+      totalFiles: missing.length,
+      totalBytes: missingBytes,
+      accountId: targetAccountId,
+      rootFolderId: folder.id,
+    );
+
+    var uploadedCount = 0;
+    try {
+      final folderIdByRelPath = <String, String?>{'': folder.id};
+      for (final item in missing) {
+        String? currentParentId = folder.id;
+        var pathAcc = '';
+        for (final subName in item.relFolders) {
+          pathAcc = pathAcc.isEmpty ? subName : '$pathAcc/$subName';
+          if (folderIdByRelPath.containsKey(pathAcc)) {
+            currentParentId = folderIdByRelPath[pathAcc];
+          } else {
+            final sub = await widget.controller.ensureFolderByName(
+              name: subName,
+              parentId: currentParentId,
+              accountId: targetAccountId,
+            );
+            currentParentId = sub?.id ?? currentParentId;
+            folderIdByRelPath[pathAcc] = currentParentId;
+          }
+        }
+
+        await widget.controller.uploadFile(
+          name: item.name,
+          plaintextStream: item.file.openRead(),
+          plaintextSize: item.size,
+          mimeType: _guessMimeType(item.name),
+          folderId: currentParentId,
+          accountId: targetAccountId,
+        );
+        uploadedCount += 1;
+        widget.controller.advanceFolderBatchFile(item.size);
+      }
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Dossier "${folder.name}" complété à 100 % (+$uploadedCount fichier(s))',
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString())),
+        );
+      }
+    } finally {
+      widget.controller.endFolderBatch();
     }
   }
 
@@ -192,7 +493,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
         final path = xfile.path;
         final type = FileSystemEntity.typeSync(path, followLinks: false);
         if (type == FileSystemEntityType.directory) {
-          await _uploadDirectoryRecursively(
+          await _uploadFolderWithGlobalProgress(
             Directory(path),
             parentFolderId: targetFolderId,
             accountId: targetAccountId,
@@ -491,6 +792,10 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                   if (widget.controller.activeTransfer != null)
                     _TransferProgressBanner(
                       progress: widget.controller.activeTransfer!,
+                      onOpenFolder: () => _jumpToTransferFolder(
+                        widget.controller.activeTransfer!.targetAccountId,
+                        widget.controller.activeTransfer!.targetFolderId,
+                      ),
                     ),
                   Expanded(child: mainContent),
                 ],
@@ -508,6 +813,10 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
           if (widget.controller.activeTransfer != null)
             _TransferProgressBanner(
               progress: widget.controller.activeTransfer!,
+              onOpenFolder: () => _jumpToTransferFolder(
+                widget.controller.activeTransfer!.targetAccountId,
+                widget.controller.activeTransfer!.targetFolderId,
+              ),
             ),
           Expanded(child: mainContent),
         ],
@@ -1178,7 +1487,9 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     return PopupMenuButton<String>(
       iconSize: 20,
       onSelected: (action) {
-        if (action == 'multi_sync') {
+        if (action == 'verify_resume') {
+          _verifyOrResumeFolder(folder);
+        } else if (action == 'multi_sync') {
           _promptMultiVaultSync(folderId: folder.id);
         } else if (action == 'rename') {
           _promptRename(
@@ -1196,6 +1507,16 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
         }
       },
       itemBuilder: (_) => [
+        const PopupMenuItem(
+          value: 'verify_resume',
+          child: Row(
+            children: [
+              Icon(Icons.fact_check_outlined, size: 18),
+              SizedBox(width: 8),
+              Text('Vérifier / Compléter (100 %)'),
+            ],
+          ),
+        ),
         PopupMenuItem(
           value: 'multi_sync',
           child: Row(
@@ -1521,14 +1842,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     return 'application/octet-stream';
   }
 
-  String _formatBytes(int bytes) {
-    if (bytes < 1024) return '$bytes B';
-    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
-    if (bytes < 1024 * 1024 * 1024) {
-      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
-    }
-    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
-  }
+  String _formatBytes(int bytes) => _formatByteSize(bytes);
 
   String _formatDate(DateTime dt) {
     final local = dt.toLocal();
@@ -1538,6 +1852,15 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     final min = local.minute.toString().padLeft(2, '0');
     return '${local.year}-$m-$d $h:$min';
   }
+}
+
+String _formatByteSize(int bytes) {
+  if (bytes < 1024) return '$bytes B';
+  if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+  if (bytes < 1024 * 1024 * 1024) {
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+  return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
 }
 
 class _SidebarNavTile extends StatelessWidget {
@@ -1569,18 +1892,30 @@ class _SidebarNavTile extends StatelessWidget {
 }
 
 class _TransferProgressBanner extends StatelessWidget {
-  const _TransferProgressBanner({required this.progress});
+  const _TransferProgressBanner({
+    required this.progress,
+    this.onOpenFolder,
+  });
 
   final TransferProgress progress;
+  final VoidCallback? onOpenFolder;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context);
-    final percent = (progress.fraction * 100).round();
-    final label = progress.isUpload
-        ? l10n.transferUploading(progress.fileName, percent)
-        : l10n.transferDownloading(progress.fileName, percent);
+    final filePercent = (progress.fraction * 100).round();
+    final batchPercent = (progress.batchFraction * 100).round();
+
+    final primaryLabel = progress.isBatch
+        ? '${progress.batchLabel} — ${progress.batchCompletedFiles ?? 0}/${progress.batchTotalFiles} fichiers • $batchPercent %'
+            '${(progress.batchTotalBytes ?? 0) > 0 ? ' (${_formatByteSize(progress.batchBytesProcessed ?? 0)} / ${_formatByteSize(progress.batchTotalBytes ?? 0)})' : ''}'
+        : (progress.isUpload
+            ? l10n.transferUploading(progress.fileName, filePercent)
+            : l10n.transferDownloading(progress.fileName, filePercent));
+
+    final canJumpToFolder = onOpenFolder != null &&
+        (progress.targetFolderId != null || progress.targetAccountId != null);
 
     return Container(
       color: scheme.surfaceContainerHighest,
@@ -1591,24 +1926,59 @@ class _TransferProgressBanner extends StatelessWidget {
           Row(
             children: [
               Icon(
-                progress.isUpload
-                    ? Icons.lock_clock_outlined
-                    : Icons.downloading_rounded,
-                size: 16,
+                progress.isBatch
+                    ? Icons.drive_folder_upload_rounded
+                    : (progress.isUpload
+                        ? Icons.lock_clock_outlined
+                        : Icons.downloading_rounded),
+                size: 18,
                 color: scheme.primary,
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  label,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelMedium,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      primaryLabel,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                    ),
+                    if (progress.isBatch)
+                      Text(
+                        l10n.transferUploading(progress.fileName, filePercent),
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                      ),
+                  ],
                 ),
               ),
+              if (canJumpToFolder) ...[
+                const SizedBox(width: 8),
+                TextButton.icon(
+                  key: const Key('transfer_open_folder_button'),
+                  onPressed: onOpenFolder,
+                  icon: const Icon(Icons.folder_open_rounded, size: 16),
+                  label: const Text('Aller au dossier'),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 6),
-          LinearProgressIndicator(value: progress.fraction),
+          LinearProgressIndicator(
+            value: progress.isBatch ? progress.batchFraction : progress.fraction,
+          ),
         ],
       ),
     );
