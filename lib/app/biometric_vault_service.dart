@@ -5,6 +5,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:sodium_libs/sodium_libs_sumo.dart';
 
+import 'consolidated_secure_storage.dart';
+
 /// Abstraction over platform biometric authentication (Face ID, Touch ID,
 /// Android Fingerprint, Windows Hello) for clean unit testing.
 abstract interface class BiometricAuthenticator {
@@ -59,29 +61,26 @@ abstract interface class HardwareKeyStore {
 /// (`unlocked_this_device` on Apple platforms, Android Keystore on Android) and
 /// are never synced to cloud backups or written in plaintext on disk.
 class FlutterHardwareKeyStore implements HardwareKeyStore {
-  FlutterHardwareKeyStore({FlutterSecureStorage? storage})
-      : _storage = storage ??
-            const FlutterSecureStorage(
-              iOptions: IOSOptions(
-                accessibility: KeychainAccessibility.unlocked_this_device,
-              ),
-              mOptions: MacOsOptions(
-                accessibility: KeychainAccessibility.unlocked_this_device,
-                usesDataProtectionKeychain: false,
-              ),
-            );
+  FlutterHardwareKeyStore({
+    FlutterSecureStorage? storage,
+    ConsolidatedSecureStorage? consolidatedStorage,
+  }) : _storage = consolidatedStorage ??
+            (storage != null
+                ? ConsolidatedSecureStorage(
+                    backend: FlutterSecureStorageBackend(storage),
+                  )
+                : ConsolidatedSecureStorage.instance);
 
-  final FlutterSecureStorage _storage;
+  final ConsolidatedSecureStorage _storage;
 
   @override
-  Future<String?> read(String key) => _storage.read(key: key);
+  Future<String?> read(String key) => _storage.read(key);
 
   @override
-  Future<void> write(String key, String value) =>
-      _storage.write(key: key, value: value);
+  Future<void> write(String key, String value) => _storage.write(key, value);
 
   @override
-  Future<void> delete(String key) => _storage.delete(key: key);
+  Future<void> delete(String key) => _storage.delete(key);
 }
 
 /// Manages optional biometric unlock for ZKVdrive.

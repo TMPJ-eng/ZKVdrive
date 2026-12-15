@@ -9,6 +9,7 @@ import '../core/storage/storage.dart';
 import '../core/vault/vault.dart';
 import 'account_profile.dart';
 import 'biometric_vault_service.dart';
+import 'consolidated_secure_storage.dart';
 import 'locale_preferences.dart';
 import 'secure_temp_cache.dart';
 
@@ -218,6 +219,7 @@ class VaultAppController extends ChangeNotifier {
       session.vaultManager.lock();
     }
     _unlockedSessions.clear();
+    ConsolidatedSecureStorage.instance.clearMemoryCache();
   }
   VaultConflictStrategy get conflictStrategy => _conflictStrategy;
   Duration? get autoLockDuration => _autoLockDuration;

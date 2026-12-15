@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'consolidated_secure_storage.dart';
+
 /// Supported storage provider types for saved vault accounts.
 enum AccountProviderType {
   googleDrive,
@@ -161,23 +163,21 @@ abstract interface class AccountRegistryStore {
 /// Default [AccountRegistryStore] backed by `shared_preferences` for
 /// non-sensitive metadata and `flutter_secure_storage` for OAuth secrets.
 class SharedPreferencesAccountRegistryStore implements AccountRegistryStore {
-  SharedPreferencesAccountRegistryStore({FlutterSecureStorage? secureStorage})
-      : _secureStorage = secureStorage ??
-            const FlutterSecureStorage(
-              iOptions: IOSOptions(
-                accessibility: KeychainAccessibility.unlocked_this_device,
-              ),
-              mOptions: MacOsOptions(
-                accessibility: KeychainAccessibility.unlocked_this_device,
-                usesDataProtectionKeychain: false,
-              ),
-            );
+  SharedPreferencesAccountRegistryStore({
+    FlutterSecureStorage? secureStorage,
+    ConsolidatedSecureStorage? consolidatedStorage,
+  }) : _secureStorage = consolidatedStorage ??
+            (secureStorage != null
+                ? ConsolidatedSecureStorage(
+                    backend: FlutterSecureStorageBackend(secureStorage),
+                  )
+                : ConsolidatedSecureStorage.instance);
 
   static const String _accountsKey = 'zkvdrive_accounts_v1';
   static const String _googleClientIdKey = 'zkvdrive_google_client_id';
   static const String _googleClientSecretKey = 'zkvdrive_google_client_secret';
 
-  final FlutterSecureStorage _secureStorage;
+  final ConsolidatedSecureStorage _secureStorage;
 
   @override
   Future<List<AccountProfile>> readAccounts() async {
@@ -229,14 +229,14 @@ class SharedPreferencesAccountRegistryStore implements AccountRegistryStore {
   @override
   Future<String?> readSavedGoogleClientSecret() async {
     try {
-      final secure = await _secureStorage.read(key: _googleClientSecretKey);
+      final secure = await _secureStorage.read(_googleClientSecretKey);
       if (secure != null && secure.isNotEmpty) return secure;
 
       // One-time migration from legacy plaintext SharedPreferences if present.
       final prefs = await SharedPreferences.getInstance();
       final legacy = prefs.getString(_googleClientSecretKey);
       if (legacy != null && legacy.isNotEmpty) {
-        await _secureStorage.write(key: _googleClientSecretKey, value: legacy);
+        await _secureStorage.write(_googleClientSecretKey, legacy);
         await prefs.remove(_googleClientSecretKey);
         return legacy;
       }
@@ -254,11 +254,11 @@ class SharedPreferencesAccountRegistryStore implements AccountRegistryStore {
       await prefs.remove(_googleClientSecretKey);
 
       if (clientSecret == null || clientSecret.trim().isEmpty) {
-        await _secureStorage.delete(key: _googleClientSecretKey);
+        await _secureStorage.delete(_googleClientSecretKey);
       } else {
         await _secureStorage.write(
-          key: _googleClientSecretKey,
-          value: clientSecret.trim(),
+          _googleClientSecretKey,
+          clientSecret.trim(),
         );
       }
     } catch (_) {}
@@ -270,7 +270,7 @@ class SharedPreferencesAccountRegistryStore implements AccountRegistryStore {
   @override
   Future<String?> readWebDavPassword(String accountId) async {
     try {
-      return await _secureStorage.read(key: _webDavPassKey(accountId));
+      return await _secureStorage.read(_webDavPassKey(accountId));
     } catch (_) {
       return null;
     }
@@ -280,11 +280,11 @@ class SharedPreferencesAccountRegistryStore implements AccountRegistryStore {
   Future<void> writeWebDavPassword(String accountId, String? password) async {
     try {
       if (password == null || password.isEmpty) {
-        await _secureStorage.delete(key: _webDavPassKey(accountId));
+        await _secureStorage.delete(_webDavPassKey(accountId));
       } else {
         await _secureStorage.write(
-          key: _webDavPassKey(accountId),
-          value: password,
+          _webDavPassKey(accountId),
+          password,
         );
       }
     } catch (_) {}

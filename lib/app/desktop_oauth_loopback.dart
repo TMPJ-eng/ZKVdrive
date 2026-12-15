@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/storage/storage.dart';
+import 'consolidated_secure_storage.dart';
 
 /// Per-account OAuth token store backed by OS hardware secure storage
 /// (`flutter_secure_storage`), allowing multiple Google Drive accounts to stay
@@ -14,19 +15,16 @@ class SecureOAuthTokenStore implements OAuthTokenStore {
   SecureOAuthTokenStore({
     required this.accountId,
     FlutterSecureStorage? storage,
-  }) : _storage = storage ??
-            const FlutterSecureStorage(
-              iOptions: IOSOptions(
-                accessibility: KeychainAccessibility.unlocked_this_device,
-              ),
-              mOptions: MacOsOptions(
-                accessibility: KeychainAccessibility.unlocked_this_device,
-                usesDataProtectionKeychain: false,
-              ),
-            );
+    ConsolidatedSecureStorage? consolidatedStorage,
+  }) : _storage = consolidatedStorage ??
+            (storage != null
+                ? ConsolidatedSecureStorage(
+                    backend: FlutterSecureStorageBackend(storage),
+                  )
+                : ConsolidatedSecureStorage.instance);
 
   final String accountId;
-  final FlutterSecureStorage _storage;
+  final ConsolidatedSecureStorage _storage;
   OAuthTokens? _memoryFallback;
 
   String get _key => 'zkvdrive_oauth_tokens_$accountId';
@@ -34,7 +32,7 @@ class SecureOAuthTokenStore implements OAuthTokenStore {
   @override
   Future<OAuthTokens?> read() async {
     try {
-      final raw = await _storage.read(key: _key);
+      final raw = await _storage.read(_key);
       if (raw == null || raw.isEmpty) return _memoryFallback;
       final map = jsonDecode(raw) as Map<String, dynamic>;
       return OAuthTokens(
@@ -58,7 +56,7 @@ class SecureOAuthTokenStore implements OAuthTokenStore {
       'scope': tokens.scope,
     });
     try {
-      await _storage.write(key: _key, value: payload);
+      await _storage.write(_key, payload);
     } catch (_) {
       // Keep tokens in RAM for the current session if OS Keychain denies access.
     }
@@ -68,7 +66,7 @@ class SecureOAuthTokenStore implements OAuthTokenStore {
   Future<void> clear() async {
     _memoryFallback = null;
     try {
-      await _storage.delete(key: _key);
+      await _storage.delete(_key);
     } catch (_) {}
   }
 }
